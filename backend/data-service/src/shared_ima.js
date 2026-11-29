@@ -106,6 +106,28 @@ export function canonicalGrade(raw) {
 }
 
 /**
+ * 学生的当前年级学期。
+ *
+ * 公共资产（教材 / 词表）都是**按学生年级**取的，而年级只能来自档案 ——
+ * 客户端传什么都不采纳（否则改一个请求参数就能把高三的书配给一年级）。
+ *
+ * 读不到（表结构异常 / RLS）当「没填年级」，让上层明确提示去填，
+ * 而不是静默挑一本书。
+ */
+export async function readStudentGradeTerm(client, studentId) {
+  try {
+    const r = await client.query('select grade, term from app_user where id = $1', [studentId]);
+    return {
+      grade: String(r.rows[0]?.grade ?? ''),
+      term: String(r.rows[0]?.term ?? ''),
+    };
+  } catch (e) {
+    console.error(`[shared-ima] 学生档案读不到: ${e?.message ?? e}`);
+    return { grade: '', term: '' };
+  }
+}
+
+/**
  * 读公共 ima 配置。
  *
  * 不抛错：缺键时把缺的名字放进 `missing`，交给调用方决定说什么。

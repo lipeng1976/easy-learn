@@ -8,6 +8,11 @@ import 'data_api_client.dart';
 abstract class WordRepository {
   Future<WordBookList> listBooks(String studentId);
 
+  /// 系统公共词表库里这个孩子当前年级能选的词表。
+  ///
+  /// 恒 2xx（含没配公共库、孩子没填年级）：情况写在 `reason` 里。
+  Future<SharedWordLibrary> listSharedBooks(String studentId);
+
   Future<Map<String, dynamic>> importBook({
     required String studentId,
     required String mediaId,
@@ -15,6 +20,9 @@ abstract class WordRepository {
     String? title,
     String grade = '',
     String term = '',
+
+    /// true = 从**系统公共词表库**导入。`grade` / `term` 由服务端从目录反查。
+    bool shared = false,
   });
 
   Future<List<WordEntry>> listEntries({
@@ -86,6 +94,15 @@ class HttpWordRepository implements WordRepository {
   }
 
   @override
+  Future<SharedWordLibrary> listSharedBooks(String studentId) async {
+    final data = await _api.getJson(
+      '/data/word/shared',
+      query: <String, Object?>{'studentId': studentId},
+    );
+    return SharedWordLibrary.fromJson(data);
+  }
+
+  @override
   Future<Map<String, dynamic>> importBook({
     required String studentId,
     required String mediaId,
@@ -93,6 +110,7 @@ class HttpWordRepository implements WordRepository {
     String? title,
     String grade = '',
     String term = '',
+    bool shared = false,
   }) =>
       _api.postJson(
         '/data/word/import',
@@ -103,6 +121,7 @@ class HttpWordRepository implements WordRepository {
           'title': title,
           'grade': grade,
           'term': term,
+          'source': shared ? 'shared' : 'private',
         },
       );
 
@@ -198,6 +217,10 @@ class UnavailableWordRepository implements WordRepository {
       const WordBookList(connected: false, reason: 'word_unavailable');
 
   @override
+  Future<SharedWordLibrary> listSharedBooks(String studentId) async =>
+      SharedWordLibrary.empty;
+
+  @override
   Future<Map<String, dynamic>> importBook({
     required String studentId,
     required String mediaId,
@@ -205,6 +228,7 @@ class UnavailableWordRepository implements WordRepository {
     String? title,
     String grade = '',
     String term = '',
+    bool shared = false,
   }) async =>
       <String, dynamic>{
         'imported': false,

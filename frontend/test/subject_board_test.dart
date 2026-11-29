@@ -773,6 +773,10 @@ class _FakeWordRepo implements WordRepository {
       const WordBookList(connected: false);
 
   @override
+  Future<SharedWordLibrary> listSharedBooks(String studentId) async =>
+      SharedWordLibrary.empty;
+
+  @override
   Future<Map<String, dynamic>> importBook({
     required String studentId,
     required String mediaId,
@@ -780,6 +784,7 @@ class _FakeWordRepo implements WordRepository {
     String? title,
     String grade = '',
     String term = '',
+    bool shared = false,
   }) async =>
       <String, dynamic>{'imported': false};
 

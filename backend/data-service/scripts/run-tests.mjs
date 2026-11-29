@@ -142,6 +142,8 @@ try {
           // 公共教材库（系统 ima）：目录名白名单、年级只来自学生档案、
           // 年级学期只来自目录、缺配置降级。猜错年级 = 把七上的题给初二做。
           'test/shared-ima.test.js',
+          // 公共词表库：与教材同一套配置，但没有学科层；年级同样只认目录。
+          'test/shared-word.test.js',
           // 试卷错题 MD → review_mistake：格式闸挡住自动镜像、幂等删旧行必须
           // 同时带 student_id + source_type，否则会静默删掉其它来源的错题。
           'test/exam-mistake-import.test.js',

@@ -2,7 +2,20 @@ import { randomUUID } from 'node:crypto';
 
 import { badRequest, forbidden, notFound } from '../../../shared/errors.js';
 import { requireText, toDate, toInt, toText } from '../coerce.js';
-import { IMA_MEDIA_TYPE_MARKDOWN, downloadMedia } from '../ima_openapi.js';
+import {
+  IMA_MEDIA_TYPE_FOLDER,
+  IMA_MEDIA_TYPE_MARKDOWN,
+  downloadMedia,
+} from '../ima_openapi.js';
+import {
+  GRADE_OPTIONS,
+  SHARED_WORDLIST_ROOT,
+  canonicalGrade,
+  parseGradeTermDir,
+  readStudentGradeTerm,
+  sharedConfig,
+  sharedReader,
+} from '../shared_ima.js';
 import { flattenEntries, parseWordlist, titleFromFileName } from '../word_import.js';
 import {
   findFolderByPath,
@@ -151,6 +164,112 @@ export async function listAvailableWordlists(client, ctx, query) {
   }
 }
 
+// ===== 1.5 公共词表（系统 ima）=====
+
+/**
+ * 扫 `公共词表/<年级><学期>/*.md`。
+ *
+ * 与教材的差别只有一处：词表**没有学科层**。词表目前只有英语，
+ * 多一层空目录只会让人建错（而建错的症状是「目录明明有、列表是空的」）。
+ */
+async function scanSharedWordlists(reader, { grade }) {
+  const root = await findFolderByPath(reader, SHARED_WORDLIST_ROOT);
+  if (!root) return { root: null, files: [] };
+
+  const yearEntries = await listAllEntries(reader, {
+    kbId: reader.kbId,
+    folderId: root.media_id,
+  });
+
+  const files = [];
+  for (const entry of yearEntries) {
+    if (Number(entry?.media_type ?? entry?.mediaType) !== IMA_MEDIA_TYPE_FOLDER) continue;
+    const parsed = parseGradeTermDir(entry.title);
+    if (!parsed || parsed.grade !== grade) continue;
+
+    const mdEntries = await listAllEntries(reader, {
+      kbId: reader.kbId,
+      folderId: entry.media_id,
+    });
+    for (const md of mdEntries) {
+      if (Number(md?.media_type ?? md?.mediaType) !== IMA_MEDIA_TYPE_MARKDOWN) continue;
+      files.push({
+        mediaId: String(md.media_id ?? ''),
+        fileName: String(md.title ?? ''),
+        grade: parsed.grade,
+        term: parsed.term,
+      });
+    }
+  }
+  return { root, files };
+}
+
+/**
+ * 公共词表库里这个孩子当前年级能选的词表。
+ *
+ * 恒 2xx，`reason` 与教材共用同一套词（`shared_ima_unavailable` /
+ * `grade_missing` / `folder_missing` / `ima_read_error`）——
+ * 两条链路说不同的话，家长会以为遇到的是两个不同的问题。
+ */
+export async function listSharedWordlists(client, ctx, query) {
+  const studentId = studentScope(ctx, query?.studentId);
+  const rootPath = SHARED_WORDLIST_ROOT.join('/');
+  const importedRows = await listImportedBooks(client, studentId);
+  const imported = importedRows.map(toImportedBook);
+
+  const cfg = sharedConfig();
+  if (!cfg.configured) {
+    return {
+      configured: false,
+      reason: 'shared_ima_unavailable',
+      missing: cfg.missing,
+      rootPath,
+      books: [],
+      imported,
+    };
+  }
+
+  const profile = await readStudentGradeTerm(client, studentId);
+  const grade = canonicalGrade(profile.grade);
+  if (!GRADE_OPTIONS.includes(grade)) {
+    return { configured: true, reason: 'grade_missing', grade: profile.grade, rootPath, books: [], imported };
+  }
+
+  const reader = sharedReader(ctx);
+  let scanned;
+  try {
+    scanned = await scanSharedWordlists(reader, { grade });
+  } catch (e) {
+    console.error(`[word] 读公共词表库失败: ${e?.message ?? e}`);
+    return { configured: true, reason: 'ima_read_error', grade, rootPath, books: [], imported };
+  }
+  if (!scanned.root) {
+    return { configured: true, reason: 'folder_missing', grade, rootPath, books: [], imported };
+  }
+
+  const byMedia = new Map(
+    importedRows
+      .filter((row) => String(row.source_media_id ?? '') !== '')
+      .map((row) => [row.source_media_id, row]),
+  );
+  return {
+    configured: true,
+    grade,
+    term: String(profile.term ?? '').trim(),
+    rootPath,
+    imported,
+    books: scanned.files.map((one) => {
+      const hit = byMedia.get(one.mediaId);
+      return {
+        ...one,
+        title: titleFromFileName(one.fileName, '未命名词表'),
+        importedBookId: hit?.id ?? null,
+        importedWordCount: hit ? Number(hit.word_count ?? 0) : 0,
+      };
+    }),
+  };
+}
+
 // ===== 2. 导入 =====
 
 /**
@@ -162,18 +281,62 @@ export async function listAvailableWordlists(client, ctx, query) {
 export async function importWordlist(client, ctx, body) {
   const studentId = studentScope(ctx, body?.studentId);
   const mediaId = requireText(body?.mediaId, 'mediaId');
-  // 词的年级学期：来自导入时的显式选择，**不解析 ima 路径**。空串允许。
-  const grade = String(toText(body?.grade) ?? '').trim();
-  const term = String(toText(body?.term) ?? '').trim();
 
-  const reader = await resolveReaderContext(client, ctx, studentId);
-  if (!reader) {
-    // 只有家长真的点了「导入」才走得到这里（没开通时入口是隐藏的）。
-    throw badRequest('当前没有可用的 ima 知识库，暂时不能导入新词表；已经导入的词表照常可以打卡。');
+  // 来源：`private`（学生自己的 ima，默认，兼容旧 APK）/ `shared`（公共词表库）。
+  const source = String(toText(body?.source) ?? '').trim() || 'private';
+  if (source !== 'private' && source !== 'shared') {
+    throw badRequest(`不认识的词表来源：${source}`);
   }
 
-  let fileName = String(toText(body?.fileName) ?? '').trim();
-  if (fileName === '') {
+  // 词的年级学期：私有来源来自导入时的显式选择，**不解析 ima 路径**；
+  // 公共来源由目录决定，下面会覆盖。空串允许（老调用方）。
+  let grade = String(toText(body?.grade) ?? '').trim();
+  let term = String(toText(body?.term) ?? '').trim();
+
+  let reader;
+  let folderPath;
+  let bookSource = 'ima';
+  let sharedFileName = '';
+
+  if (source === 'shared') {
+    const cfg = sharedConfig();
+    if (!cfg.configured) {
+      throw badRequest('服务端还没配置公共教材库，暂时不能从公共库导入词表。');
+    }
+    const profile = await readStudentGradeTerm(client, studentId);
+    const profileGrade = canonicalGrade(profile.grade);
+    if (!GRADE_OPTIONS.includes(profileGrade)) {
+      throw badRequest('先在孩子档案里填好年级，才能从公共词表库选书。');
+    }
+
+    reader = sharedReader(ctx);
+    let scanned;
+    try {
+      scanned = await scanSharedWordlists(reader, { grade: profileGrade });
+    } catch (e) {
+      throw badRequest(`读公共词表库失败：${e?.message ?? e}`);
+    }
+    const hit = scanned.files.find((one) => one.mediaId === mediaId);
+    if (!hit) {
+      throw badRequest('这个文件不在公共词表库里当前年级的范围内，请刷新后重选。');
+    }
+    // 年级学期以目录为准：请求体传的值在这里被覆盖（与教材同一条纪律）。
+    grade = hit.grade;
+    term = hit.term;
+    sharedFileName = hit.fileName;
+    bookSource = 'shared_ima';
+    folderPath = `${SHARED_WORDLIST_ROOT.join('/')}/${grade}${term}`;
+  } else {
+    reader = await resolveReaderContext(client, ctx, studentId);
+    if (!reader) {
+      // 只有家长真的点了「导入」才走得到这里（没开通时入口是隐藏的）。
+      throw badRequest('当前没有可用的 ima 知识库，暂时不能导入新词表；已经导入的词表照常可以打卡。');
+    }
+    folderPath = WORD_FOLDER_PATH.join('/');
+  }
+
+  let fileName = String(toText(body?.fileName) ?? '').trim() || sharedFileName;
+  if (fileName === '' && source === 'private') {
     const folder = await findFolderByPath(reader, WORD_FOLDER_PATH);
     if (folder) {
       const entries = await listAllEntries(reader, {
@@ -221,12 +384,13 @@ export async function importWordlist(client, ctx, body) {
     bookId = existing.rows[0].id;
     await client.query('delete from word_entry where book_id = $1', [bookId]);
     await client.query(
-      `update word_book set title = $2, source_path = $3, unit_count = $4,
-              word_count = $5, grade = $6, term = $7, updated_at = now() where id = $1`,
+      `update word_book set title = $2, source = $3, source_path = $4, unit_count = $5,
+              word_count = $6, grade = $7, term = $8, updated_at = now() where id = $1`,
       [
         bookId,
         title,
-        `${WORD_FOLDER_PATH.join('/')}/${fileName}`,
+        bookSource,
+        `${folderPath}/${fileName}`,
         parsed.units.length,
         rows.length,
         grade,
@@ -238,14 +402,15 @@ export async function importWordlist(client, ctx, body) {
     await client.query(
       `insert into word_book
          (id, student_id, owner_user_id, title, source, source_media_id, source_path, unit_count, word_count, grade, term)
-       values ($1, $2, $3, $4, 'ima', $5, $6, $7, $8, $9, $10)`,
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
       [
         bookId,
         studentId,
         ctx.userId,
         title,
+        bookSource,
         mediaId,
-        `${WORD_FOLDER_PATH.join('/')}/${fileName}`,
+        `${folderPath}/${fileName}`,
         parsed.units.length,
         rows.length,
         grade,

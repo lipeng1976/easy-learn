@@ -12,6 +12,7 @@ import {
   SHARED_TEXTBOOK_ROOT,
   canonicalGrade,
   parseGradeTermDir,
+  readStudentGradeTerm,
   sharedConfig,
   sharedReader,
 } from '../shared_ima.js';
@@ -159,26 +160,6 @@ function isFolder(entry) {
 
 function isMarkdown(entry) {
   return Number(entry?.media_type ?? entry?.mediaType) === IMA_MEDIA_TYPE_MARKDOWN;
-}
-
-/**
- * 学生的当前年级学期。
- *
- * 公共教材是**按学生年级**取的，而年级只能来自档案 —— 客户端传什么都不采纳
- * （否则改一个请求参数就能把高三的书配给一年级）。
- */
-async function readStudentGradeTerm(client, studentId) {
-  try {
-    const r = await client.query('select grade, term from app_user where id = $1', [studentId]);
-    return {
-      grade: String(r.rows[0]?.grade ?? ''),
-      term: String(r.rows[0]?.term ?? ''),
-    };
-  } catch (e) {
-    // 档案读不到（表结构异常 / RLS）：当「没填年级」，让上层明确提示。
-    console.error(`[textbook] 学生档案读不到: ${e?.message ?? e}`);
-    return { grade: '', term: '' };
-  }
 }
 
 /**

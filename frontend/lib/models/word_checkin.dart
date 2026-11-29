@@ -319,6 +319,8 @@ class WordAvailableBook {
     required this.title,
     this.importedBookId,
     this.importedWordCount = 0,
+    this.grade = '',
+    this.term = '',
   });
 
   final String mediaId;
@@ -327,6 +329,13 @@ class WordAvailableBook {
   final String? importedBookId;
   final int importedWordCount;
 
+  /// 公共词表库里的书才带这两个：来自它所在的目录名（`初一上` → `初一` + `上`）。
+  /// 私有词表是导入时家长选的，候选列表里没有这个信息，保持空串。
+  final String grade;
+  final String term;
+
+  bool get imported => importedBookId != null && importedBookId!.isNotEmpty;
+
   factory WordAvailableBook.fromJson(Map<String, dynamic> json) =>
       WordAvailableBook(
         mediaId: (json['mediaId'] ?? '').toString(),
@@ -334,7 +343,63 @@ class WordAvailableBook {
         title: (json['title'] ?? '').toString(),
         importedBookId: json['importedBookId'] as String?,
         importedWordCount: _asInt(json['importedWordCount']),
+        grade: (json['grade'] ?? '').toString(),
+        term: (json['term'] ?? '').toString(),
       );
+}
+
+/// `GET /data/word/shared` 的结果（系统公共词表库）。
+///
+/// 与 [WordBookList] 的 `connected` 不同，这里的 `configured` 说的是
+/// **服务端有没有配公共库**（env 三件套），与「这个家长连没连 ima」无关 ——
+/// 没有私有 ima 的孩子也能用公共词表，这正是分家的目的。
+class SharedWordLibrary {
+  const SharedWordLibrary({
+    this.configured = false,
+    this.grade = '',
+    this.term = '',
+    this.books = const <WordAvailableBook>[],
+    this.imported = const <WordImportedBook>[],
+    this.reason = '',
+    this.missing = const <String>[],
+    this.rootPath = '',
+  });
+
+  final bool configured;
+  final String grade;
+  final String term;
+  final List<WordAvailableBook> books;
+  final List<WordImportedBook> imported;
+
+  /// `shared_ima_unavailable` / `grade_missing` / `folder_missing` / `ima_read_error`。
+  final String reason;
+  final List<String> missing;
+  final String rootPath;
+
+  static const empty = SharedWordLibrary();
+
+  factory SharedWordLibrary.fromJson(Map<String, dynamic> json) {
+    List<T> parse<T>(Object? raw, T Function(Map<String, dynamic>) one) {
+      if (raw is! List) return <T>[];
+      return raw
+          .whereType<Map>()
+          .map((item) => one(Map<String, dynamic>.from(item)))
+          .toList();
+    }
+
+    return SharedWordLibrary(
+      configured: json['configured'] == true,
+      grade: (json['grade'] ?? '').toString(),
+      term: (json['term'] ?? '').toString(),
+      reason: (json['reason'] ?? '').toString(),
+      rootPath: (json['rootPath'] ?? '').toString(),
+      missing: (json['missing'] is List)
+          ? (json['missing'] as List).map((one) => one.toString()).toList()
+          : const <String>[],
+      books: parse(json['books'], WordAvailableBook.fromJson),
+      imported: parse(json['imported'], WordImportedBook.fromJson),
+    );
+  }
 }
 
 /// 已导入的书（家长换书用）。

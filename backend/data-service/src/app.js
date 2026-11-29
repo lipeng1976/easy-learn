@@ -169,6 +169,8 @@ export function buildRoutes(updateRoutes) {
   // `books` 恒 2xx：没开通 ima 时 connected:false，但 `imported` 仍列出已导入的书，
   // 让已缓存词表的家庭照常切书、打卡，不弹红条。
   { method: 'GET', path: '/data/word/books', handler: word.listAvailableWordlists },
+  // 公共词表库（系统 ima，`公共词表/<年级><学期>/`）：与公共教材同一套配置与降级口径。
+  { method: 'GET', path: '/data/word/shared', handler: word.listSharedWordlists },
   { method: 'POST', path: '/data/word/import', handler: word.importWordlist },
   { method: 'GET', path: '/data/word/entries', handler: word.listWordEntries },
   { method: 'GET', path: '/data/word/scope', handler: word.getWordScope },

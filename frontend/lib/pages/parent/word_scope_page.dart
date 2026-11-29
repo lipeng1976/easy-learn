@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../constants/grades.dart';
 import '../../controllers/parent_controller.dart';
 import '../../models/word_checkin.dart';
 import '../../models/user_profile_model.dart';
+import '../../repositories/user_repository.dart';
 import '../../services/database_service.dart';
 import '../../services/word_api.dart';
 import '../../widgets/grade_term_mismatch.dart';
@@ -18,15 +20,34 @@ import '../../widgets/grade_term_mismatch.dart';
 ///
 /// 没有 ima 时：导入区整块隐藏，已导入的书照常能切，全程不弹红条。
 class WordScopePage extends StatefulWidget {
-  const WordScopePage({super.key});
+  const WordScopePage({super.key, this.repository, this.studentId, this.userRepository});
+
+  /// 只为测试注入；线上走 [DatabaseService.word]。
+  final WordRepository? repository;
+
+  /// 只为测试注入；线上取 [ParentController.selectedStudentId]。
+  final String? studentId;
+
+  /// 只为测试注入；线上走 [DatabaseService.instance]（只用它读孩子档案的年级）。
+  final UserRepository? userRepository;
 
   @override
   State<WordScopePage> createState() => _WordScopePageState();
 }
 
 class _WordScopePageState extends State<WordScopePage> {
+  late final WordRepository _repo = widget.repository ?? DatabaseService.word;
+  late final UserRepository _profileRepo =
+      widget.userRepository ?? DatabaseService.instance;
+
   WordScope _scope = const WordScope(studentId: '');
   WordBookList _books = const WordBookList(connected: false);
+
+  /// 系统公共词表库（`公共词表/<年级><学期>/`）。
+  ///
+  /// 与 [_books] 各拉各的：没有私有 ima 的学生也能从这里拿到词表，
+  /// 所以任何一边失败都只影响自己那块。
+  SharedWordLibrary _shared = SharedWordLibrary.empty;
   bool _loading = true;
   bool _saving = false;
   String? _hint;
@@ -63,9 +84,11 @@ class _WordScopePageState extends State<WordScopePage> {
     super.dispose();
   }
 
-  String get _studentId => Get.isRegistered<ParentController>()
-      ? Get.find<ParentController>().selectedStudentId.value
-      : '';
+  String get _studentId =>
+      widget.studentId ??
+      (Get.isRegistered<ParentController>()
+          ? Get.find<ParentController>().selectedStudentId.value
+          : '');
 
   Future<void> _load() async {
     final generation = ++_generation;
@@ -73,23 +96,30 @@ class _WordScopePageState extends State<WordScopePage> {
     if (studentId.isEmpty) return; // 晚到时 ever 会再拉
     if (mounted) setState(() => _loading = true);
     try {
-      final scope = await DatabaseService.word.getScope(studentId);
+      final scope = await _repo.getScope(studentId);
       WordBookList books;
       try {
-        books = await DatabaseService.word.listBooks(studentId);
+        books = await _repo.listBooks(studentId);
       } catch (_) {
         books = const WordBookList(connected: false, reason: 'ima_read_error');
+      }
+      SharedWordLibrary shared = SharedWordLibrary.empty;
+      try {
+        shared = await _repo.listSharedBooks(studentId);
+      } catch (_) {
+        // 公共库读不到：少一块入口，私有导入与已有词表照常。
       }
       if (generation != _generation || !mounted) return;
       // 学生档案（年级 / 学期）独立拉，失败不影响主流程。
       try {
-        _profile = await DatabaseService.instance.queryUserProfile(studentId);
+        _profile = await _profileRepo.queryUserProfile(studentId);
       } catch (_) {
         _profile = null;
       }
       setState(() {
         _scope = scope;
         _books = books;
+        _shared = shared;
         _hint = scope.hasBook ? null : '还没有选当前词表，请先导入一本教材词表。';
       });
     } catch (_) {
@@ -109,7 +139,7 @@ class _WordScopePageState extends State<WordScopePage> {
     }
     setState(() => _saving = true);
     try {
-      final saved = await DatabaseService.word.putScope(_scope);
+      final saved = await _repo.putScope(_scope);
       if (!mounted) return;
       setState(() {
         _scope = saved;
@@ -138,12 +168,40 @@ class _WordScopePageState extends State<WordScopePage> {
     final (grade, term) = picked;
     setState(() => _saving = true);
     try {
-      final res = await DatabaseService.word.importBook(
+      final res = await _repo.importBook(
         studentId: _studentId,
         mediaId: book.mediaId,
         fileName: book.fileName,
         grade: grade,
         term: term,
+      );
+      if (res['imported'] == true) {
+        await _load();
+        if (mounted) {
+          setState(() => _hint = '已导入 ${res['wordCount'] ?? 0} 个单词，记得选它为当前词表。');
+        }
+      } else if (mounted) {
+        setState(() => _hint = '这份词表没能导入，请检查文件内容后重试。');
+      }
+    } catch (e) {
+      if (mounted) setState(() => _hint = '导入没成功：${_shortError(e)}');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// 从**系统公共词表库**导入。
+  ///
+  /// 不弹年级学期选择器：公共库的目录名就是属性，服务端按孩子档案的年级
+  /// 过滤并从目录反查学期 —— 家长少填一个能填错的字段。
+  Future<void> _importShared(WordAvailableBook book) async {
+    setState(() => _saving = true);
+    try {
+      final res = await _repo.importBook(
+        studentId: _studentId,
+        mediaId: book.mediaId,
+        fileName: book.fileName,
+        shared: true,
       );
       if (res['imported'] == true) {
         await _load();
@@ -309,6 +367,40 @@ class _WordScopePageState extends State<WordScopePage> {
                     onPressed: _saving ? null : _save,
                     child: Text(_saving ? '处理中…' : '保存范围'),
                   ),
+                  // 公共词表库：系统资产，按孩子档案年级过滤。
+                  // 与私有导入并存 —— 没有私有 ima 的学生只有这一块。
+                  if (_shared.books.isNotEmpty) ...[
+                    const SizedBox(height: 28),
+                    Text(
+                      '公共词表库${_shared.grade.isEmpty ? '' : ' · ${_shared.grade}'}',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4, bottom: 8),
+                      child: Text(
+                        '目录：${_shared.rootPath}',
+                        style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                      ),
+                    ),
+                    ..._shared.books.map(
+                      (book) => ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.menu_book_outlined),
+                        title: Text(book.title),
+                        subtitle: Text(
+                          [
+                            gradeTermLabel(book.grade, book.term),
+                            if (book.importedBookId != null)
+                              '已导入 ${book.importedWordCount} 词 · 重新导入会覆盖更新',
+                          ].where((one) => one.isNotEmpty).join(' · '),
+                        ),
+                        trailing: TextButton(
+                          onPressed: _saving ? null : () => _importShared(book),
+                          child: Text(book.importedBookId != null ? '更新' : '导入'),
+                        ),
+                      ),
+                    ),
+                  ],
                   // 没开通 ima 时整块隐藏：功能可以缺，不可错（11-07 硬规矩）。
                   if (_books.connected && _books.available.isNotEmpty) ...[
                     const SizedBox(height: 28),
@@ -344,7 +436,7 @@ class _WordScopePageState extends State<WordScopePage> {
   /// 换书后把单元列表切成新书的（服务端下发，客户端不自己拼口径）。
   Future<void> _loadUnitsFor(String bookId) async {
     try {
-      final entries = await DatabaseService.word.listEntries(
+      final entries = await _repo.listEntries(
         studentId: _studentId,
         bookId: bookId,
       );
