@@ -58,6 +58,9 @@ class ReadAloudController extends GetxController {
   final logs = <ReadAloudLog>[].obs;
   final error = ''.obs;
 
+  /// 非错误但需要说明的事（例如「今天积分已满，记录已保存」）。
+  final notice = ''.obs;
+
   /// 上一次打卡的录音没传上去 —— 界面据此提示「家长端这次听不到」。
   final audioUploadFailed = false.obs;
 
@@ -74,9 +77,16 @@ class ReadAloudController extends GetxController {
   /// true = 自己拿书读（没选 app 素材）。
   bool get isSelfRead => selectedMaterial.value == null;
 
-  String get _studentId => Get.isRegistered<AuthController>()
-      ? Get.find<AuthController>().currentUser.value?.id ?? ''
-      : '';
+  /// 家长端当前选中的孩子。null = 按登录身份（学生看自己）。
+  ///
+  /// 家长有多个孩子时必须显式传：服务端不传就是「所有可见孩子」，
+  /// 两个孩子的记录混在一张列表里，方块上的次数会算成两个人的和。
+  String? _viewStudentId;
+
+  String get _studentId => _viewStudentId ??
+      (Get.isRegistered<AuthController>()
+          ? Get.find<AuthController>().currentUser.value?.id ?? ''
+          : '');
 
   @override
   void onClose() {
@@ -89,6 +99,7 @@ class ReadAloudController extends GetxController {
   /// 不是报错 —— 可选能力没有时功能可缺、不可错。
   Future<void> load() async {
     error.value = '';
+    notice.value = '';
     final sid = _studentId;
     if (sid.isEmpty) return;
     try {
@@ -101,6 +112,15 @@ class ReadAloudController extends GetxController {
       // 素材是可选能力：拉不到就当没有，不弹红条、不拖垮历史记录。
       debugPrint('[readAloud] 载入素材失败（按无素材处理）: $e');
     }
+  }
+
+  /// 家长端用：切到某个孩子，并只拉这个孩子的记录。
+  ///
+  /// 学生端不要调这个 —— 学生看自己，走 [load] 就够。
+  Future<void> loadFor(String studentId) async {
+    if (studentId.isEmpty) return;
+    _viewStudentId = studentId;
+    await load();
   }
 
   Future<void> switchSubject(String value) async {
@@ -133,6 +153,7 @@ class ReadAloudController extends GetxController {
   Future<void> start() async {
     if (recording.value || busy.value) return;
     error.value = '';
+    notice.value = '';
     audioUploadFailed.value = false;
     final sid = _studentId;
     if (sid.isEmpty) {
@@ -229,9 +250,11 @@ class ReadAloudController extends GetxController {
       // 传不上去不抛 —— 只是这条没有远程音频。
       final remoteKey = await _uploadAudio(finalPath, sid);
 
-      // 基础分取家长设置；阶梯倍数是单点常量。
+      // 基础分取家长设置；阶梯倍数是单点常量。封顶在客户端只是一次预期计算，
+      // 真正的裁决在服务端（两台设备同时打卡时，各自算的剩余额度都会乐观）。
       final basePoints = await _basePointsFor(sid);
-      final points = readAloudPoints(durationSec, basePoints);
+      final rawPoints = readAloudPoints(durationSec, basePoints);
+      final points = _cappedPoints(rawPoints, sid, stoppedAt);
 
       final log = ReadAloudLog(
         id: 'ra_${DateTime.now().microsecondsSinceEpoch}',
@@ -250,15 +273,16 @@ class ReadAloudController extends GetxController {
         dedupeKey: dedupe,
       );
 
-      final saved = await _db.saveReadAloudLog(log);
-      if (!saved) {
-        error.value = '今天这篇素材已经打过卡了，换一篇或明天再来。';
+      final result = await _db.saveReadAloudLog(log);
+      if (!result.saved) {
+        error.value = '这次打卡没保存成功，请检查网络后重试。';
         await load();
         return false;
       }
 
-      if (points > 0) {
-        // 幂等键用 dedupeKey：与记录的防刷键同源，重复发分也被账本挡住。
+      // **以服务端返回的分为准**：它做过当日封顶，本地算的只是预期值。
+      final granted = result.points;
+      if (granted > 0) {
         await _points.award(
           action: PointAction.readAloud,
           studentId: sid,
@@ -267,8 +291,11 @@ class ReadAloudController extends GetxController {
           refType: 'readAloud',
           refId: log.id,
           createdBy: sid,
-          pointsOverride: points,
+          pointsOverride: granted,
         );
+      } else if (rawPoints > 0) {
+        notice.value =
+            '今天的朗读积分已满（$kReadAloudDailyCap 分），这次记录已保存，但没有加分。';
       }
       await load();
       return true;
@@ -308,6 +335,62 @@ class ReadAloudController extends GetxController {
       await recorder.cancel();
     } catch (e) {
       debugPrint('[readAloud] 取消录音失败（硬件可能已经放手）: $e');
+    }
+  }
+
+  /// 今天朗读还能给多少分。
+  ///
+  /// 只是**预期值**：服务端会按自己的统计复算（同一时间两台设备各读一段时，
+  /// 两边看到的剩余额度都是乐观的）。界面据此提示「还能拿多少」，
+  /// 真正入账的数以写接口返回的 `points` 为准。
+  int _cappedPoints(int raw, String studentId, DateTime day) {
+    if (raw <= 0) return 0;
+    var used = 0;
+    for (final log in logs) {
+      if (log.studentId != studentId) continue;
+      if (!_isSameLocalDay(log.submittedAt, day)) continue;
+      used += log.points;
+    }
+    return readAloudCappedPoints(raw, used);
+  }
+
+  /// 时间串可能是本地 ISO 也可能是服务端的 UTC（带 `Z`），统一转本地再比。
+  static bool _isSameLocalDay(String raw, DateTime day) {
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null) return false;
+    final local = parsed.toLocal();
+    return local.year == day.year &&
+        local.month == day.month &&
+        local.day == day.day;
+  }
+
+  /// 删除一条记录，并把这一笔积分冲抵回去。
+  ///
+  /// 返回 `null` = 成功；否则是可以直接展示给用户的原因。
+  ///
+  /// 顺序：先删记录再冲积分。反过来（先冲分、删除失败）会让孩子的分少了
+  /// 而记录还在，家长看到的是「读过了却没给分」—— 前者只是分可能多留一会儿。
+  Future<String?> deleteLog(ReadAloudLog log) async {
+    if (busy.value) return '正在处理上一条操作，请稍候。';
+    busy.value = true;
+    try {
+      final ok = await _db.deleteReadAloudLog(log.id);
+      if (!ok) return '这条记录可能已经被删掉了，刷新看看。';
+
+      // 没发过分（未达阶梯 / 当日封顶）就没有可冲抵的流水。
+      if (log.points > 0 && log.dedupeKey.isNotEmpty) {
+        await _points.revoke(
+          studentId: log.studentId,
+          idempotencyKey: 'readAloud:${log.dedupeKey}',
+          reason: '删除朗读记录',
+        );
+      }
+      await load();
+      return null;
+    } catch (e) {
+      return '删除失败：$e';
+    } finally {
+      busy.value = false;
     }
   }
 

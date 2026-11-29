@@ -6,12 +6,17 @@
 /// 手填时长 = 积分可以随便刷，而「朗读打卡」立刻退化成「点一下领 20 分」。
 /// 判据 `read_aloud_model_test.dart` 盯着这条。
 ///
-/// ## 防刷键的稳定口径
+/// ## 业务键的稳定口径
 ///
-/// [dedupeKey] 用 `学生|日期|学科|素材键`。同一天同一素材只发一次分；
-/// 自读没有素材 id，用「self」当素材键 ⇒ 自读每天也只发一次。
-/// 换一天、换素材都能重新拿分。键一旦改口径，历史行的唯一约束会失效，
-/// 所以这里的分隔符和顺序写死后不许改。
+/// [dedupeKey] = `学生|日期|学科|素材键|时分秒`。
+///
+/// 第一版没有最后那一段，于是同一天同一篇的**第二条被数据库唯一约束挡掉**，
+/// 界面上的表现是「重新朗读永远只有第一条记录」。现在每读一次都是一条：
+/// 键只为「这条记录对应哪一笔积分流水」服务，删除记录时用它找到流水做冲抵。
+///
+/// 防刷不在这个键上 —— 那是服务端的每日封顶（`kReadAloudDailyCap`）。
+/// 键一旦改口径，删除记录会找不到原流水（分扣不回来，且不报错），
+/// 所以分隔符和顺序写死后不许改。
 library;
 
 /// 录音的 MIME —— **单点定义**。
@@ -85,7 +90,7 @@ class ReadAloudLog {
   final String startedAt;
   final String submittedAt;
 
-  /// 同日同素材唯一；见文件头说明。
+  /// 这条记录对应的业务键；见文件头说明。
   final String dedupeKey;
 
   bool get isAppMaterial => materialType == 'app';
@@ -97,7 +102,10 @@ class ReadAloudLog {
     return m > 0 ? '$m分${s.toString().padLeft(2, '0')}秒' : '$s秒';
   }
 
-  /// 防刷键的**唯一构造入口**。任何地方都不许自己拼字符串。
+  /// 业务键的**唯一构造入口**。任何地方都不许自己拼字符串。
+  ///
+  /// 末尾的 `时分秒` 是让同一天同一篇的多次朗读各有一条独立记录的关键；
+  /// 同一秒内不可能录完两段，所以秒级足够。
   static String buildDedupeKey({
     required String studentId,
     required DateTime submittedAt,
@@ -108,8 +116,12 @@ class ReadAloudLog {
         '${submittedAt.year.toString().padLeft(4, '0')}'
         '${submittedAt.month.toString().padLeft(2, '0')}'
         '${submittedAt.day.toString().padLeft(2, '0')}';
+    final hhmmss =
+        '${submittedAt.hour.toString().padLeft(2, '0')}'
+        '${submittedAt.minute.toString().padLeft(2, '0')}'
+        '${submittedAt.second.toString().padLeft(2, '0')}';
     final key = materialId.isEmpty ? 'self' : materialId;
-    return '$studentId|$yyyyMMdd|$subject|$key';
+    return '$studentId|$yyyyMMdd|$subject|$key|$hhmmss';
   }
 
   Map<String, dynamic> toMap() => {

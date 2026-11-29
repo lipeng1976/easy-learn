@@ -17,10 +17,14 @@ import { requireImageStore } from './homework.js';
  * 所以这里按 `duration_sec` 走与客户端同一份阶梯常量复算，
  * 不一致时以服务端值为准并在响应里回传，客户端据此纠正本地显示。
  *
- * ## 去重
+ * ## 同一天同一篇可以记多条
  *
- * 唯一键 (student_id, dedupe_key) 在库里；这里先按 dedupe_key 查，
- * 已存在就回 `saved:false`，不覆盖、不报错 —— 重录同一篇仍保留原记录。
+ * 第一版按 (student_id, dedupe_key) 唯一约束去重，结果是孩子重读同一篇时
+ * 第二条被数据库直接挡掉 —— 界面上表现为「重新朗读永远只有第一条记录」。
+ * 现在每条录音都留一行；幂等改由**主键 id** 承担（重试 / 双击撞同一个 id）。
+ *
+ * 分数另有闸门：**每天朗读积分封顶 [READ_ALOUD_DAILY_CAP]**。
+ * 达到上限后记录照常保存、只是这一条 0 分 —— 不让孩子白读，也不给刷分空间。
  */
 
 const SUBJECTS = new Set(['英语', '语文']);
@@ -35,6 +39,17 @@ const TIERS = [
   { seconds: 600, multiplier: 4 },
 ];
 
+/**
+ * 每天朗读打卡的积分上限。
+ *
+ * 与前端 `kReadAloudDailyCap` 必须一致，判据 `read-aloud.test.js` 跨栈比对。
+ *
+ * 为什么需要它：允许同一篇反复记多条之后，没有上限就等于「反复点 10 分钟
+ * 领 4 倍分」。封顶按**自然日**算（Asia/Shanghai，不是 UTC —— 晚上 8 点后
+ * 用 UTC 会跨到第二天，孩子的分数凭空少一半）。
+ */
+export const READ_ALOUD_DAILY_CAP = 30;
+
 /** 达到的最高一档倍数；没到 3 分钟返 0。 */
 export function readAloudMultiplier(durationSec) {
   let m = 0;
@@ -44,12 +59,21 @@ export function readAloudMultiplier(durationSec) {
   return m;
 }
 
-export async function listReadAloudLogs(client, ctx) {
+export async function listReadAloudLogs(client, ctx, query = {}) {
+  // 家长端会带「当前选中的孩子」：不显式过滤的话，两个孩子的记录会混在同一张
+  // 列表里 —— 方块上写「今天已朗读 2 次」，其实一次是大宝、一次是二宝。
+  // 传了就必须在可见范围内，越界走 `requireVisibleStudent` 的 403。
+  const requested = String(toText(query?.studentId) ?? '').trim();
+  const students =
+    requested === ''
+      ? ctx.students
+      : [requireVisibleStudent(ctx.visibleStudents, requested)];
+
   const r = await client.query(
     `select * from read_aloud_log
       where student_id = any($1::text[])
       order by submitted_at desc, id`,
-    [ctx.students],
+    [students],
   );
   return { items: rowsToApi(r.rows) };
 }
@@ -74,13 +98,21 @@ export async function saveReadAloudLog(client, ctx, body) {
   const basePoints = toInt(body?.basePoints) ?? 0;
   if (basePoints < 0 || basePoints > 100) throw badRequest('basePoints 超出合理范围');
   const multiplier = readAloudMultiplier(durationSec);
-  const points = multiplier === 0 ? 0 : basePoints * multiplier;
+  const raw = multiplier === 0 ? 0 : basePoints * multiplier;
 
-  const dup = await client.query(
-    'select 1 from read_aloud_log where student_id = $1 and dedupe_key = $2',
-    [studentId, dedupeKey],
+  // 当日已发多少分。日期必须按 Asia/Shanghai 切 —— 用 UTC 的话，
+  // 晚上 8 点之后写的每一条都算到「明天」，当天的上限就永远碰不到。
+  const used = await client.query(
+    `select coalesce(sum(points), 0)::int as used
+       from read_aloud_log
+      where student_id = $1
+        and (submitted_at at time zone 'Asia/Shanghai')::date
+          = (now() at time zone 'Asia/Shanghai')::date`,
+    [studentId],
   );
-  if (dup.rows[0]) return { saved: false, points: 0 };
+  const usedToday = Number(used.rows[0]?.used ?? 0) || 0;
+  const remaining = Math.max(0, READ_ALOUD_DAILY_CAP - usedToday);
+  const points = Math.min(raw, remaining);
 
   // 音频键**只接受本服务端存储键**，且必须落在该学生自己的目录下。
   // 客户端能决定的只是「用我刚传上去的那个键」；不校验的话，一个人可以把
@@ -103,6 +135,7 @@ export async function saveReadAloudLog(client, ctx, body) {
         duration_sec, audio_path, audio_mime, base_points, points,
         started_at, submitted_at, dedupe_key)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,now(),$13)
+     on conflict (id) do nothing
      returning *`,
     [
       String(requireText(body?.id, 'id') ?? '').trim(),
@@ -120,7 +153,59 @@ export async function saveReadAloudLog(client, ctx, body) {
       dedupeKey,
     ],
   );
-  return { saved: true, points, item: rowsToApi(r.rows)[0] };
+
+  // 主键撞了 = 同一次录音被重复提交（重试、双击、弱网重发）。
+  // **不是错误**：把已存在的那行原样回给客户端，积分也用那一行的，
+  // 否则界面会按本地算的分显示「+20」而账本里只有 5。
+  if (!r.rows[0]) {
+    const again = await client.query(
+      'select * from read_aloud_log where id = $1 and student_id = $2',
+      [String(requireText(body?.id, 'id') ?? '').trim(), studentId],
+    );
+    const row = again.rows[0];
+    if (!row) throw badRequest('id 已被占用');
+    return {
+      saved: true,
+      duplicated: true,
+      points: row.points ?? 0,
+      dailyCap: READ_ALOUD_DAILY_CAP,
+      item: rowsToApi([row])[0],
+    };
+  }
+
+  return {
+    saved: true,
+    duplicated: false,
+    points,
+    dailyCap: READ_ALOUD_DAILY_CAP,
+    item: rowsToApi(r.rows)[0],
+  };
+}
+
+/**
+ * 删除一条朗读记录。
+ *
+ * ## 只删这一行，音频字节留着
+ *
+ * 存储层（`imagestore` / `ossimagestore`）刻意没有删除接口 —— 加一个会
+ * 让「附件只能读、不能改」这条已经稳定的约定破口。孤儿字节的代价是磁盘，
+ * 而误删别人录音的代价是数据丢失。配额按学生算，长期看仍然可控。
+ *
+ * ## 越界当不存在
+ *
+ * 条件直接下推 `student_id = any(ctx.students)`：家长能删自己孩子的，
+ * 学生只能删自己的，别人的 id 一律 404 —— 不泄露「这条记录存在」。
+ */
+export async function deleteReadAloudLog(client, ctx, body) {
+  const id = String(requireText(body?.id, 'id') ?? '').trim();
+  const r = await client.query(
+    `delete from read_aloud_log
+      where id = $1 and student_id = any($2::text[])
+      returning *`,
+    [id, ctx.students],
+  );
+  if (!r.rows[0]) throw notFound('朗读记录不存在，或不在你的可见范围内');
+  return { deleted: true, item: rowsToApi(r.rows)[0] };
 }
 
 /**

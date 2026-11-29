@@ -777,12 +777,16 @@ class DatabaseService
   }) => _focus.queryFocusSessions(studentId: studentId, from: from, to: to);
 
   @override
-  Future<bool> saveReadAloudLog(ReadAloudLog log) =>
+  Future<ReadAloudSaveResult> saveReadAloudLog(ReadAloudLog log) =>
       _readAloud.saveReadAloudLog(log);
 
   @override
   Future<List<ReadAloudLog>> queryReadAloudLogs(String studentId) =>
       _readAloud.queryReadAloudLogs(studentId);
+
+  @override
+  Future<bool> deleteReadAloudLog(String id) =>
+      _readAloud.deleteReadAloudLog(id);
 
   /// 上传录音字节，返回服务端存储键（空串 = 这个部署没有服务端存储）。
   @override

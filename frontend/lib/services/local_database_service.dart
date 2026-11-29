@@ -98,7 +98,7 @@ class LocalDatabaseService
 
     return openDatabase(
       path,
-      version: 34,
+      version: 35,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -1421,12 +1421,20 @@ class LocalDatabaseService
     if (oldVersion < 34) {
       await _createReadAloudTables(db);
     }
+    if (oldVersion < 35) {
+      // v34 建的是 UNIQUE INDEX；`CREATE INDEX IF NOT EXISTS` 遇到同名索引
+      // 不会改属性，所以必须先删掉再按新定义重建。
+      // 只删索引不删数据：历史行全部保留，只是不再挡第二条。
+      await db.execute('DROP INDEX IF EXISTS idx_read_aloud_dedupe');
+      await _createReadAloudTables(db);
+    }
   }
 
   /// v34 朗读打卡的**唯一建表定义**：onCreate 与 onUpgrade 共用。
   ///
-  /// `dedupeKey` 上建唯一索引是防刷分的最后一道闸：即使上层漏判，
-  /// 数据库也不会让同一天同一素材拿到两次分。
+  /// v35 起 `dedupeKey` 只是**普通索引**：同一天同一篇可以有多条记录
+  /// （孩子重读同一篇是正常的事，旧版唯一约束会让第二条静默写不进去）。
+  /// 幂等改由主键 `id` 承担。
   static Future<void> _createReadAloudTables(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS read_aloud_log (
@@ -1447,7 +1455,7 @@ class LocalDatabaseService
       )
     ''');
     await db.execute('''
-      CREATE UNIQUE INDEX IF NOT EXISTS idx_read_aloud_dedupe
+      CREATE INDEX IF NOT EXISTS idx_read_aloud_dedupe
         ON read_aloud_log(dedupeKey)
     ''');
     await db.execute('''
@@ -5581,7 +5589,7 @@ class LocalDatabaseService
   // ── 朗读打卡（v34）─────────────────────────────────────────────
 
   @override
-  Future<bool> saveReadAloudLog(ReadAloudLog log) async {
+  Future<ReadAloudSaveResult> saveReadAloudLog(ReadAloudLog log) async {
     final row = log.toMap();
     if (kIsWeb) {
       await _ensureWebSeed();
@@ -5589,23 +5597,56 @@ class LocalDatabaseService
         'read_aloud_log',
         () => <Map<String, dynamic>>[],
       );
-      // 内存实现也要遵守 dedupe：web 端没有唯一索引兜底。
-      if (rows.any((r) => r['dedupeKey'] == log.dedupeKey)) return false;
+      // 幂等按 **id**：同一天同一篇可以有多条，但同一次提交重发不会翻倍。
+      final dup = rows.any((r) => r['id'] == log.id);
+      if (dup) {
+        return ReadAloudSaveResult(
+          saved: true,
+          duplicated: true,
+          points: log.points,
+        );
+      }
       rows.add(row);
       _saveWebStore();
-      return true;
+      return ReadAloudSaveResult(saved: true, points: log.points);
     }
     final db = await database;
     final existing = await db.query(
       'read_aloud_log',
       columns: ['id'],
-      where: 'dedupeKey = ?',
-      whereArgs: [log.dedupeKey],
+      where: 'id = ?',
+      whereArgs: [log.id],
       limit: 1,
     );
-    if (existing.isNotEmpty) return false;
+    if (existing.isNotEmpty) {
+      return ReadAloudSaveResult(
+        saved: true,
+        duplicated: true,
+        points: log.points,
+      );
+    }
     await db.insert('read_aloud_log', row);
-    return true;
+    return ReadAloudSaveResult(saved: true, points: log.points);
+  }
+
+  @override
+  Future<bool> deleteReadAloudLog(String id) async {
+    if (kIsWeb) {
+      await _ensureWebSeed();
+      final rows = _webStore['read_aloud_log'] ?? <Map<String, dynamic>>[];
+      final before = rows.length;
+      rows.removeWhere((r) => r['id'] == id);
+      if (rows.length == before) return false;
+      _saveWebStore();
+      return true;
+    }
+    final db = await database;
+    final n = await db.delete(
+      'read_aloud_log',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    return n > 0;
   }
 
   @override

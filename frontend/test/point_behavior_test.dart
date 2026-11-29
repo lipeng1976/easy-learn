@@ -301,9 +301,9 @@ void main() {
   test('源码契约：DB 版本三处同步，v33 行为表仍可升级建设', () {
     final source =
         File('lib/services/local_database_service.dart').readAsStringSync();
-    // v34 = 朗读打卡（read_aloud_log）。版本号跟着最新迁移走，
+    // v35 = 朗读打卡允许多条（撤掉唯一索引）。版本号跟着最新迁移走，
     // 写死旧版本会让每次正常升版都误报。
-    expect(source.contains('version: 34,'), isTrue);
+    expect(source.contains('version: 35,'), isTrue);
     expect(source.contains('if (oldVersion < 33)'), isTrue);
     expect(source.contains('if (oldVersion < 34)'), isTrue);
     // 历史事实：point_behavior 只写在 onUpgrade（IF NOT EXISTS）里，

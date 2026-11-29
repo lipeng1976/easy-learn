@@ -2,11 +2,39 @@ import 'dart:typed_data';
 
 import '../models/read_aloud_model.dart';
 
+/// 一次写入的结果。
+///
+/// **`points` 必须用这里的值，不能用本地算的**：服务端会按每日封顶截断，
+/// 客户端算的只是预期值。用错的表现是「界面显示 +20，账本里只有 +5」，
+/// 两边都不报错。
+class ReadAloudSaveResult {
+  const ReadAloudSaveResult({
+    required this.saved,
+    this.points = 0,
+    this.duplicated = false,
+    this.dailyCap = 0,
+  });
+
+  /// 是否真的写进了一行。`duplicated` 也算写成功（那行本来就在）。
+  final bool saved;
+
+  /// 这次实际发出去的分（服务端封顶后的值）。
+  final int points;
+
+  /// 同一次提交重复到达（重试 / 双击），服务端回的是已有的那一行。
+  final bool duplicated;
+
+  /// 服务端当前生效的每日上限；0 = 这个部署没回（本地模式）。
+  final int dailyCap;
+
+  static const failed = ReadAloudSaveResult(saved: false);
+}
+
 /// 朗读打卡记录的存储契约。
 ///
-/// 与 [FocusRepository] 一样刻意只留写入与读回：一次朗读写入一条，
-/// 之后只能按学生读回来。没有 update / delete —— 改时长等于改积分，
-/// 删记录等于把孩子读过这笔抹掉，家长端会据此误判「没读」。
+/// 与 [FocusRepository] 一样刻意只留写入、读回与删除：一次朗读写入一条，
+/// 之后只能按学生读回来或整条删掉。**没有 update** —— 改时长等于改积分，
+/// 而「删了重录」是用户能理解的动作，悄悄改一条是另一回事。
 ///
 /// ## 音频的两条路，为什么必须分开
 ///
@@ -19,14 +47,20 @@ import '../models/read_aloud_model.dart';
 abstract class ReadAloudRepository {
   /// 写入一次打卡。
   ///
-  /// `dedupeKey` 相同会被数据库拒绝：上层据此判断"今天这条素材已经发过分"。
-  /// 返回是否真的写入（false = 被去重挡下）。
-  Future<bool> saveReadAloudLog(ReadAloudLog log);
+  /// `id` 相同视为同一次提交（重试），不会写成两行。
+  /// 同一天同一篇**可以**有多行 —— 去重那条约束已经在 035 迁移里撤掉。
+  Future<ReadAloudSaveResult> saveReadAloudLog(ReadAloudLog log);
 
   /// 某学生的全部朗读记录，按提交时间**降序**。
   ///
   /// 不传时间窗 = 全部（"可以查询到所有打卡记录"）。
   Future<List<ReadAloudLog>> queryReadAloudLogs(String studentId);
+
+  /// 删除一条记录；返回是否删掉了一行。
+  ///
+  /// 只删记录行，不动音频字节（存储层没有删除接口）。
+  /// 积分冲抵不在这里 —— 那是账本侧的事，见 `PointController.revoke`。
+  Future<bool> deleteReadAloudLog(String id);
 
   /// 上传一段录音的字节，返回**服务端存储键**。
   ///

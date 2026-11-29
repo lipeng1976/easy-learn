@@ -7,6 +7,7 @@ import '../../../models/plan_archive.dart';
 import '../../../models/study_plan_model.dart';
 import '../../../models/workout_model.dart';
 import '../../../widgets/plan_card.dart';
+import '../../../widgets/parent_read_aloud_card.dart';
 import '../../../widgets/reading_task_card.dart';
 import '../../../widgets/subject_board.dart';
 import '../../shared/study_plan_execution.dart';
@@ -522,6 +523,13 @@ class _PlansTabState extends State<PlansTab> {
           const SubjectBoard(),
           const SizedBox(height: 14),
           const ReadingTaskCard(isParent: true),
+          const SizedBox(height: 12),
+          // 朗读打卡：与英文阅读任务是两件事 —— 阅读是「一本书读到第几课」，
+          // 朗读是「读一段并录音计时得积分」。
+          //
+          // 放这里而不是积分页：家长看这一页是问「今天孩子做了什么」，
+          // 积分页是问「他还有多少分」。
+          ParentReadAloudCard(studentId: controller.selectedStudentId.value),
 
           // ② 新建区 —— 两类计划各一个按钮，并排、不同颜色。
           //

@@ -63,9 +63,9 @@ void main() {
 
   test('源码契约：DB 当前版本 + 单词迁移仍在 + 三条路由已注册', () {
     final db = File('lib/services/local_database_service.dart').readAsStringSync();
-    // 版本号是"当前值"，每加一次迁移就要跟着改 —— 这里的目的不是钉死 34，
+    // 版本号是"当前值"，每加一次迁移就要跟着改 —— 这里的目的不是钉死 35，
     // 而是逼任何改版本的人来这条判据前想一遍：onCreate 与 onUpgrade 两边同步了吗。
-    expect(db.contains('version: 34,'), isTrue);
+    expect(db.contains('version: 35,'), isTrue);
     expect(db.contains('if (oldVersion < 32)'), isTrue);
     expect(db.contains('if (oldVersion < 33)'), isTrue);
     expect(db.contains('CREATE TABLE IF NOT EXISTS word_entry_local'), isTrue);

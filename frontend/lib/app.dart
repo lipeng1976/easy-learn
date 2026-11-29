@@ -195,7 +195,9 @@ class EasyLearnApp extends StatelessWidget {
         ),
         GetPage(
           name: '/read-aloud-logs',
-          page: () => const ReadAloudLogsPage(),
+          // 家长进来时必须带上「看哪个孩子」：服务端列表会按这个 id 做
+          // 可见范围校验，缺了就是越界请求（403），而不是「看全部」。
+          page: () => ReadAloudLogsPage(studentId: Get.parameters['studentId']),
           middlewares: [AuthGuard()],
         ),
         // 英语单词打卡：学生答题 / 家长配范围与看记录。题目在客户端本地生成，

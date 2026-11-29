@@ -199,6 +199,17 @@ const List<({int seconds, int multiplier})> kReadAloudTiers = [
   (seconds: 600, multiplier: 4),
 ];
 
+/// 每天朗读打卡的积分上限。
+///
+/// 允许同一天同一篇记多条之后，没有上限就等于「反复读 10 分钟领 4 倍分」。
+/// 封顶按**自然日**算；达到上限后记录照常保存、只是 0 分。
+///
+/// ⚠️ 服务端 `routes/read-aloud.js` 的 `READ_ALOUD_DAILY_CAP` 必须与此一致，
+/// 判据 `read-aloud.test.js` 跨栈比对。客户端算的只是**预期值**，
+/// 落库与发分以服务端返回的 `points` 为准 —— 两台设备同时打卡时，
+/// 客户端各自算的「今天还剩多少分」都会乐观。
+const int kReadAloudDailyCap = 30;
+
 /// 一次朗读的实发积分。未达最低档返 0。
 int readAloudPoints(int durationSec, int basePoints) {
   var multiplier = 0;
@@ -206,6 +217,17 @@ int readAloudPoints(int durationSec, int basePoints) {
     if (durationSec >= tier.seconds) multiplier = tier.multiplier;
   }
   return multiplier == 0 ? 0 : basePoints * multiplier;
+}
+
+/// 按当日已发分截断后的本次积分。
+///
+/// 与服务端 `saveReadAloudLog` 里的 `Math.min(raw, remaining)` 同一口径。
+/// 抽成纯函数是为了能直接测边界：已发 0 / 差一点点 / 刚好到顶 / 已经超了。
+int readAloudCappedPoints(int raw, int usedToday) {
+  if (raw <= 0) return 0;
+  final remaining = kReadAloudDailyCap - usedToday;
+  if (remaining <= 0) return 0;
+  return raw < remaining ? raw : remaining;
 }
 
 /// 账本里的动作标识解析。

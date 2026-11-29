@@ -15,9 +15,10 @@ class HttpReadAloudRepository implements ReadAloudRepository {
   final DataApiClient _api;
 
   @override
-  Future<bool> saveReadAloudLog(ReadAloudLog log) async {
-    // 积分由服务端按 duration_sec 复算，这里传的是家长设置的基础分，
-    // 不是客户端算好的最终分 —— 客户端算分等于把积分系统关掉。
+  Future<ReadAloudSaveResult> saveReadAloudLog(ReadAloudLog log) async {
+    // 积分由服务端按 duration_sec 复算并做**每日封顶**，
+    // 这里传的是家长设置的基础分，不是客户端算好的最终分 ——
+    // 客户端算分等于把积分系统关掉。
     final r = await _api.postJson('/data/read-aloud/save', body: {
       'studentId': log.studentId,
       'id': log.id,
@@ -33,13 +34,33 @@ class HttpReadAloudRepository implements ReadAloudRepository {
       'audioKey': log.remoteKey,
       'audioMime': log.remoteKey.isEmpty ? '' : kReadAloudAudioMime,
     });
-    return r['saved'] == true;
+    return ReadAloudSaveResult(
+      saved: r['saved'] == true,
+      // 顺序很重要：points 是**服务端封顶后**的值，优先用它。
+      points: (r['points'] as num?)?.toInt() ?? 0,
+      duplicated: r['duplicated'] == true,
+      dailyCap: (r['dailyCap'] as num?)?.toInt() ?? 0,
+    );
   }
 
   @override
   Future<List<ReadAloudLog>> queryReadAloudLogs(String studentId) async {
-    final items = await _api.getItems('/data/read-aloud/logs');
+    final items = await _api.getItems(
+      '/data/read-aloud/logs',
+      // 家长有多个孩子时必须下推：不传就是「所有可见孩子」混在一起，
+      // 方块上的「今天读了 2 次」会变成大宝一次、二宝一次。
+      query: {if (studentId.isNotEmpty) 'studentId': studentId},
+    );
     return items.map(ReadAloudLog.fromJson).toList();
+  }
+
+  @override
+  Future<bool> deleteReadAloudLog(String id) async {
+    final r = await _api.postJson(
+      '/data/read-aloud/delete',
+      body: {'id': id},
+    );
+    return r['deleted'] == true;
   }
 
   @override

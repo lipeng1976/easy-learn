@@ -309,6 +309,10 @@ export function buildRoutes(updateRoutes) {
   // ===== 受保护：朗读打卡 =====
   { method: 'GET', path: '/data/read-aloud/logs', handler: readAloud.listReadAloudLogs },
   { method: 'POST', path: '/data/read-aloud/save', handler: readAloud.saveReadAloudLog },
+  // 删除单条记录。用 POST 而不是 DELETE：`_send` 只有 GET 会重试、
+  // 写后统一作废读缓存，这一套已经在 POST 上；再加一条 HTTP 方法等于
+  // 让「写后缓存失效」多一个可能漏掉的分支。
+  { method: 'POST', path: '/data/read-aloud/delete', handler: readAloud.deleteReadAloudLog },
   // 录音字节：上传走信封（回 storageKey），读取走 raw（回字节本身）。
   { method: 'POST', path: '/data/read-aloud/audio', handler: readAloud.uploadReadAloudAudio },
   { method: 'GET', path: '/data/read-aloud/audio', raw: true, handler: readAloud.readReadAloudAudio },

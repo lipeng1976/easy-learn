@@ -79,18 +79,6 @@ class _PointsTabState extends State<PointsTab> {
                   ),
           ),
           const SizedBox(height: 16),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.record_voice_over),
-              title: const Text('朗读打卡记录'),
-              subtitle: const Text('查看孩子英语 / 语文的朗读打卡'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: studentId.isEmpty
-                  ? null
-                  : () => Get.toNamed('/read-aloud-logs'),
-            ),
-          ),
-          const SizedBox(height: 16),
           SegmentedButton<_Panel>(
             segments: const [
               ButtonSegment(value: _Panel.rules, label: Text('分值设置')),

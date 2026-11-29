@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 import { parseChineseReading, parseChineseReadingOrSingle } from '../src/chinese_reading_import.js';
 import {
+  READ_ALOUD_DAILY_CAP,
+  deleteReadAloudLog,
   readAloudMultiplier,
   readReadAloudAudio,
   saveReadAloudLog,
@@ -127,16 +129,27 @@ function makeStore({ bytes = Buffer.from('fake-audio') } = {}) {
   };
 }
 
-function makeFakeClient({ existingDup = false, audioRow = null } = {}) {
+function makeFakeClient({
+  existingDup = false,
+  audioRow = null,
+  usedToday = 0,
+  insertConflicts = false,
+  conflictRow = null,
+  deletedRow = null,
+} = {}) {
   const queries = [];
   return {
     queries,
     query(sql, params = []) {
       queries.push({ sql, params });
+      if (/select coalesce\(sum\(points\)/.test(sql)) {
+        return Promise.resolve({ rows: [{ used: usedToday }] });
+      }
       if (/select 1 from read_aloud_log where student_id/.test(sql)) {
         return Promise.resolve({ rows: existingDup ? [{ exists: 1 }] : [] });
       }
       if (/insert into read_aloud_log/.test(sql)) {
+        if (insertConflicts) return Promise.resolve({ rows: [] });
         return Promise.resolve({
           rows: [{
             id: params[0],
@@ -155,6 +168,12 @@ function makeFakeClient({ existingDup = false, audioRow = null } = {}) {
             dedupe_key: params[12],
           }],
         });
+      }
+      if (/delete from read_aloud_log/.test(sql)) {
+        return Promise.resolve({ rows: deletedRow ? [deletedRow] : [] });
+      }
+      if (/select \* from read_aloud_log where id = \$1 and student_id/.test(sql)) {
+        return Promise.resolve({ rows: conflictRow ? [conflictRow] : [] });
       }
       if (/select audio_path, audio_mime from read_aloud_log/.test(sql)) {
         return Promise.resolve({ rows: audioRow ? [audioRow] : [] });
@@ -328,5 +347,107 @@ test('上传：没配存储时如实报「未配置」，不是 500', async () =
       }),
     ),
     (e) => /未配置照片存储/.test(e.message),
+  );
+});
+
+// ── 多条记录 / 每日封顶 / 删除 ─────────────────────────────────
+//
+// 这一组压的是真实发生过的那条缺陷：孩子重读同一篇时，第二条被唯一约束
+// 挡掉，界面上表现为「重新朗读永远只有第一条记录」。
+// 放宽之后必须同时有封顶，否则反复读 10 分钟就能刷分。
+
+test('迁移 035 撤掉唯一约束（不撤的话第二条仍会被数据库静默挡掉）', () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const repoRoot = join(here, '..', '..', '..');
+  const sql = readFileSync(
+    join(repoRoot, 'db', 'migrations', '035_read_aloud_multi.sql'),
+    'utf8',
+  );
+  assert.match(
+    sql,
+    /DROP CONSTRAINT IF EXISTS read_aloud_log_student_id_dedupe_key_key/,
+  );
+});
+
+test('同一天同一篇：两次提交各自入库，不再互相挡', async () => {
+  const client = makeFakeClient();
+  const ctx = makeCtx();
+  const first = await saveReadAloudLog(client, ctx, saveBody({
+    id: 'ra_1',
+    dedupeKey: 'stu_1|20261129|英语|self|1000',
+  }));
+  const second = await saveReadAloudLog(client, ctx, saveBody({
+    id: 'ra_2',
+    dedupeKey: 'stu_1|20261129|英语|self|1030',
+  }));
+  assert.equal(first.saved, true);
+  assert.equal(second.saved, true);
+  assert.equal(
+    client.queries.filter((q) => /insert into read_aloud_log/.test(q.sql)).length,
+    2,
+  );
+});
+
+test('同一次提交重复到达：按主键幂等，回已有那行的分', async () => {
+  const client = makeFakeClient({
+    insertConflicts: true,
+    conflictRow: { id: 'ra_1', points: 7 },
+  });
+  const r = await saveReadAloudLog(client, makeCtx(), saveBody({ id: 'ra_1' }));
+  assert.equal(r.saved, true);
+  assert.equal(r.duplicated, true);
+  // 关键：不是本地算出来的 20，而是已经入账的 7 —— 否则界面显示 +20、账本只有 +7。
+  assert.equal(r.points, 7);
+});
+
+test('每日封顶：已发 25 分时本次只补到上限', async () => {
+  const client = makeFakeClient({ usedToday: 25 });
+  const r = await saveReadAloudLog(client, makeCtx(), saveBody({
+    durationSec: 600, // 10 分钟 × 4 倍 = 20 分
+    basePoints: 5,
+  }));
+  assert.equal(r.points, READ_ALOUD_DAILY_CAP - 25);
+});
+
+test('每日封顶：已经满了就 0 分，但记录照存', async () => {
+  const client = makeFakeClient({ usedToday: READ_ALOUD_DAILY_CAP });
+  const r = await saveReadAloudLog(client, makeCtx(), saveBody());
+  assert.equal(r.saved, true);
+  assert.equal(r.points, 0);
+  assert.equal(
+    client.queries.some((q) => /insert into read_aloud_log/.test(q.sql)),
+    true,
+  );
+});
+
+test('跨栈一致：服务端每日上限与 Dart kReadAloudDailyCap 相同', () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const repoRoot = join(here, '..', '..', '..');
+  const dart = readFileSync(
+    join(repoRoot, 'frontend', 'lib', 'models', 'point_model.dart'),
+    'utf8',
+  );
+  const m = dart.match(/kReadAloudDailyCap\s*=\s*(\d+)/);
+  assert.ok(m, 'Dart 侧找不到 kReadAloudDailyCap');
+  assert.equal(Number(m[1]), READ_ALOUD_DAILY_CAP);
+});
+
+test('删除：只删可见集合里的那一行', async () => {
+  const client = makeFakeClient({ deletedRow: { id: 'ra_1', student_id: 'stu_1' } });
+  const r = await deleteReadAloudLog(
+    client,
+    makeCtx({ students: ['stu_1'] }),
+    { id: 'ra_1' },
+  );
+  assert.equal(r.deleted, true);
+  // 条件必须下推给数据库：id + 可见学生集合，不在 JS 里先查再删。
+  assert.deepEqual(client.queries[0].params, ['ra_1', ['stu_1']]);
+});
+
+test('删除：别人的记录当不存在（不泄露它存在过）', async () => {
+  const client = makeFakeClient({ deletedRow: null });
+  await assert.rejects(
+    deleteReadAloudLog(client, makeCtx({ students: ['stu_1'] }), { id: 'ra_other' }),
+    (e) => /不在你的可见范围内/.test(e.message),
   );
 });

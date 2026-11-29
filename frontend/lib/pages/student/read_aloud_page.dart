@@ -52,6 +52,12 @@ class _ReadAloudPageState extends State<ReadAloudPage> {
                       Text(c.error.value,
                           style: const TextStyle(color: Colors.red)),
                     ],
+                    if (c.notice.value.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text(c.notice.value,
+                          style: const TextStyle(
+                              fontSize: 12, color: Colors.orange)),
+                    ],
                     if (c.audioUploadFailed.value) ...[
                       const SizedBox(height: 12),
                       const Text(
@@ -63,6 +69,7 @@ class _ReadAloudPageState extends State<ReadAloudPage> {
                     ReadAloudLogsView(
                       logs: c.logs,
                       loadAudio: c.loadAudioBytes,
+                      onDelete: c.deleteLog,
                     ),
                   ],
                 )),

@@ -28,21 +28,23 @@ void main() {
     });
   });
 
-  group('防刷键', () {
+  group('业务键', () {
     final day = DateTime(2026, 11, 29, 9, 30);
 
-    test('同学生同天同素材 = 同一个键', () {
+    test('同一天同一篇、不同时刻 = 不同的键（否则第二条被唯一索引挡掉）', () {
       final a = ReadAloudLog.buildDedupeKey(
         studentId: 's1', submittedAt: day, subject: '英语', materialId: 'm1');
       final b = ReadAloudLog.buildDedupeKey(
         studentId: 's1',
-        submittedAt: DateTime(2026, 11, 29, 20, 0),
+        submittedAt: DateTime(2026, 11, 29, 9, 31),
         subject: '英语',
         materialId: 'm1');
-      expect(a, b);
+      expect(a, isNot(b));
+      expect(a.endsWith('|093000'), isTrue);
+      expect(b.endsWith('|093100'), isTrue);
     });
 
-    test('换一天 / 换素材 / 换学科 / 换学生都能重发', () {
+    test('换一天 / 换素材 / 换学科 / 换学生都是不同的键', () {
       final base = ReadAloudLog.buildDedupeKey(
         studentId: 's1', submittedAt: day, subject: '英语', materialId: 'm1');
       expect(
@@ -70,15 +72,31 @@ void main() {
       );
     });
 
-    test('自读没有素材 id 时按 self 归一，每天只一次', () {
+    test('自读没有素材 id 时按 self 归一', () {
       final a = ReadAloudLog.buildDedupeKey(
         studentId: 's1', submittedAt: day, subject: '语文', materialId: '');
-      expect(a.endsWith('|self'), isTrue);
-      expect(
-        ReadAloudLog.buildDedupeKey(
-          studentId: 's1', submittedAt: day, subject: '语文', materialId: ''),
-        a,
-      );
+      expect(a.contains('|self|'), isTrue);
+    });
+  });
+
+  group('每日积分封顶', () {
+    test('没到上限时原样发放', () {
+      expect(readAloudCappedPoints(20, 0), 20);
+      expect(readAloudCappedPoints(20, 5), 20);
+    });
+
+    test('差一点点时只补剩余额度', () {
+      expect(readAloudCappedPoints(20, 25), 5);
+      expect(readAloudCappedPoints(20, 29), 1);
+    });
+
+    test('刚好到顶 / 已经超了都是 0 分', () {
+      expect(readAloudCappedPoints(20, kReadAloudDailyCap), 0);
+      expect(readAloudCappedPoints(20, kReadAloudDailyCap + 10), 0);
+    });
+
+    test('未达阶梯（raw=0）在封顶前就是 0', () {
+      expect(readAloudCappedPoints(0, 0), 0);
     });
   });
 

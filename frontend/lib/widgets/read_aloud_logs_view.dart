@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/attachment_limits.dart';
 import '../models/read_aloud_model.dart';
+import '../utils/pop_route.dart';
 import 'attachment_player.dart';
 
 /// 朗读记录列表。学生端与家长端共用同一份 widget。
@@ -22,6 +23,7 @@ class ReadAloudLogsView extends StatelessWidget {
     super.key,
     required this.logs,
     this.loadAudio,
+    this.onDelete,
     this.title = '打卡记录',
     this.emptyHint = '还没有朗读打卡记录',
   });
@@ -30,6 +32,12 @@ class ReadAloudLogsView extends StatelessWidget {
 
   /// 取某条记录的录音字节；null = 这个页面不支持回放。
   final Future<Uint8List?> Function(ReadAloudLog log)? loadAudio;
+
+  /// 删除某条记录；返回 null = 成功，否则是失败原因。
+  ///
+  /// 为 null 就整条不显示删除键 —— 只读的场合（例如家长浏览）不该出现
+  /// 一个点了没有反应的按钮。
+  final Future<String?> Function(ReadAloudLog log)? onDelete;
 
   final String title;
   final String emptyHint;
@@ -67,8 +75,11 @@ class ReadAloudLogsView extends StatelessWidget {
                   '${log.durationLabel} · ${_formatTime(log.submittedAt)}'
                   '${log.points > 0 ? ' · +${log.points}分' : ' · 未达计分'}',
                 ),
-                trailing: canPlay
-                    ? IconButton(
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (canPlay)
+                      IconButton(
                         icon: const Icon(Icons.play_circle_outline),
                         tooltip: '听这段录音',
                         onPressed: () => openAttachmentPlayer(
@@ -79,7 +90,19 @@ class ReadAloudLogsView extends StatelessWidget {
                           loadBytes: () => loader(log),
                         ),
                       )
-                    : const Icon(Icons.mic_off_outlined, color: Colors.grey),
+                    else
+                      const Padding(
+                        padding: EdgeInsets.only(right: 4),
+                        child: Icon(Icons.mic_off_outlined, color: Colors.grey),
+                      ),
+                    if (onDelete != null)
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        tooltip: '删除这条记录',
+                        onPressed: () => _confirmDelete(context, log),
+                      ),
+                  ],
+                ),
               ),
             );
           }),
@@ -95,5 +118,40 @@ class ReadAloudLogsView extends StatelessWidget {
     if (raw.isEmpty) return '';
     final text = raw.replaceFirst('T', ' ');
     return text.length <= 16 ? text : text.substring(0, 16);
+  }
+
+  /// 删除前必须确认 —— 这条记录连带已经发出去的积分一起消失，
+  /// 而孩子那天确实读过。误删的代价比多点一次大。
+  Future<void> _confirmDelete(BuildContext context, ReadAloudLog log) async {
+    final delete = onDelete;
+    if (delete == null) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('删除这条朗读记录？'),
+        content: Text(
+          '${log.subject} · ${log.materialTitle}（${log.durationLabel}）\n'
+          '${log.points > 0 ? '已发的 ${log.points} 分会一并扣回。' : '这条没有发过积分。'}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => popRoute(dialogContext, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => popRoute(dialogContext, true),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    final failure = await delete(log);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(failure ?? '已删除')),
+    );
   }
 }
