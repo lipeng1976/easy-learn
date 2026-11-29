@@ -100,7 +100,7 @@ New-Item -ItemType Junction `
 
 ```bash
 node scripts/tools/build-local-apk.mjs \
-  --host 8.138.227.136 --data-port 13390 --ai-port 13391 \
+  --host 8.148.205.208 --data-port 13390 --ai-port 13391 \
   --instance-id easylearn-home-36148178 --out
 ```
 
@@ -205,3 +205,32 @@ release 构建 248s → 包内 `lib/*/libapp.so` 三个 ABI 都含两个 FRP 地
 - 判据：`auth.test.js` 新增 2 条（成功写/失败不写、转发头与 socket 兜底）。
   证伪：注释掉 `recordLogin` 的密码登录调用，「成功登录写账号/时间/IP/UA」变红。
 - 真 HTTP 实测：本机带 XFF 登录 → `ip=203.0.113.55`；公网 FRP 登录 → `ip=127.0.0.1`。
+
+## 10. 2026-11-29 公网入口换 IP（8.138.227.136 → 8.148.205.208）
+
+- 切换确认：新 IP 的 `:13390/health` 与 `:13391/ai/health` 均 200，`instanceId=easylearn-home-36148178`
+  与 `config/local.env` 一致；旧 IP 已不可达。FRP 端口仍是 13390/13391，没动服务端。
+- 重新出包（FRP 端口不能省）：
+
+  ```bash
+  node scripts/tools/build-local-apk.mjs \
+    --host 8.148.205.208 --data-port 13390 --ai-port 13391 \
+    --instance-id easylearn-home-36148178 --out \
+    --changelog "公网地址改为 8.148.205.208；心愿按申请时间排序；行为扣分入口改为带文字按钮"
+  ```
+
+- 产物：`D:\easy_learn_home\dist\easy-learn-local-8.148.205.208-202611290049.apk`
+  （74.4 MB / 78,004,023 字节，versionCode `1795913357`，
+  sha256 `ca65854a209fb1f071e2788ef7aa0c9ebb6b0b4b7b172a3a751b78e45fd2cf66`），
+  已同时发布到 `app-updates/manifest.json`。包内启动图标 5/5 张为绿色系，
+  包名 `cn.easylearn.app.local`、应用名「伴学·本机」不变。
+- **包内证伪**：三个 ABI 的 `libapp.so`（dart-define 烧进去的地址）和二进制白名单
+  `res/8G.xml`（明文 HTTP 放行）都命中新 IP；**旧 IP 在整个 APK 里一条都没有**。
+  跑判据时同时带随机反面对照，排除「判据读空文件却全绿」。
+- 真 HTTP：`GET /app/update` 回 `versionCode=1795913357`；`GET /app/download` 回 200 +
+  `application/vnd.android.package-archive` + 78,004,023 字节，下载后 sha256 与清单一致。
+  ⚠️ 74 MB 经 FRP 约 21s 下完；验证时 `curl --max-time` 别设 60s 以下 ——
+  第一次设 60s 只收到 26 MB 就被截断，看着像服务端坏了，其实是**验证命令超时**。
+- 仓库白名单不留构建机痕迹：构建前先清掉上次残留的旧 IP 行，构建脚本的
+  15 个临时补丁文件全部按原始字节还原；`git diff` 只剩「删掉旧 IP 白名单」两行。
+- 上面第 6/8 节里的旧 IP 是当时的历史验收记录，保持原样；第 7 节命令示例已换成新 IP。

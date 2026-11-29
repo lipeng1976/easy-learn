@@ -47,7 +47,5 @@
         <domain includeSubdomains="false">127.0.0.1</domain>
         <!-- 同义写法，某些解析路径会把它判成主机名而不是字面量。 -->
         <domain includeSubdomains="false">localhost</domain>
-            <!-- 本机后台（构建工具自动插入，构建后还原） -->
-        <domain includeSubdomains="false">8.138.227.136</domain>
     </domain-config>
 </network-security-config>
