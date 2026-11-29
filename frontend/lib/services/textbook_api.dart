@@ -34,6 +34,20 @@ abstract class TextbookRepository {
     String fileName = '',
     String grade = '',
     String term = '',
+    /// true = 从**系统公共教材库**导入（`公共教材/<年级><学期>/<学科>/`）。
+    ///
+    /// 公共来源的 `grade` / `term` 由服务端从目录反查，这里传什么都不采纳 ——
+    /// 请求参数能决定的年级，就是一个能伪造的年级。
+    bool shared = false,
+  });
+
+  /// 公共教材库里这个孩子当前年级能选的书。
+  ///
+  /// 恒 2xx（含没配公共库、孩子没填年级）：返回对象的 `reason` 说明情况。
+  /// 缺配置时**不抛**，让配置页安静地少一个入口。
+  Future<SharedTextbookLibrary> listSharedBooks({
+    required String studentId,
+    required String subject,
   });
 
   /// 删掉一本已导入的教材（换版 / 导错了重来）。
@@ -89,6 +103,7 @@ class HttpTextbookRepository implements TextbookRepository {
     String fileName = '',
     String grade = '',
     String term = '',
+    bool shared = false,
   }) async {
     final data = await _api.postJson(
       '/data/textbook/import',
@@ -99,12 +114,25 @@ class HttpTextbookRepository implements TextbookRepository {
         'fileName': fileName,
         'grade': grade,
         'term': term,
+        'source': shared ? 'shared' : 'private',
       },
     );
     final book = data['book'];
     return TextbookBook.fromJson(
       book is Map ? Map<String, dynamic>.from(book) : const <String, dynamic>{},
     );
+  }
+
+  @override
+  Future<SharedTextbookLibrary> listSharedBooks({
+    required String studentId,
+    required String subject,
+  }) async {
+    final data = await _api.getJson(
+      '/data/textbook/shared',
+      query: <String, Object?>{'studentId': studentId, 'subject': subject},
+    );
+    return SharedTextbookLibrary.fromJson(data);
   }
 
   @override
@@ -149,9 +177,17 @@ class UnavailableTextbookRepository implements TextbookRepository {
     String fileName = '',
     String grade = '',
     String term = '',
+    bool shared = false,
   }) async {
     throw StateError('没有连接数据服务，教材导入不了');
   }
+
+  @override
+  Future<SharedTextbookLibrary> listSharedBooks({
+    required String studentId,
+    required String subject,
+  }) async =>
+      SharedTextbookLibrary.empty;
 
   @override
   Future<bool> deleteBook({

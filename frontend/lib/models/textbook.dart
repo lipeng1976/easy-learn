@@ -112,6 +112,103 @@ class TextbookLibrary {
   }
 }
 
+/// 公共教材库里的一本候选书（还没导入到孩子名下）。
+///
+/// 与私有 [TextbookCandidate] 的区别只有一个：**年级学期是书自带的**。
+/// 公共库按 `公共教材/<年级><学期>/<学科>/` 存放，目录就是属性，
+/// 导入时不再让家长选年级 —— 少一个能填错的地方。
+class SharedTextbookBook {
+  const SharedTextbookBook({
+    required this.mediaId,
+    required this.fileName,
+    this.grade = '',
+    this.term = '',
+    this.importedBookId,
+    this.unitCount = 0,
+  });
+
+  final String mediaId;
+  final String fileName;
+
+  /// 来自它所在的目录名（`初一上` → `初一` + `上`）。
+  final String grade;
+  final String term;
+
+  /// 非空 = 这本已经导进这个孩子名下（再导会覆盖章节、保留 id）。
+  final String? importedBookId;
+  final int unitCount;
+
+  bool get imported => importedBookId != null && importedBookId!.isNotEmpty;
+
+  factory SharedTextbookBook.fromJson(Map<String, dynamic> json) =>
+      SharedTextbookBook(
+        mediaId: (json['mediaId'] ?? '').toString(),
+        fileName: (json['fileName'] ?? '').toString(),
+        grade: (json['grade'] ?? '').toString(),
+        term: (json['term'] ?? '').toString(),
+        importedBookId: json['importedBookId']?.toString(),
+        unitCount: (json['unitCount'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// `GET /data/textbook/shared` 的结果。
+///
+/// **恒 2xx**：没配公共库、孩子没填年级、目录不存在 —— 都只是「现在没有
+/// 可选的」，不是错误。`reason` 让界面说一句有用的话：
+/// · `shared_ima_unavailable` → 服务端还没配公共库（家长无需知道细节，藏入口）
+/// · `grade_missing`          → 先去填孩子年级（这个能行动）
+/// · `folder_missing`         → 公共库里还没有对应年级的教材（等运维）
+/// · `ima_read_error`         → 公共库一时读不到，稍后再试
+class SharedTextbookLibrary {
+  const SharedTextbookLibrary({
+    this.configured = false,
+    this.grade = '',
+    this.term = '',
+    this.books = const <SharedTextbookBook>[],
+    this.reason = '',
+    this.missing = const <String>[],
+    this.rootPath = '',
+  });
+
+  /// 服务端是否配了公共库（`IMA_SHARED_*` 三件套齐全）。
+  final bool configured;
+
+  /// 服务端按孩子档案归一后的年级。
+  final String grade;
+  final String term;
+
+  final List<SharedTextbookBook> books;
+
+  /// 空 = 正常有书。其余见类注释。
+  final String reason;
+
+  /// 缺了哪几个配置键（只在 `shared_ima_unavailable` 时有值，给运维看）。
+  final List<String> missing;
+  final String rootPath;
+
+  static const empty = SharedTextbookLibrary();
+
+  factory SharedTextbookLibrary.fromJson(Map<String, dynamic> json) {
+    final rawBooks = json['books'];
+    return SharedTextbookLibrary(
+      configured: json['configured'] == true,
+      grade: (json['grade'] ?? '').toString(),
+      term: (json['term'] ?? '').toString(),
+      reason: (json['reason'] ?? '').toString(),
+      rootPath: (json['rootPath'] ?? '').toString(),
+      missing: (json['missing'] is List)
+          ? (json['missing'] as List).map((one) => one.toString()).toList()
+          : const <String>[],
+      books: rawBooks is List
+          ? rawBooks
+              .whereType<Map>()
+              .map((one) => SharedTextbookBook.fromJson(Map<String, dynamic>.from(one)))
+              .toList()
+          : const <SharedTextbookBook>[],
+    );
+  }
+}
+
 /// 一节（章 / 单元）。
 class TextbookUnit {
   const TextbookUnit({

@@ -295,6 +295,115 @@ void main() {
     expect(find.textContaining('删除没成功'), findsOneWidget);
     expect(find.text('英语ENGLISH（27 节）'), findsOneWidget);
   });
+
+  // ── 公共教材库（系统 ima）────────────────────────────────────
+  //
+  // 这一组盯的是「分家」有没有真的分干净：没有私有 ima 的学生，教材入口
+  // 必须仍然在 —— 而这正是把公共库独立出来的全部意义。旧写法里
+  // `connected:false` 直接把整块换成一提示文字，公共书再多也看不见。
+
+  testWidgets('没有私有 ima、但有公共教材：入口仍然出现', (tester) async {
+    await pumpPage(
+      tester,
+      SubjectScopePage(
+        subject: '数学',
+        studentId: 's1',
+        repository: _FakeScopeRepo(),
+        textbookRepository: _FakeTextbookRepo(
+          library: const TextbookLibrary(connected: false, books: <TextbookBook>[]),
+          sharedLibrary: const SharedTextbookLibrary(
+            configured: true,
+            grade: '初一',
+            books: <SharedTextbookBook>[
+              SharedTextbookBook(
+                mediaId: 'm1',
+                fileName: '人教版七上数学.md',
+                grade: '初一',
+                term: '上',
+              ),
+            ],
+          ),
+        ),
+        userRepository: const _FakeUserRepo(),
+      ),
+    );
+
+    expect(find.text('公共教材库'), findsOneWidget);
+    expect(find.text('从 ima 导入'), findsNothing,
+        reason: '没有私有 ima 时不该给一个点了才失败的入口');
+  });
+
+  testWidgets('选公共书：按年级学期展示，并按公共来源导入', (tester) async {
+    final repo = _FakeTextbookRepo(
+      library: const TextbookLibrary(connected: false, books: <TextbookBook>[]),
+      sharedLibrary: const SharedTextbookLibrary(
+        configured: true,
+        grade: '初一',
+        books: <SharedTextbookBook>[
+          SharedTextbookBook(
+            mediaId: 'm1',
+            fileName: '人教版七上数学.md',
+            grade: '初一',
+            term: '上',
+          ),
+          SharedTextbookBook(
+            mediaId: 'm2',
+            fileName: '北师大七上数学.md',
+            grade: '初一',
+            term: '上',
+            importedBookId: 'tb_old',
+          ),
+        ],
+      ),
+    );
+    await pumpPage(
+      tester,
+      SubjectScopePage(
+        subject: '数学',
+        studentId: 's1',
+        repository: _FakeScopeRepo(),
+        textbookRepository: repo,
+        userRepository: const _FakeUserRepo(),
+      ),
+    );
+
+    await tester.tap(find.text('公共教材库'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('人教版七上数学.md'), findsOneWidget);
+    expect(find.text('北师大七上数学.md'), findsOneWidget);
+    expect(find.textContaining('初一上学期'), findsWidgets);
+    expect(find.textContaining('已导入'), findsOneWidget,
+        reason: '导过的书要标出来，否则家长会反复导入同一本');
+
+    await tester.tap(find.text('人教版七上数学.md'));
+    await tester.pumpAndSettle();
+
+    expect(repo.lastImportShared, isTrue,
+        reason: '选公共书必须走 shared 来源；走私有会去翻家长自己的 ima 然后找不到文件');
+  });
+
+  testWidgets('没填年级：说清楚下一步，不给一个点了没用的按钮', (tester) async {
+    await pumpPage(
+      tester,
+      SubjectScopePage(
+        subject: '数学',
+        studentId: 's1',
+        repository: _FakeScopeRepo(),
+        textbookRepository: _FakeTextbookRepo(
+          library: const TextbookLibrary(connected: false, books: <TextbookBook>[]),
+          sharedLibrary: const SharedTextbookLibrary(
+            configured: true,
+            reason: 'grade_missing',
+          ),
+        ),
+        userRepository: const _FakeUserRepo(),
+      ),
+    );
+
+    expect(find.textContaining('先在孩子档案里填好年级'), findsOneWidget);
+    expect(find.text('公共教材库'), findsNothing);
+  });
 }
 
 class _FakeScopeRepo implements SubjectScopeRepository {
@@ -331,14 +440,22 @@ class _FakeScopeRepo implements SubjectScopeRepository {
 class _FakeTextbookRepo implements TextbookRepository {
   _FakeTextbookRepo({
     this.library = TextbookLibrary.empty,
+    this.sharedLibrary = SharedTextbookLibrary.empty,
     this.units = const <TextbookUnit>[],
     this.deleteScopeCleared = false,
   });
 
   TextbookLibrary library;
+
+  /// 公共教材库（系统 ima）。默认空 = 没配，与真服务端的降级返回一致。
+  final SharedTextbookLibrary sharedLibrary;
   final List<TextbookUnit> units;
   final bool deleteScopeCleared;
   final List<String> deletedBookIds = <String>[];
+
+  /// 记录最近一次导入是不是走了公共库 —— 「选了公共书却按私有导入」
+  /// 在界面上完全看不出差别，只能靠这个抓。
+  bool? lastImportShared;
 
   @override
   Future<TextbookLibrary> listBooks({
@@ -346,6 +463,13 @@ class _FakeTextbookRepo implements TextbookRepository {
     required String subject,
   }) async =>
       library;
+
+  @override
+  Future<SharedTextbookLibrary> listSharedBooks({
+    required String studentId,
+    required String subject,
+  }) async =>
+      sharedLibrary;
 
   @override
   Future<List<TextbookUnit>> listUnits({
@@ -362,8 +486,11 @@ class _FakeTextbookRepo implements TextbookRepository {
     String fileName = '',
     String grade = '',
     String term = '',
-  }) async =>
-      const TextbookBook(id: 'tb_new', title: '新教材', unitCount: 1);
+    bool shared = false,
+  }) async {
+    lastImportShared = shared;
+    return const TextbookBook(id: 'tb_new', title: '新教材', unitCount: 1);
+  }
 
   @override
   Future<bool> deleteBook({
@@ -393,6 +520,14 @@ class _ThrowingTextbookRepo implements TextbookRepository {
       throw StateError('relation "subject_book" does not exist');
 
   @override
+  Future<SharedTextbookLibrary> listSharedBooks({
+    required String studentId,
+    required String subject,
+  }) async =>
+      // 公共库读不到也不该拖垮整页 —— 配置页把它包在 try 里，降级成「没有入口」。
+      throw StateError('公共教材库读不到');
+
+  @override
   Future<List<TextbookUnit>> listUnits({
     required String studentId,
     required String bookId,
@@ -407,6 +542,7 @@ class _ThrowingTextbookRepo implements TextbookRepository {
     String fileName = '',
     String grade = '',
     String term = '',
+    bool shared = false,
   }) async =>
       throw StateError('relation "subject_book" does not exist');
 

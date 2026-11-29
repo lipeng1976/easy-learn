@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../constants/app_colors.dart';
+import '../../constants/grades.dart';
 import '../../constants/subject_colors.dart';
 import '../../controllers/parent_controller.dart';
 import '../../models/subject_scope.dart';
@@ -68,6 +69,13 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
 
   /// 这一科的教材（已导入 + ima 里可导入的）。恒非空对象，读不到就是空。
   TextbookLibrary _library = TextbookLibrary.empty;
+
+  /// 系统公共教材库里这一科、这个孩子年级能选的书。
+  ///
+  /// 与 [_library] 是**两条独立来源**：公共库走系统 ima，私有库走家长自己的
+  /// ima。没有私有 ima 的学生也应该能选公共教材 —— 这正是把两者分开的
+  /// 原因，所以任何一处为空都不能影响另一处。
+  SharedTextbookLibrary _shared = SharedTextbookLibrary.empty;
   List<TextbookUnit> _units = const <TextbookUnit>[];
   bool _bookBusy = false;
 
@@ -151,6 +159,9 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
   }
 
   /// 教材库（可选）：读不到就当成「没有教材」，配置页少一块，不弹红条。
+  ///
+  /// 两条来源各拉各的：私有 ima 失败不影响公共库，公共库失败也不影响
+  /// 已导入的书。合成一个 try 的话，任何一边抖动就会让另一边一起消失。
   Future<void> _loadLibrary(int generation, {String? bookId}) async {
     final studentId = _studentId;
     if (studentId.isEmpty) return;
@@ -159,6 +170,12 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
       library = await _textbook.listBooks(studentId: studentId, subject: _subject);
     } catch (_) {
       // ima 未开通 / 027 未迁移 / 断网 —— 一律按「没教材」处理。
+    }
+    SharedTextbookLibrary shared = SharedTextbookLibrary.empty;
+    try {
+      shared = await _textbook.listSharedBooks(studentId: studentId, subject: _subject);
+    } catch (_) {
+      // 公共库读不到：少一个入口，私有导入与手填照常。
     }
     List<TextbookUnit> units = const <TextbookUnit>[];
     if (bookId != null && bookId.isNotEmpty) {
@@ -171,6 +188,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
     if (generation != _generation || !mounted) return;
     setState(() {
       _library = library;
+      _shared = shared;
       _units = units;
     });
   }
@@ -195,6 +213,114 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
       _units = const <TextbookUnit>[];
       _tip = null;
     });
+  }
+
+  /// 公共教材库读不到/不可用时的说明。
+  ///
+  /// 每种 reason 对应一句**家长能行动的话**：能填年级就让他去填，
+  /// 运维没配就说运维没配 —— 不是统一的「加载失败」。
+  String _sharedReasonText() {
+    switch (_shared.reason) {
+      case 'grade_missing':
+        return '先在孩子档案里填好年级，才能从公共教材库选书。';
+      case 'folder_missing':
+        return '公共教材库里还没有这个年级的教材（目录：${_shared.rootPath}）。';
+      case 'shared_ima_unavailable':
+        return '服务端还没配置公共教材库，暂时只能从自己的 ima 导入。';
+      case 'ima_read_error':
+        return '公共教材库一时读不到，稍后再试。';
+      default:
+        return '公共教材库里暂时没有这一科的教材。';
+    }
+  }
+
+  /// 从**系统公共教材库**选一本。
+  ///
+  /// 不再让家长选年级学期：目录名就是属性（`公共教材/初一上/数学/`），
+  /// 服务端按孩子档案的年级过滤，导入时年级由服务端从目录反查。
+  Future<void> _openSharedSheet() async {
+    final candidates = _shared.books;
+    if (candidates.isEmpty) {
+      setState(() {
+        _tipIsSuccess = false;
+        _tip = _sharedReasonText();
+      });
+      return;
+    }
+
+    final picked = await showModalBottomSheet<SharedTextbookBook>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '公共教材库',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _shared.grade.isEmpty
+                        ? '按孩子档案的年级筛选'
+                        : '${_shared.grade}的教材（多版本可以都选一本）',
+                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  ),
+                ],
+              ),
+            ),
+            for (final one in candidates)
+              ListTile(
+                title: Text(one.fileName),
+                subtitle: Text(
+                  [
+                    gradeTermLabel(one.grade, one.term),
+                    if (one.imported) '已导入 · 再选会覆盖章节',
+                  ].where((one) => one.isNotEmpty).join(' · '),
+                  style: const TextStyle(fontSize: 12),
+                ),
+                onTap: () => Navigator.of(context).pop(one),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+
+    final generation = ++_generation;
+    setState(() {
+      _bookBusy = true;
+      _tip = null;
+    });
+    try {
+      final book = await _textbook.importBook(
+        studentId: _studentId,
+        subject: _subject,
+        mediaId: picked.mediaId,
+        fileName: picked.fileName,
+        shared: true,
+      );
+      if (!mounted) return;
+      setState(() {
+        _scope = _scope.copyWith(bookId: book.id, bookTitle: book.title, startUnitNo: 1);
+      });
+      await _loadLibrary(generation, bookId: book.id);
+    } catch (e) {
+      if (!mounted) return;
+      final text = e.toString();
+      setState(() {
+        _tipIsSuccess = false;
+        _tip = '导入没成功：${text.length > 80 ? '${text.substring(0, 80)}…' : text}';
+      });
+    } finally {
+      if (mounted) setState(() => _bookBusy = false);
+    }
   }
 
   /// 从 ima 导入一本：列可导入的 md → 导入 → 选中它。
@@ -677,14 +803,18 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
   // `generateCheckin` 里教材优先）—— 两套范围并着算会让家长看不懂在考什么。
 
   Widget _textbookSection(Color accent) {
-    // 没连接、也没有已导入的书：整块给一句话，不给按钮
+    final hasShared = _shared.books.isNotEmpty;
+
+    // 两条来源都没有、也没有已导入的书：整块给一句话，不给按钮
     // （一个点了才失败的按钮比没有按钮更糟）。
-    if (!_library.connected && _library.books.isEmpty) {
+    if (!_library.connected && _library.books.isEmpty && !hasShared) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 2),
         child: Text(
-          '没有连接 ima 也不影响：用下面的手填范围一样能出题。'
-          '想按课本进度出题，再在 ima 里放一本教材。',
+          _shared.reason == 'grade_missing'
+              ? '想按课本进度出题：先在孩子档案里填好年级，再从公共教材库选书。'
+              : '没有连接 ima 也不影响：用下面的手填范围一样能出题。'
+                  '想按课本进度出题，可以在孩子自己的 ima 里放一本教材。',
           style: TextStyle(fontSize: 12, color: AppColors.textMuted, height: 1.5),
         ),
       );
@@ -703,6 +833,12 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
               style: TextStyle(fontSize: 11, color: AppColors.textMuted),
             ),
             const Spacer(),
+            // 公共库是系统资产，私有导入是兜底：两条并存，互不依赖。
+            if (hasShared)
+              TextButton(
+                onPressed: _bookBusy ? null : _openSharedSheet,
+                child: Text(_bookBusy ? '处理中…' : '公共教材库'),
+              ),
             if (_library.connected)
               TextButton(
                 onPressed: _bookBusy ? null : _openImportSheet,
@@ -714,9 +850,12 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
           Padding(
             padding: const EdgeInsets.only(top: 2),
             child: Text(
-              _library.connected
-                  ? 'ima 的「${_library.folderPath}」里放一份教材骨架 md，再从这里导入。'
-                  : '还没有导入过教材。',
+              hasShared
+                  ? '公共教材库里这一科有 ${_shared.books.length} 本可选，'
+                      '点右上「公共教材库」选一本。'
+                  : (_library.connected
+                      ? 'ima 的「${_library.folderPath}」里放一份教材骨架 md，再从这里导入。'
+                      : '还没有导入过教材。'),
               style: TextStyle(fontSize: 12, color: AppColors.textMuted, height: 1.5),
             ),
           )

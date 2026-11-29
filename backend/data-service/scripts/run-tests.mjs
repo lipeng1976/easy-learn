@@ -139,6 +139,9 @@ try {
           // 删旧教材：章节/书/范围三条一起删且不跨学生；漏清 scope 的症状是
           // 「界面还显示教材，出题却静默退回手填范围」。
           'test/textbook-delete.test.js',
+          // 公共教材库（系统 ima）：目录名白名单、年级只来自学生档案、
+          // 年级学期只来自目录、缺配置降级。猜错年级 = 把七上的题给初二做。
+          'test/shared-ima.test.js',
           // 试卷错题 MD → review_mistake：格式闸挡住自动镜像、幂等删旧行必须
           // 同时带 student_id + source_type，否则会静默删掉其它来源的错题。
           'test/exam-mistake-import.test.js',

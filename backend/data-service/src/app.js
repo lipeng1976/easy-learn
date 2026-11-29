@@ -185,6 +185,9 @@ export function buildRoutes(updateRoutes) {
   { method: 'PUT', path: '/data/subject/scope', handler: subject.putSubjectScope },
   // 教材：ima 骨架 MD → 章节 → 出题范围。列表恒 2xx（ima 可选），导入才响亮失败。
   { method: 'GET', path: '/data/textbook/books', handler: textbook.listTextbooks },
+  // 公共教材库（系统 ima，`公共教材/<年级><学期>/<学科>/`）：按学生档案年级列可选的公共教材。
+  // 缺配置 / 学生没填年级 都只是「没有可选的」，2xx + reason，不报错。
+  { method: 'GET', path: '/data/textbook/shared', handler: textbook.listSharedBooks },
   { method: 'GET', path: '/data/textbook/units', handler: textbook.listUnits },
   { method: 'POST', path: '/data/textbook/import', handler: textbook.importTextbook },
   // 教材换版时删掉旧的那本；同一个事务里清掉指向它的 subject_scope，
