@@ -48,6 +48,19 @@ void main() {
             '必须同时做运行时申请，并删掉这条断言。',
       );
     });
+
+    test('录音权限写在 main 变体里（朗读打卡要用）', () {
+      final source = manifest.readAsStringSync();
+      expect(
+        source.contains('android.permission.RECORD_AUDIO'),
+        isTrue,
+        reason:
+            'record 插件自己的清单里也声明了 RECORD_AUDIO，靠 manifest merger 也能合并出来。'
+            '但那是看不见的约定：插件升级挪了声明、或换掉录音实现，release 包里就一条录音权限'
+            '都没有，而症状不是崩溃 —— 是 hasPermission() 恒为 false，界面看起来像麦克风坏了。'
+            '所以这里要求 main 变体里显式写一份。',
+      );
+    });
   });
 
   group('iOS 原生配置', () {
@@ -77,11 +90,22 @@ void main() {
       );
     });
 
+    test('录音用途说明在（朗读打卡要用）', () {
+      final source = plist.readAsStringSync();
+      // 缺这个 key 时 iOS 不是抛 Dart 异常，是原生层直接终止进程。
+      expect(
+        source.contains('NSMicrophoneUsageDescription'),
+        isTrue,
+        reason: '缺 NSMicrophoneUsageDescription：一按「开始朗读」就闪退。',
+      );
+    });
+
     test('文案不是空串（空串会被 App Store 拒）', () {
       final source = plist.readAsStringSync();
       for (final key in const [
         'NSCameraUsageDescription',
         'NSPhotoLibraryUsageDescription',
+        'NSMicrophoneUsageDescription',
       ]) {
         final index = source.indexOf(key);
         if (index < 0) continue; // 上一条断言负责报缺失

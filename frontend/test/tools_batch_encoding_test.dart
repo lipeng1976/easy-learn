@@ -33,8 +33,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final batchFiles =
       [
-            Directory('tools'),
-            Directory('.'), // 仓库根目录，防止以后有人往这儿丢一个
+            Directory('../scripts/tools'),
+            Directory('..'), // 仓库根目录，防止以后有人往这儿丢一个
           ]
           .expand((dir) => dir.listSync())
           .whereType<File>()

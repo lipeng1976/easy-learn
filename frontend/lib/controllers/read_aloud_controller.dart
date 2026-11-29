@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import 'package:record/record.dart';
 
 import '../models/point_model.dart';
 import '../models/read_aloud_model.dart';
 import '../services/database_service.dart';
 import '../services/read_aloud_audio_stub.dart'
     if (dart.library.io) '../services/read_aloud_audio_io.dart';
+import '../services/read_aloud_recorder.dart';
 import 'auth_controller.dart';
 import 'point_controller.dart';
 
@@ -33,9 +33,21 @@ import 'point_controller.dart';
 /// 传文件失败而作废；而家长端那一侧会明确显示「这次没有录音」。
 /// 唯一的例外是权限/时长不足 —— 那说明录音本身没成立。
 class ReadAloudController extends GetxController {
-  ReadAloudController({DatabaseService? db}) : _db = db ?? DatabaseService.instance;
+  ReadAloudController({
+    DatabaseService? db,
+    ReadAloudRecorder Function()? recorderFactory,
+    Future<String?> Function()? pathProvider,
+  })  : _db = db ?? DatabaseService.instance,
+        _newRecorder = recorderFactory ?? RecordReadAloudRecorder.new,
+        _preparePath = pathProvider ?? prepareReadAloudPath;
 
   final DatabaseService _db;
+
+  /// 录音器与落盘路径都可注入 —— **只为判据存在**：三条失败路径
+  /// （权限读不到 / start 抛错 / stop 抛错）只有真机上才会发生，
+  /// 单元测试得能把它们重演一遍，否则改坏了也没人知道。
+  final ReadAloudRecorder Function() _newRecorder;
+  final Future<String?> Function() _preparePath;
 
   final recording = false.obs;
   final elapsedSec = 0.obs;
@@ -51,8 +63,8 @@ class ReadAloudController extends GetxController {
 
   /// 懒创建：`AudioRecorder()` 构造时就打平台通道，flutter test 里没有插件实现
   /// 会直接 MissingPluginException。只是渲染计划页上的入口卡不该碰录音硬件。
-  AudioRecorder? _recorder;
-  AudioRecorder get _rec => _recorder ??= AudioRecorder();
+  ReadAloudRecorder? _recorder;
+  ReadAloudRecorder get _rec => _recorder ??= _newRecorder();
 
   final Stopwatch _clock = Stopwatch();
   Timer? _tick;
@@ -100,7 +112,24 @@ class ReadAloudController extends GetxController {
 
   void selectMaterial(ReadAloudMaterial? m) => selectedMaterial.value = m;
 
-  /// 开始录音。权限被拒时抛可读错误，调用方弹提示；状态保持未录音。
+  /// 读权限状态，**不抛**。`null` = 问不出来（通道异常 / 定制 ROM 直接拒）。
+  ///
+  /// record 的 `hasPermission()` 默认 `request: true`，第一次调用会弹系统授权框。
+  /// 它自己也会抛，而页面 `await c.start()` 时没有 catch —— 异常飞进异步里没人接，
+  /// 界面表现是「按钮点了没反应」，与「麦克风坏了」完全无法区分。
+  Future<bool?> _requestPermission() async {
+    try {
+      return await _rec.hasPermission();
+    } catch (e) {
+      debugPrint('[readAloud] 读取录音权限失败: $e');
+      error.value = '读不到麦克风权限状态（$e）。'
+          '请到系统设置里确认「伴学·本机」允许录音后重试。';
+      return null;
+    }
+  }
+
+  /// 开始录音。失败时把原因写进 [error]、状态保持未录音 —— **不抛**，
+  /// 因为页面是 `await start()`，抛出去就没人接了。
   Future<void> start() async {
     if (recording.value || busy.value) return;
     error.value = '';
@@ -111,31 +140,25 @@ class ReadAloudController extends GetxController {
       return;
     }
 
-    final hasPermission = await _rec.hasPermission();
+    final hasPermission = await _requestPermission();
+    // null = 连"有没有权限"都问不出来，原因已经写进 error，不再覆盖。
+    if (hasPermission == null) return;
     if (!hasPermission) {
       error.value = '没有麦克风权限。请在系统设置里允许「伴学·本机」录音后重试。';
       return;
     }
 
     try {
-      final target = await prepareReadAloudPath();
+      final target = await _preparePath();
       if (target == null) {
         error.value = '这台设备给不出录音存放位置（网页版不支持录音，请在手机 App 里朗读）。';
         return;
       }
       _audioPath = target;
 
-      await _rec.start(
-        // 语音档：单声道 48kbps。默认码率下一段 10 分钟的朗读接近 10MB，
-        // 而本机 dev-server 的请求体上限是 12MB —— 越长的朗读越可能
-        // 「录完了传不上去」。语音清晰度对朗读打卡足够。
-        const RecordConfig(
-          encoder: AudioEncoder.aacLc,
-          bitRate: 48000,
-          numChannels: 1,
-        ),
-        path: _audioPath!,
-      );
+      // 编码参数（aacLc / 48kbps / 单声道）在 `RecordReadAloudRecorder` 里，
+      // 这里只说"录到哪"。
+      await _rec.start(_audioPath!);
       _tick?.cancel();
       _clock
         ..reset()
@@ -147,12 +170,10 @@ class ReadAloudController extends GetxController {
       elapsedSec.value = 0;
       recording.value = true;
     } catch (e) {
-      _tick?.cancel();
-      _tick = null;
-      if (_clock.isRunning) _clock.stop();
+      // 半途失败也要让硬件放手：有些机型 `start` 抛错时麦克风其实已经打开了。
+      await _abort();
       error.value = '无法启动录音：$e';
       _audioPath = null;
-      recording.value = false;
     }
   }
 
@@ -165,7 +186,18 @@ class ReadAloudController extends GetxController {
     final stoppedAt = DateTime.now();
     try {
       // 先停再取路径：stop() 返回的是真正写盘的文件路径。
-      final finalPath = await _rec.stop();
+      //
+      // ⚠️ `stop()` 自己也会抛（设备被别的应用抢走、容器层没有音频设备）。
+      // 不接住的话 `recording` 永远停在 true、每秒的计时还在跑，按钮卡在
+      // 「停止并打卡」—— 界面上看起来像还在录，实际麦克风早就没了。
+      final String? finalPath;
+      try {
+        finalPath = await _rec.stop();
+      } catch (e) {
+        await _abort();
+        error.value = '停止录音失败：$e。这次没有生成打卡记录，请重新开始朗读。';
+        return false;
+      }
       _tick?.cancel();
       _tick = null;
       _clock.stop();
@@ -174,7 +206,10 @@ class ReadAloudController extends GetxController {
       // 停表后以 Stopwatch 为准，不依赖最后一帧 Timer 是否刚好触发。
       final durationSec = _clock.elapsed.inSeconds;
       if (durationSec <= 0 || finalPath == null) {
-        error.value = '录音时长不足 1 秒，没有生成打卡记录。';
+        // 分开说：一句"时长不足"会把"根本没拿到文件"也盖成时长问题。
+        error.value = finalPath == null
+            ? '没有拿到录音文件，这次没有打卡。'
+            : '录音时长不足 1 秒，没有生成打卡记录。';
         return false;
       }
       _audioPath = finalPath;
@@ -243,6 +278,36 @@ class ReadAloudController extends GetxController {
     } finally {
       busy.value = false;
       elapsedSec.value = 0;
+    }
+  }
+
+  /// 放弃这次录音：停硬件、删半截文件、**不写记录也不发分**。
+  ///
+  /// 给「录音中离开页面」用。控制器是 `Get.put` 放着的常驻实例，路由 pop
+  /// 不会触发 `onClose`，所以没有这一步时人已经回到计划页了、麦克风还在录，
+  /// 计时也还在涨 —— 手机状态栏上的麦克风标记会一直亮着。
+  Future<void> cancel() async {
+    if (!recording.value) return;
+    final path = _audioPath;
+    await _abort();
+    _audioPath = null;
+    if (path != null) await deleteAudioFile(path);
+  }
+
+  /// 停表 + 关状态 + 让硬件放手。任何一步失败都不抛。
+  Future<void> _abort() async {
+    _tick?.cancel();
+    _tick = null;
+    _clock.stop();
+    recording.value = false;
+    elapsedSec.value = 0;
+    // 还没建过就不必为一个"取消"去构造录音器。
+    final recorder = _recorder;
+    if (recorder == null) return;
+    try {
+      await recorder.cancel();
+    } catch (e) {
+      debugPrint('[readAloud] 取消录音失败（硬件可能已经放手）: $e');
     }
   }
 

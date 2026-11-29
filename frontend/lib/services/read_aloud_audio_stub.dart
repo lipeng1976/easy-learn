@@ -13,3 +13,6 @@ import 'dart:typed_data';
 Future<String?> prepareReadAloudPath() async => null;
 
 Future<Uint8List?> readAudioFileBytes(String filePath) async => null;
+
+/// 网页版没有本地文件，没什么可删的。
+Future<void> deleteAudioFile(String filePath) async {}

@@ -43,7 +43,7 @@ void main() {
 
   test('服务端 attachments.js 的 DEFAULT_MAX_BYTES 与 Dart 侧逐字节相同', () {
     final source = File(
-      'serverless/data-service/src/attachments.js',
+      '../backend/data-service/src/attachments.js',
     ).readAsStringSync();
 
     // 从源文件里抽出每个类型的字面量（`['video', 100 * 1024 * 1024],`）。
@@ -67,7 +67,7 @@ void main() {
 
   test('MAX_COUNT 也对齐（服务端 MAX_COUNT 是防呆口径）', () {
     final source = File(
-      'serverless/data-service/src/attachments.js',
+      '../backend/data-service/src/attachments.js',
     ).readAsStringSync();
 
     int? serverCount(String kind) {

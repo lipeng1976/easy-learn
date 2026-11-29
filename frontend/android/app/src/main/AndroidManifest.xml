@@ -8,6 +8,15 @@
          反过来说，如果哪天为了别的功能声明了 CAMERA 权限，
          上面这条路径就会开始走权限检查 —— 那时必须同时做运行时申请。 -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- 朗读打卡要录音（record 插件）。
+         这条权限 record 自己的清单里也有，靠 manifest merger 合并出来是有的 ——
+         但"合并出来的"是个看不见的约定：插件升级挪了声明、或哪天换掉录音实现，
+         release 包里就一条录音权限都没有；而症状不是崩溃，是 hasPermission()
+         恒为 false（界面像"麦克风坏了"）。所以这里显式写一份，并让
+         `test/native_config_test.dart` 盯住它。
+         运行时申请不需要额外插件：record 的 hasPermission() 默认 request: true，
+         第一次调用就会弹系统授权框。 -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <!-- 自我更新：拉起系统安装器装下载好的 APK。
          不给这个权限时，intent 会静默失败 —— 用户点了「更新」什么也没发生，
          所以 Dart 侧仍会在失败时把 APK 路径显示出来让人手动装。 -->

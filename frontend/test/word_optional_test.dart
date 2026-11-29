@@ -61,9 +61,11 @@ void main() {
     expect(card.contains('_generation'), isTrue, reason: '快速切孩子要丢掉迟到响应');
   });
 
-  test('源码契约：DB v33 三处同步 + 三条路由已注册', () {
+  test('源码契约：DB 当前版本 + 单词迁移仍在 + 三条路由已注册', () {
     final db = File('lib/services/local_database_service.dart').readAsStringSync();
-    expect(db.contains('version: 33,'), isTrue);
+    // 版本号是"当前值"，每加一次迁移就要跟着改 —— 这里的目的不是钉死 34，
+    // 而是逼任何改版本的人来这条判据前想一遍：onCreate 与 onUpgrade 两边同步了吗。
+    expect(db.contains('version: 34,'), isTrue);
     expect(db.contains('if (oldVersion < 32)'), isTrue);
     expect(db.contains('if (oldVersion < 33)'), isTrue);
     expect(db.contains('CREATE TABLE IF NOT EXISTS word_entry_local'), isTrue);

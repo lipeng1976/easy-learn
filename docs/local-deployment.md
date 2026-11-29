@@ -234,3 +234,31 @@ release 构建 248s → 包内 `lib/*/libapp.so` 三个 ABI 都含两个 FRP 地
 - 仓库白名单不留构建机痕迹：构建前先清掉上次残留的旧 IP 行，构建脚本的
   15 个临时补丁文件全部按原始字节还原；`git diff` 只剩「删掉旧 IP 白名单」两行。
 - 上面第 6/8 节里的旧 IP 是当时的历史验收记录，保持原样；第 7 节命令示例已换成新 IP。
+
+## 11. 2026-11-29 朗读打卡上线：录音权限 + 数据服务重启
+
+- **数据服务原先是旧进程**：`/data/read-aloud/logs|materials|audio` 在 8788 与 13390 上都回 **404**
+  —— 新路由根本不在内存里（`404` = 旧进程，`401` = 已加载）。杀掉 `dev-server.js`（PID 65544）
+  让看门狗拉一次，约 80s 后 `/health` 200，三个端点全部变 **401**。这才是"功能其实没上线"的真相：
+  HTTP 200 页面、APK 正常、就是接口 404。
+- **权限**：`main` 变体显式声明 `RECORD_AUDIO`（record 插件也会合并进来，但那是看不见的约定），
+  运行时申请走 `record` 的 `hasPermission()`（默认 `request: true`）。iOS 补 `NSMicrophoneUsageDescription`。
+  判据 `frontend/test/native_config_test.dart`（7 条）。
+- **产物**（测试通道，正式清单未动）：
+
+  ```
+  D:\easy_learn_home\dist\easy-learn-local-8.148.205.208-202611290333.apk
+  78,233,755 字节 · versionCode 1795923214 · sha256 c0ff900205ed1d5cc9c3d0daec2f19175e3598ebed79f6df10a03169b5966677
+  ```
+
+- **包内证据**（不看中间产物、直接读 APK）：
+  `aapt dump permissions` 输出含 `android.permission.RECORD_AUDIO`；
+  合并清单 `build/app/intermediates/merged_manifests/release/.../AndroidManifest.xml:31` 同。
+  ⚠️ 上一次 `08:53` 那版**没有**这条 —— 它的合并清单里只有 INTERNET / REQUEST_INSTALL_PACKAGES /
+  ACCESS_NETWORK_STATE / WAKE_LOCK。所以"权限有没有进包"必须看**这一次**的清单，不能沿用旧结论。
+- 判据：前端 `read_aloud_controller_test.dart` 12 条（四条失败路径 + 录音中返回），
+  证伪两轮：去掉 stop 失败里的 `_abort()` ⇒ 恰好「stop 抛错」红；`canPop` 改 true ⇒ 恰好
+  「正在录音」红。后端全量 `530`：`529` 绿 + 1 红，红的是 `deploy-entry.test.js:434`
+  读 `lib/services/data_config.dart` 少一层 `frontend/` —— 本次补上，该文件 38/38 全绿。
+- ⚠️ **仍未经真机验证**：卓易通容器是否把宿主麦克风透给 APK，没有实测结论。
+  装上 11:33 这版、在「计划 → 朗读打卡」点开始，看到系统授权框才算通过。

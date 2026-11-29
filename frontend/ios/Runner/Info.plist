@@ -26,15 +26,16 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<!-- 下面两个 key 不写会「闪退」，且不是 Dart 异常、抓不到 Flutter 报错栈：
+	<!-- 下面几个 key 不写会「闪退」，且不是 Dart 异常、抓不到 Flutter 报错栈：
 	     iOS 是在原生层直接终止进程的。image_picker 的相机与相册两条路径各需要一个。
-	     刻意不加 NSMicrophoneUsageDescription —— 本应用只拍静态图片、不录视频，
-	     多要一项用不上的权限在 App Store 审核时是要额外解释的。
+	     麦克风那条是朗读打卡（record 插件）要的 —— 录音前 iOS 会先检查这个 key。
 	     文案会原样出现在系统弹窗里，所以写的是给家长看的话，不是给开发看的话。 -->
 	<key>NSCameraUsageDescription</key>
 	<string>用于拍摄作业和试卷照片，提交给家长查看，并识别题目内容。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>用于从相册选择已拍好的作业或试卷照片进行提交。</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>用于朗读打卡时录制孩子读书的声音，录音会上传给你查看的家长。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

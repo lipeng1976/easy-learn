@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// 但处置完全相反 —— 该回退本地读的（改动之前写进库的旧数据）
 /// 若被当成服务端键去请求，那些照片就永远看不到了。
 ///
-/// 服务端的权威定义在 `serverless/data-service/src/imagestore.js`，
+/// 服务端的权威定义在 `backend/data-service/src/imagestore.js`，
 /// 客户端那份在 `lib/services/image_key.dart`。两份必须给出同一个判断，
 /// 所以这里不只跑样本 —— 还**直接读服务端源文件**，把它的正则抠出来
 /// 在 Dart 里再跑一遍同样的样本。服务端改了规则，这条会当场红，
@@ -57,7 +57,7 @@ void main() {
   });
 
   test('跨栈对照：服务端 imagestore.js 的正则与客户端判断逐样本一致', () {
-    final file = File('serverless/data-service/src/imagestore.js');
+    final file = File('../backend/data-service/src/imagestore.js');
     expect(
       file.existsSync(),
       isTrue,

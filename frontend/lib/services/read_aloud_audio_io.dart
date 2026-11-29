@@ -43,3 +43,15 @@ Future<Uint8List?> readAudioFileBytes(String filePath) async {
     return null;
   }
 }
+
+/// 删掉一个本地录音文件（放弃这次录音时用）。
+///
+/// 删不掉不算错：留一个孤儿文件，比让"放弃并离开"这个动作报错更可接受 ——
+/// 那一刻用户在往外走，不该再看到一句他没法处理的失败。
+Future<void> deleteAudioFile(String filePath) async {
+  if (filePath.isEmpty) return;
+  try {
+    final file = File(filePath);
+    if (await file.exists()) await file.delete();
+  } catch (_) {}
+}

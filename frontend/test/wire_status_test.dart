@@ -20,7 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 ///   ① 每个词去哪个状态（含「旧词仍然读得懂」这条兼容性 ——
 ///      一个还没跑迁移的库不该表现为「读不到」）；
 ///   ② **上行方向绝不发出服务端白名单里没有的词**（发出去就是 400）；
-///   ③ 与服务端词表 `serverless/data-service/src/vocab.js` 做**跨栈对照**：
+///   ③ 与服务端词表 `backend/data-service/src/vocab.js` 做**跨栈对照**：
 ///      服务端改了词而客户端没跟上，这里要红。
 ///
 /// 第 ③ 条是本文件里最值钱的部分 —— 它把「两侧靠人记得同步」
@@ -142,7 +142,7 @@ void main() {
     // `flutter test` 的工作目录是包根目录，所以这个相对路径是稳的。
     // 故意**不**在文件缺失时跳过：静默跳过等于把这条护栏悄悄关掉，
     // 而它存在的全部意义就是「不一致时要吵」。
-    final file = File('serverless/data-service/src/vocab.js');
+    final file = File('../backend/data-service/src/vocab.js');
     final source = file.readAsStringSync();
 
     /// 从 `名字 = Object.freeze({...})` 或 `Object.freeze([...])` 里取引号词。

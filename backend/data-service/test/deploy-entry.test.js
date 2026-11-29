@@ -439,7 +439,7 @@ test('慢请求阈值必须小于客户端的请求预算 —— 否则日志永
   const { join } = await import('node:path');
   const dartPath = join(
     fileURLToPath(import.meta.url), '..', '..', '..', '..',
-    'lib', 'services', 'data_config.dart',
+    'frontend', 'lib', 'services', 'data_config.dart',
   );
   const dart = readFileSync(dartPath, 'utf8');
   const m = dart.match(/requestTimeout\s*=\s*const Duration\(seconds:\s*(\d+)\)/);

@@ -29,35 +29,73 @@ class _ReadAloudPageState extends State<ReadAloudPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('朗读打卡')),
-      body: Obx(() => ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              _subjectSwitch(),
-              const SizedBox(height: 16),
-              _materialSection(),
-              const SizedBox(height: 24),
-              _recorderPanel(),
-              if (c.error.value.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(c.error.value, style: const TextStyle(color: Colors.red)),
-              ],
-              if (c.audioUploadFailed.value) ...[
-                const SizedBox(height: 12),
-                const Text(
-                  '这次录音没传上云端，打卡已记上，但家长端听不到。检查网络后可另录一条。',
-                  style: TextStyle(fontSize: 12, color: Colors.orange),
-                ),
-              ],
-              const SizedBox(height: 28),
-              ReadAloudLogsView(
-                logs: c.logs,
-                loadAudio: c.loadAudioBytes,
-              ),
-            ],
-          )),
+    // 整个套在 Obx 里：`canPop` 必须跟着 recording 变。只把 body 包进 Obx 的话，
+    // 开始录音后 canPop 还是上一次 build 算出来的 true，返回键照样能走。
+    return Obx(() => PopScope(
+          canPop: !c.recording.value,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            _confirmLeave();
+          },
+          child: Scaffold(
+            appBar: AppBar(title: const Text('朗读打卡')),
+            body: Obx(() => ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    _subjectSwitch(),
+                    const SizedBox(height: 16),
+                    _materialSection(),
+                    const SizedBox(height: 24),
+                    _recorderPanel(),
+                    if (c.error.value.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text(c.error.value,
+                          style: const TextStyle(color: Colors.red)),
+                    ],
+                    if (c.audioUploadFailed.value) ...[
+                      const SizedBox(height: 12),
+                      const Text(
+                        '这次录音没传上云端，打卡已记上，但家长端听不到。检查网络后可另录一条。',
+                        style: TextStyle(fontSize: 12, color: Colors.orange),
+                      ),
+                    ],
+                    const SizedBox(height: 28),
+                    ReadAloudLogsView(
+                      logs: c.logs,
+                      loadAudio: c.loadAudioBytes,
+                    ),
+                  ],
+                )),
+          ),
+        ));
+  }
+
+  /// 录音中想离开：说清楚会丢什么，再让他自己决定。
+  ///
+  /// 不默默"停掉并保存" —— 那是替孩子决定这段算打卡；
+  /// 也不默默继续录 —— 麦克风会在后台一直亮着，计时也一直涨。
+  Future<void> _confirmLeave() async {
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('正在录音'),
+        content: const Text('现在离开会丢掉这次朗读：不记打卡、不给积分。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('继续朗读'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('放弃并离开'),
+          ),
+        ],
+      ),
     );
+    if (leave != true) return;
+    await c.cancel();
+    if (!mounted) return;
+    Get.back();
   }
 
   Widget _subjectSwitch() => Row(
