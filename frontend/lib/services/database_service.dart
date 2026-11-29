@@ -9,6 +9,7 @@ import '../models/focus_session_model.dart';
 import '../models/knowledge_tip.dart';
 import '../models/notification_model.dart';
 import '../models/point_model.dart';
+import '../models/read_aloud_model.dart';
 import '../models/relationship_model.dart';
 import '../models/review_model.dart';
 import '../models/study_plan_checkin_model.dart';
@@ -24,6 +25,7 @@ import '../repositories/ima_repository.dart';
 import '../repositories/reading_repository.dart';
 import '../repositories/notification_repository.dart';
 import '../repositories/point_repository.dart';
+import '../repositories/read_aloud_repository.dart';
 import '../repositories/relationship_repository.dart';
 import '../repositories/review_repository.dart';
 import '../repositories/study_plan_repository.dart';
@@ -77,6 +79,7 @@ class DatabaseService
         HomeworkRepository,
         NotificationRepository,
         PointRepository,
+        ReadAloudRepository,
         RelationshipRepository,
         ReviewRepository,
         StudyPlanRepository,
@@ -677,6 +680,8 @@ class DatabaseService
   // 与知识点提示不同，这份**要上云**：「今天读了多久」换设备也得答得出来。
   static FocusRepository get _focus => _cloud?.focus ?? _local;
 
+  static ReadAloudRepository get _readAloud => _cloud?.readAloud ?? _local;
+
   // ===== ima 知识库同步 =====
   //
   // ima 是「云专属」功能：它本身就是把数据推到家长自己的 ima 云端知识库。
@@ -770,4 +775,12 @@ class DatabaseService
     required String from,
     required String to,
   }) => _focus.queryFocusSessions(studentId: studentId, from: from, to: to);
+
+  @override
+  Future<bool> saveReadAloudLog(ReadAloudLog log) =>
+      _readAloud.saveReadAloudLog(log);
+
+  @override
+  Future<List<ReadAloudLog>> queryReadAloudLogs(String studentId) =>
+      _readAloud.queryReadAloudLogs(studentId);
 }

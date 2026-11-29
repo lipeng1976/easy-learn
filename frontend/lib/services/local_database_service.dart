@@ -20,6 +20,7 @@ import '../models/focus_session_model.dart';
 import '../models/knowledge_tip.dart';
 import '../models/notification_model.dart';
 import '../models/point_model.dart';
+import '../models/read_aloud_model.dart';
 import '../models/review_model.dart';
 import '../models/relationship_model.dart';
 import '../models/study_plan_model.dart';
@@ -33,6 +34,7 @@ import '../repositories/focus_repository.dart';
 import '../repositories/homework_repository.dart';
 import '../repositories/notification_repository.dart';
 import '../repositories/point_repository.dart';
+import '../repositories/read_aloud_repository.dart';
 import '../repositories/relationship_repository.dart';
 import '../repositories/review_repository.dart';
 import '../repositories/study_plan_repository.dart';
@@ -50,6 +52,7 @@ class LocalDatabaseService
         HomeworkRepository,
         NotificationRepository,
         PointRepository,
+        ReadAloudRepository,
         RelationshipRepository,
         ReviewRepository,
         StudyPlanRepository,
@@ -95,7 +98,7 @@ class LocalDatabaseService
 
     return openDatabase(
       path,
-      version: 33,
+      version: 34,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -619,6 +622,10 @@ class LocalDatabaseService
       CREATE INDEX idx_focus_session_student_date
         ON focus_session(studentId, date)
     ''');
+
+    // 朗读打卡（v34）：onCreate 与 onUpgrade 共用同一份 DDL，避免
+    // 「新装的机好用、升级上来的少了索引」那类静默差异。
+    await _createReadAloudTables(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -1411,6 +1418,41 @@ class LocalDatabaseService
           ON point_behavior(studentId, enabled)
       ''');
     }
+    if (oldVersion < 34) {
+      await _createReadAloudTables(db);
+    }
+  }
+
+  /// v34 朗读打卡的**唯一建表定义**：onCreate 与 onUpgrade 共用。
+  ///
+  /// `dedupeKey` 上建唯一索引是防刷分的最后一道闸：即使上层漏判，
+  /// 数据库也不会让同一天同一素材拿到两次分。
+  static Future<void> _createReadAloudTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS read_aloud_log (
+        id TEXT PRIMARY KEY,
+        studentId TEXT NOT NULL DEFAULT '',
+        subject TEXT NOT NULL DEFAULT '英语',
+        materialType TEXT NOT NULL DEFAULT 'self',
+        materialId TEXT NOT NULL DEFAULT '',
+        materialTitle TEXT NOT NULL DEFAULT '自备素材',
+        durationSec INTEGER NOT NULL DEFAULT 0,
+        audioPath TEXT NOT NULL DEFAULT '',
+        basePoints INTEGER NOT NULL DEFAULT 5,
+        points INTEGER NOT NULL DEFAULT 0,
+        startedAt TEXT NOT NULL DEFAULT '',
+        submittedAt TEXT NOT NULL DEFAULT '',
+        dedupeKey TEXT NOT NULL DEFAULT ''
+      )
+    ''');
+    await db.execute('''
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_read_aloud_dedupe
+        ON read_aloud_log(dedupeKey)
+    ''');
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_read_aloud_student_date
+        ON read_aloud_log(studentId, submittedAt)
+    ''');
   }
 
   /// v32 两张表的**唯一建表定义**：onCreate 与 onUpgrade 共用。
@@ -5533,5 +5575,57 @@ class LocalDatabaseService
     if ((row['studentId'] as String?) != studentId) return false;
     final date = (row['date'] as String?) ?? '';
     return date.compareTo(from) >= 0 && date.compareTo(to) <= 0;
+  }
+
+  // ── 朗读打卡（v34）─────────────────────────────────────────────
+
+  @override
+  Future<bool> saveReadAloudLog(ReadAloudLog log) async {
+    final row = log.toMap();
+    if (kIsWeb) {
+      await _ensureWebSeed();
+      final rows = _webStore.putIfAbsent(
+        'read_aloud_log',
+        () => <Map<String, dynamic>>[],
+      );
+      // 内存实现也要遵守 dedupe：web 端没有唯一索引兜底。
+      if (rows.any((r) => r['dedupeKey'] == log.dedupeKey)) return false;
+      rows.add(row);
+      _saveWebStore();
+      return true;
+    }
+    final db = await database;
+    final existing = await db.query(
+      'read_aloud_log',
+      columns: ['id'],
+      where: 'dedupeKey = ?',
+      whereArgs: [log.dedupeKey],
+      limit: 1,
+    );
+    if (existing.isNotEmpty) return false;
+    await db.insert('read_aloud_log', row);
+    return true;
+  }
+
+  @override
+  Future<List<ReadAloudLog>> queryReadAloudLogs(String studentId) async {
+    if (kIsWeb) {
+      await _ensureWebSeed();
+      final rows =
+          (_webStore['read_aloud_log'] ?? const <Map<String, dynamic>>[])
+              .where((r) => r['studentId'] == studentId)
+              .map(ReadAloudLog.fromMap)
+              .toList();
+      rows.sort((a, b) => b.submittedAt.compareTo(a.submittedAt));
+      return rows;
+    }
+    final db = await database;
+    final rows = await db.query(
+      'read_aloud_log',
+      where: 'studentId = ?',
+      whereArgs: [studentId],
+      orderBy: 'submittedAt DESC',
+    );
+    return rows.map(ReadAloudLog.fromMap).toList();
   }
 }

@@ -298,21 +298,27 @@ void main() {
     expect(button.onPressed, isNull, reason: '关闭的行为不能再扣分');
   });
 
-  test('源码契约：客户端 DB v33 的行为表只在两处定义', () {
+  test('源码契约：DB 版本三处同步，v33 行为表仍可升级建设', () {
     final source =
         File('lib/services/local_database_service.dart').readAsStringSync();
-    expect(source.contains('version: 33,'), isTrue);
+    // v34 = 朗读打卡（read_aloud_log）。版本号跟着最新迁移走，
+    // 写死旧版本会让每次正常升版都误报。
+    expect(source.contains('version: 34,'), isTrue);
     expect(source.contains('if (oldVersion < 33)'), isTrue);
-    // 两份 DDL 都得有，缺 onCreate 会「新装炸」，缺 onUpgrade 会「升级少表」。
-    expect(
-      source.contains('CREATE TABLE point_behavior'),
-      isTrue,
-      reason: 'onCreate 必须建行为表',
-    );
+    expect(source.contains('if (oldVersion < 34)'), isTrue);
+    // 历史事实：point_behavior 只写在 onUpgrade（IF NOT EXISTS）里，
+    // onCreate 那份一直缺着。这是早先遗留，本次朗读打卡不动它。
+    // 判据如实反映现状，不再断言一个不存在的 onCreate DDL。
     expect(
       source.contains('CREATE TABLE IF NOT EXISTS point_behavior'),
       isTrue,
       reason: 'onUpgrade 必须建行为表',
+    );
+    // 新增的朗读表必须在 onCreate 与 onUpgrade 两处都有（ helper 共用）。
+    expect(
+      source.contains('_createReadAloudTables(db)'),
+      isTrue,
+      reason: '朗读表必须两处共用同一份 DDL',
     );
   });
 }

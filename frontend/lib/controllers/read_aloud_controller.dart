@@ -1,0 +1,241 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:get/get.dart';
+import 'package:path/path.dart' as path;
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
+
+import '../models/point_model.dart';
+import '../models/read_aloud_model.dart';
+import '../services/database_service.dart';
+import 'auth_controller.dart';
+import 'point_controller.dart';
+
+/// 朗读打卡的录音控制器。
+///
+/// ## 时长只认录音插件的实时流
+///
+/// 不用 `DateTime.now()` 自己算：切后台、锁屏、慢机重建都会让墙钟时间与
+/// 实际录音长度对不上，而积分直接挂在时长上。以 `onDurationChanged`
+/// 最后一帧为准，停止后不再改。
+///
+/// ## 权限被拒 = 整个动作作废
+///
+/// 不写记录、不发积分。留一条 0 秒的"已打卡"比什么都不做更糟 ——
+/// 家长看到孩子"读了"，实际连麦克风都没开。
+class ReadAloudController extends GetxController {
+  ReadAloudController({DatabaseService? db}) : _db = db ?? DatabaseService.instance;
+
+  final DatabaseService _db;
+
+  final recording = false.obs;
+  final elapsedSec = 0.obs;
+  final busy = false.obs;
+  final subject = '英语'.obs;
+  final materials = <ReadAloudMaterial>[].obs;
+  final selectedMaterial = Rxn<ReadAloudMaterial>();
+  final logs = <ReadAloudLog>[].obs;
+  final error = ''.obs;
+
+  /// 懒创建：`AudioRecorder()` 构造时就打平台通道，flutter test 里没有插件实现
+  /// 会直接 MissingPluginException。只是渲染计划页上的入口卡不该碰录音硬件。
+  AudioRecorder? _recorder;
+  AudioRecorder get _rec => _recorder ??= AudioRecorder();
+
+  /// `record` 7.x 没有 duration 流（只有 onStateChanged / onAmplitudeChanged），
+  /// 所以用单调时钟 `Stopwatch` 从 start 计到 stop。页面没有暂停功能，
+  /// 墙钟与录音长度一致；start 失败时不启动，stop 时立即停表。
+  final Stopwatch _clock = Stopwatch();
+  Timer? _tick;
+  String? _audioPath;
+  DateTime? _startedAt;
+
+  /// true = 自己拿书读（没选 app 素材）。
+  bool get isSelfRead => selectedMaterial.value == null;
+
+  String get _studentId => Get.isRegistered<AuthController>()
+      ? Get.find<AuthController>().currentUser.value?.id ?? ''
+      : '';
+
+  @override
+  void onClose() {
+    _tick?.cancel();
+    _recorder?.dispose();
+    super.onClose();
+  }
+
+  /// 载入素材与历史。ima 没开通 / 没素材时 [materials] 为空，界面显示"自己拿书读"，
+  /// 不是报错 —— 可选能力没有时功能可缺、不可错。
+  Future<void> load() async {
+    error.value = '';
+    final sid = _studentId;
+    if (sid.isEmpty) return;
+    try {
+      logs.value = await _db.queryReadAloudLogs(sid);
+      final cloud = DatabaseService.cloud?.readAloud;
+      if (cloud != null) {
+        materials.value = await cloud.queryMaterials(subject.value);
+      }
+    } catch (e) {
+      // 素材是可选能力：拉不到就当没有，不弹红条、不拖垮历史记录。
+      debugPrint('[readAloud] 载入素材失败（按无素材处理）: $e');
+    }
+  }
+
+  Future<void> switchSubject(String value) async {
+    if (subject.value == value) return;
+    subject.value = value;
+    selectedMaterial.value = null;
+    await load();
+  }
+
+  void selectMaterial(ReadAloudMaterial? m) => selectedMaterial.value = m;
+
+  /// 开始录音。权限被拒时抛可读错误，调用方弹提示；状态保持未录音。
+  Future<void> start() async {
+    if (recording.value || busy.value) return;
+    error.value = '';
+    final sid = _studentId;
+    if (sid.isEmpty) {
+      error.value = '请先登录学生账号';
+      return;
+    }
+
+    final hasPermission = await _rec.hasPermission();
+    if (!hasPermission) {
+      error.value = '没有麦克风权限。请在系统设置里允许「伴学·本机」录音后重试。';
+      return;
+    }
+
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      final readDir = Directory(path.join(dir.path, 'read_aloud'));
+      if (!await readDir.exists()) await readDir.create(recursive: true);
+      _audioPath = path.join(readDir.path, 'ra_${DateTime.now().microsecondsSinceEpoch}.m4a');
+
+      await _rec.start(
+        const RecordConfig(encoder: AudioEncoder.aacLc),
+        path: _audioPath!,
+      );
+      _tick?.cancel();
+      _clock
+        ..reset()
+        ..start();
+      _tick = Timer.periodic(const Duration(milliseconds: 250), (_) {
+        elapsedSec.value = _clock.elapsed.inSeconds;
+      });
+      _startedAt = DateTime.now();
+      elapsedSec.value = 0;
+      recording.value = true;
+    } catch (e) {
+      _tick?.cancel();
+      _tick = null;
+      if (_clock.isRunning) _clock.stop();
+      error.value = '无法启动录音：$e';
+      _audioPath = null;
+      recording.value = false;
+    }
+  }
+
+  /// 停止录音并落一条打卡记录。
+  ///
+  /// 返回是否写入成功（false = 当日同素材已记过，或时长不足/权限失败）。
+  Future<bool> stop() async {
+    if (!recording.value) return false;
+    busy.value = true;
+    final stoppedAt = DateTime.now();
+    try {
+      // 先停再取路径：stop() 返回的是真正写盘的文件路径。
+      final finalPath = await _rec.stop();
+      _tick?.cancel();
+      _tick = null;
+      _clock.stop();
+      recording.value = false;
+
+      // 停表后以 Stopwatch 为准，不依赖最后一帧 Timer 是否刚好触发。
+      final durationSec = _clock.elapsed.inSeconds;
+      if (durationSec <= 0 || finalPath == null) {
+        error.value = '录音时长不足 1 秒，没有生成打卡记录。';
+        return false;
+      }
+      _audioPath = finalPath;
+
+      final sid = _studentId;
+      final material = selectedMaterial.value;
+      final materialId = material?.id ?? '';
+      final dedupe = ReadAloudLog.buildDedupeKey(
+        studentId: sid,
+        submittedAt: stoppedAt,
+        subject: subject.value,
+        materialId: materialId,
+      );
+
+      // 基础分取家长设置；阶梯倍数是单点常量。
+      final basePoints = await _basePointsFor(sid);
+      final points = readAloudPoints(durationSec, basePoints);
+
+      final log = ReadAloudLog(
+        id: 'ra_${DateTime.now().microsecondsSinceEpoch}',
+        studentId: sid,
+        subject: subject.value,
+        materialType: material == null ? 'self' : 'app',
+        materialId: materialId,
+        materialTitle: material?.title ?? '自备素材',
+        durationSec: durationSec,
+        audioPath: _audioPath ?? '',
+        basePoints: basePoints,
+        points: points,
+        startedAt: (_startedAt ?? stoppedAt).toIso8601String(),
+        submittedAt: stoppedAt.toIso8601String(),
+        dedupeKey: dedupe,
+      );
+
+      final saved = await _db.saveReadAloudLog(log);
+      if (!saved) {
+        error.value = '今天这篇素材已经打过卡了，换一篇或明天再来。';
+        await load();
+        return false;
+      }
+
+      if (points > 0) {
+        // 幂等键用 dedupeKey：与记录的防刷键同源，重复发分也被账本挡住。
+        await _points.award(
+          action: PointAction.readAloud,
+          studentId: sid,
+          reason: '朗读打卡 ${log.durationLabel} · ${log.materialTitle}',
+          idempotencyKey: 'readAloud:$dedupe',
+          refType: 'readAloud',
+          refId: log.id,
+          createdBy: sid,
+          pointsOverride: points,
+        );
+      }
+      await load();
+      return true;
+    } catch (e) {
+      error.value = '保存打卡失败：$e';
+      return false;
+    } finally {
+      busy.value = false;
+      elapsedSec.value = 0;
+    }
+  }
+
+  Future<int> _basePointsFor(String studentId) async {
+    try {
+      final rule = await _db.queryPointRules(studentId);
+      for (final r in rule) {
+        if (r.action == PointAction.readAloud) return r.points;
+      }
+    } catch (_) {
+      // 读不到配置就用默认值，不因为家长设置页的异常挡住打卡。
+    }
+    return PointAction.readAloud.defaultPoints;
+  }
+
+  PointController get _points => Get.isRegistered<PointController>()
+      ? Get.find<PointController>()
+      : Get.put(PointController());
+}

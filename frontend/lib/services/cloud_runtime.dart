@@ -13,6 +13,7 @@ import 'http_reading_repository.dart';
 import 'http_ima_repository.dart';
 import 'http_notification_repository.dart';
 import 'http_point_repository.dart';
+import 'http_read_aloud_repository.dart';
 import 'http_relationship_repository.dart';
 import 'http_review_repository.dart';
 import 'http_study_plan_repository.dart';
@@ -74,6 +75,7 @@ class CloudRuntime {
     reading = HttpReadingRepository(api);
     notifications = HttpNotificationRepository(api);
     points = HttpPointRepository(api);
+    readAloud = HttpReadAloudRepository(api);
     relationships = HttpRelationshipRepository(api);
     review = HttpReviewRepository(api);
     studyPlans = HttpStudyPlanRepository(api);
@@ -110,6 +112,7 @@ class CloudRuntime {
   late final HttpReadingRepository reading;
   late final HttpNotificationRepository notifications;
   late final HttpPointRepository points;
+  late final HttpReadAloudRepository readAloud;
   late final HttpRelationshipRepository relationships;
   late final HttpReviewRepository review;
   late final HttpStudyPlanRepository studyPlans;

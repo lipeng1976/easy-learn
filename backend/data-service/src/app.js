@@ -15,6 +15,8 @@ import * as focus from './routes/focus.js';
 import * as homework from './routes/homework.js';
 import * as notification from './routes/notification.js';
 import * as points from './routes/points.js';
+import * as readAloud from './routes/read-aloud.js';
+import * as readAloudMaterial from './routes/read-aloud-material.js';
 import * as relationship from './routes/relationship.js';
 import * as review from './routes/review.js';
 import * as studyPlan from './routes/study_plan.js';
@@ -303,6 +305,13 @@ export function buildRoutes(updateRoutes) {
   // ===== 受保护：专注计时流水 =====
   { method: 'GET', path: '/data/focus-session', handler: focus.listFocusSessions },
   { method: 'POST', path: '/data/focus-session/save', handler: focus.saveFocusSession },
+
+  // ===== 受保护：朗读打卡 =====
+  { method: 'GET', path: '/data/read-aloud/logs', handler: readAloud.listReadAloudLogs },
+  { method: 'POST', path: '/data/read-aloud/save', handler: readAloud.saveReadAloudLog },
+  { method: 'GET', path: '/data/read-aloud/materials', handler: readAloudMaterial.listMaterials },
+  { method: 'GET', path: '/data/read-aloud/materials/available', handler: readAloudMaterial.listAvailableMaterials },
+  { method: 'POST', path: '/data/read-aloud/materials/import', handler: readAloudMaterial.importMaterial },
 
   // ===== 受保护：运动（S3）=====
   { method: 'GET', path: '/data/workouts/plans', handler: workout.listPlans },

@@ -1,0 +1,151 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:just_audio/just_audio.dart';
+
+import '../../controllers/read_aloud_controller.dart';
+import '../../widgets/read_aloud_logs_view.dart';
+
+/// 朗读打卡页：选素材（或自读）→ 录音 → 停止即打卡。
+///
+/// 音频回放用 `just_audio` 的本地文件源 —— 第一版只在本机存，家长端只能看元数据。
+class ReadAloudPage extends StatefulWidget {
+  const ReadAloudPage({super.key});
+
+  @override
+  State<ReadAloudPage> createState() => _ReadAloudPageState();
+}
+
+class _ReadAloudPageState extends State<ReadAloudPage> {
+  late final ReadAloudController c;
+  final _player = AudioPlayer();
+
+  @override
+  void initState() {
+    super.initState();
+    c = Get.isRegistered<ReadAloudController>()
+        ? Get.find<ReadAloudController>()
+        : Get.put(ReadAloudController());
+    c.load();
+  }
+
+  @override
+  void dispose() {
+    _player.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('朗读打卡')),
+      body: Obx(() => ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              _subjectSwitch(),
+              const SizedBox(height: 16),
+              _materialSection(),
+              const SizedBox(height: 24),
+              _recorderPanel(),
+              if (c.error.value.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(c.error.value, style: const TextStyle(color: Colors.red)),
+              ],
+              const SizedBox(height: 28),
+              ReadAloudLogsView(logs: c.logs, player: _player),
+            ],
+          )),
+    );
+  }
+
+  Widget _subjectSwitch() => Row(
+        children: [
+          for (final s in const ['英语', '语文'])
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(s),
+                selected: c.subject.value == s,
+                onSelected: c.recording.value ? null : (_) => c.switchSubject(s),
+              ),
+            ),
+        ],
+      );
+
+  Widget _materialSection() => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('朗读素材', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          // 自读永远是第一个选项：ima 没开通时它是唯一选项，不能没有。
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.menu_book_outlined),
+            title: const Text('自己拿书读'),
+            subtitle: const Text('不用 app 素材，直接开始录音计时'),
+            selected: c.isSelfRead,
+            onTap: c.recording.value ? null : () => c.selectMaterial(null),
+          ),
+          if (c.materials.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text('暂无 app 素材，可先自己拿书读。',
+                  style: TextStyle(color: Colors.grey)),
+            )
+          else
+            ...c.materials.map((m) => ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.article_outlined),
+                  title: Text('${m.title} · 第${m.lessonNo}课'),
+                  subtitle: Text('${m.charCount} 字'),
+                  selected: c.selectedMaterial.value?.id == m.id,
+                  onTap: c.recording.value ? null : () => c.selectMaterial(m),
+                )),
+        ],
+      );
+
+  Widget _recorderPanel() => Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: c.recording.value ? Colors.red.shade50 : Colors.blue.shade50,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          children: [
+            Icon(c.recording.value ? Icons.mic : Icons.mic_none,
+                size: 48, color: c.recording.value ? Colors.red : Colors.blue),
+            const SizedBox(height: 8),
+            Obx(() => Text(
+                  _fmt(c.elapsedSec.value),
+                  style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700),
+                )),
+            const SizedBox(height: 4),
+            const Text('满 3 分钟起计分，5 分钟 2 倍，10 分钟 4 倍',
+                style: TextStyle(fontSize: 12, color: Colors.grey)),
+            const SizedBox(height: 16),
+            Obx(() => c.busy.value
+                ? const CircularProgressIndicator()
+                : ElevatedButton.icon(
+                    onPressed: () async {
+                      if (c.recording.value) {
+                        await c.stop();
+                      } else {
+                        await c.start();
+                      }
+                    },
+                    icon: Icon(c.recording.value ? Icons.stop : Icons.mic),
+                    label: Text(c.recording.value ? '停止并打卡' : '开始朗读'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: c.recording.value ? Colors.red : null,
+                      foregroundColor: c.recording.value ? Colors.white : null,
+                    ),
+                  )),
+          ],
+        ),
+      );
+
+  static String _fmt(int sec) {
+    final m = sec ~/ 60;
+    final s = sec % 60;
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+}

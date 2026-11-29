@@ -51,6 +51,12 @@ enum PointAction {
   /// 愿望兑换扣分。由家长定价、家长兑现时触发，**不进设置表**。
   wishRedeem,
 
+  /// 完成一次朗读打卡（英语 / 语文）。
+  ///
+  /// 分值是**按时长阶梯**算出来的（见 [kReadAloudTiers]），
+  /// 不是家长设置里的固定分 —— 设置里的分值只是「3 分钟档」的基础分。
+  readAloud,
+
   /// 家长手动记录的行为扣分（迟到、旷课、自定义行为）。
   ///
   /// 分值不在这里，而在 [PointBehavior] 表：每种行为各有自己的名字和分值，
@@ -88,6 +94,8 @@ extension PointActionX on PointAction {
         return '家长奖励';
       case PointAction.wishRedeem:
         return '愿望兑换';
+      case PointAction.readAloud:
+        return '朗读打卡';
       case PointAction.behaviorDeduction:
         return '行为扣分';
     }
@@ -121,6 +129,8 @@ extension PointActionX on PointAction {
         return '家长临时给的奖励，分值每次单独填写。';
       case PointAction.wishRedeem:
         return '兑现心愿时按家长定价扣除。';
+      case PointAction.readAloud:
+        return '完成一次朗读（英语/语文）后按录音时长给分：满 3 分钟 1 倍，5 分钟 2 倍，10 分钟 4 倍；同一天同一素材只记一次。';
       case PointAction.behaviorDeduction:
         return '家长记录迟到、旷课等行为时扣除，分值按行为单独配置。';
     }
@@ -151,6 +161,8 @@ extension PointActionX on PointAction {
         return 0;
       case PointAction.wishRedeem:
         return 0;
+      case PointAction.readAloud:
+        return 5;
       case PointAction.behaviorDeduction:
         return 0;
     }
@@ -176,6 +188,25 @@ extension PointActionX on PointAction {
 final List<PointAction> kConfigurablePointActions = PointAction.values
     .where((action) => action.configurable)
     .toList(growable: false);
+
+/// 朗读打卡的时长阶梯：`(达到秒数, 基础分倍数)`，取达到的**最高**一档，不累加。
+///
+/// ⚠️ 服务端 `routes/read-aloud.js` 的 `TIERS` 必须与此逐字一致。
+/// 跨语言没有干净的单点常量办法，所以靠跨栈对照判据盯住两边。
+const List<({int seconds, int multiplier})> kReadAloudTiers = [
+  (seconds: 180, multiplier: 1),
+  (seconds: 300, multiplier: 2),
+  (seconds: 600, multiplier: 4),
+];
+
+/// 一次朗读的实发积分。未达最低档返 0。
+int readAloudPoints(int durationSec, int basePoints) {
+  var multiplier = 0;
+  for (final tier in kReadAloudTiers) {
+    if (durationSec >= tier.seconds) multiplier = tier.multiplier;
+  }
+  return multiplier == 0 ? 0 : basePoints * multiplier;
+}
 
 /// 账本里的动作标识解析。
 ///

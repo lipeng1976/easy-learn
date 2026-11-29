@@ -9,6 +9,7 @@ import '../../../models/study_plan_model.dart';
 import '../../../models/workout_model.dart';
 import '../../../widgets/daily_practice_block.dart';
 import '../../../widgets/reading_task_card.dart';
+import '../../../widgets/read_aloud_card.dart';
 import '../../../widgets/day_calendar.dart';
 import '../../shared/plan_history.dart';
 import '../../shared/plan_history_view.dart';
@@ -72,6 +73,10 @@ class _PlanTabState extends State<PlanTab> {
           // 各占一张卡时孩子要读三遍才知道今天有哪几件小事。
           // 家长刚出的题直接挂在「每日概念打卡」下面，不用先进打卡页才看得见。
           const DailyPracticeBlock(),
+          const SizedBox(height: 12),
+          // 朗读打卡：英语 / 语文。与英文阅读任务是两件事 ——
+          // 阅读是"布置一本书读到第几课"，朗读是"读一段并录音计时得积分"。
+          const ReadAloudCard(),
           const SizedBox(height: 12),
           // 英文阅读任务。与上面那张卡是两件事：小练按天出题、做完就没了；
           // 阅读是**一本书的长期任务**，没读就顺延到明天，一直挂到整本读完。

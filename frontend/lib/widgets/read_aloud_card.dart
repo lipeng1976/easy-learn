@@ -1,0 +1,49 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../controllers/read_aloud_controller.dart';
+
+/// 计划页的朗读打卡入口卡。
+///
+/// 显示今天有没有打过卡、累计多少条；点进去才是录音页 ——
+/// 「今天要做什么」和「怎么录」是两个问题，塞一张卡里会把它撑爆。
+class ReadAloudCard extends StatefulWidget {
+  const ReadAloudCard({super.key});
+
+  @override
+  State<ReadAloudCard> createState() => _ReadAloudCardState();
+}
+
+class _ReadAloudCardState extends State<ReadAloudCard> {
+  late final ReadAloudController c;
+
+  @override
+  void initState() {
+    super.initState();
+    c = Get.isRegistered<ReadAloudController>()
+        ? Get.find<ReadAloudController>()
+        : Get.put(ReadAloudController());
+    c.load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final today = DateTime.now();
+      final key = '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+      final doneToday = c.logs.any((l) => l.submittedAt.startsWith(key));
+      return Card(
+        child: ListTile(
+          leading: Icon(Icons.record_voice_over,
+              color: doneToday ? Colors.green : Colors.blue),
+          title: const Text('朗读打卡 · 英语 / 语文'),
+          subtitle: Text(doneToday
+              ? '今天已朗读 · 累计 ${c.logs.length} 次'
+              : '选素材或自己拿书读，录音计时得积分'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Get.toNamed('/read-aloud'),
+        ),
+      );
+    });
+  }
+}

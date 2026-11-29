@@ -20,6 +20,8 @@ import 'pages/shared/profile_page.dart';
 import 'pages/shared/help_page.dart';
 import 'pages/shared/ima_settings_page.dart';
 import 'pages/shared/reading_logs_page.dart';
+import 'pages/shared/read_aloud_logs_page.dart';
+import 'pages/student/read_aloud_page.dart';
 import 'pages/shared/word_daily_logs_page.dart';
 import 'pages/student/checkin_page.dart';
 import 'pages/student/checkin_subject_page.dart';
@@ -183,6 +185,17 @@ class EasyLearnApp extends StatelessWidget {
         GetPage(
           name: '/reading-logs',
           page: () => const ReadingLogsPage(),
+          middlewares: [AuthGuard()],
+        ),
+        // 朗读打卡：录音页（学生）+ 记录页（学生 / 家长共用，RLS 定可见范围）。
+        GetPage(
+          name: '/read-aloud',
+          page: () => const ReadAloudPage(),
+          middlewares: [AuthGuard()],
+        ),
+        GetPage(
+          name: '/read-aloud-logs',
+          page: () => const ReadAloudLogsPage(),
           middlewares: [AuthGuard()],
         ),
         // 英语单词打卡：学生答题 / 家长配范围与看记录。题目在客户端本地生成，

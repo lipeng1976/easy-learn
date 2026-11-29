@@ -144,6 +144,8 @@ try {
           'test/exam-mistake-import.test.js',
           // 本机版 App 更新：纯单元（清单/字节/路径穿越），不碰库、不联网。
           'test/app_update.test.js',
+          // 朗读打卡：时长阶梯（含差一秒反面）、跨栈阶梯一致、语文素材解析。
+          'test/read-aloud.test.js',
 
           // 清单自身的守门人：每个 test/*.test.js 都必须在上面出现过。
           // 它自己也在清单里（自指不会递归，它只读文件、不 spawn）。
