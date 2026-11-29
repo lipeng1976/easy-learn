@@ -70,8 +70,10 @@ Future<void> openAttachmentPlayer({
   String? mimeType,
 }) {
   assert(
-    bytes != null || directUrl != null,
-    'openAttachmentPlayer 至少要给一种来源：字节，或直读地址',
+    // 只给 `loadBytes` 也是合法来源：调用方拿不到字节、也不知道直读地址，
+    // 只有「用记录 id 去要」这一条路（朗读录音就是这样）。三条全空才是真错。
+    bytes != null || directUrl != null || loadBytes != null,
+    'openAttachmentPlayer 至少要给一种来源：字节、直读地址，或懒加载回调',
   );
   return Get.dialog<void>(
     _AttachmentPlayerDialog(

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:just_audio/just_audio.dart';
 
 import '../../controllers/read_aloud_controller.dart';
 import '../../widgets/read_aloud_logs_view.dart';
 
 /// 朗读打卡页：选素材（或自读）→ 录音 → 停止即打卡。
 ///
-/// 音频回放用 `just_audio` 的本地文件源 —— 第一版只在本机存，家长端只能看元数据。
+/// 录音字节上传到服务端存储，家长端因此能听；本机那份留着做离线回放
+/// （见 `ReadAloudController.loadAudioBytes`：先本地、后服务端）。
 class ReadAloudPage extends StatefulWidget {
   const ReadAloudPage({super.key});
 
@@ -17,7 +17,6 @@ class ReadAloudPage extends StatefulWidget {
 
 class _ReadAloudPageState extends State<ReadAloudPage> {
   late final ReadAloudController c;
-  final _player = AudioPlayer();
 
   @override
   void initState() {
@@ -26,12 +25,6 @@ class _ReadAloudPageState extends State<ReadAloudPage> {
         ? Get.find<ReadAloudController>()
         : Get.put(ReadAloudController());
     c.load();
-  }
-
-  @override
-  void dispose() {
-    _player.dispose();
-    super.dispose();
   }
 
   @override
@@ -50,8 +43,18 @@ class _ReadAloudPageState extends State<ReadAloudPage> {
                 const SizedBox(height: 12),
                 Text(c.error.value, style: const TextStyle(color: Colors.red)),
               ],
+              if (c.audioUploadFailed.value) ...[
+                const SizedBox(height: 12),
+                const Text(
+                  '这次录音没传上云端，打卡已记上，但家长端听不到。检查网络后可另录一条。',
+                  style: TextStyle(fontSize: 12, color: Colors.orange),
+                ),
+              ],
               const SizedBox(height: 28),
-              ReadAloudLogsView(logs: c.logs, player: _player),
+              ReadAloudLogsView(
+                logs: c.logs,
+                loadAudio: c.loadAudioBytes,
+              ),
             ],
           )),
     );

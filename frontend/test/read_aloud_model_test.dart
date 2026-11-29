@@ -98,4 +98,77 @@ void main() {
     expect(restored.points, 20);
     expect(restored.durationLabel, '10分00秒');
   });
+
+  group('录音的两份位置（本地与云端）', () {
+    test('服务端的 audioPath 装的是存储键 → 读进 remoteKey，本地路径留空', () {
+      // 服务端那一列叫 audio_path，但它装的是存储键（20261129/<id>/<uuid>.m4a）。
+      // 直接当本地路径用会让家长端去读一个不存在的文件，症状是「点了没反应」。
+      final log = ReadAloudLog.fromJson({
+        'id': 'ra_1',
+        'studentId': 's1',
+        'subject': '英语',
+        'durationSec': 200,
+        'audioPath': '20261129/s1/abc.m4a',
+        'basePoints': 5,
+        'points': 5,
+        'submittedAt': '2026-11-29T10:00:00.000Z',
+      });
+      expect(log.remoteKey, '20261129/s1/abc.m4a');
+      expect(log.audioPath, '');
+      expect(log.hasAudio, isTrue);
+    });
+
+    test('本地记录保留本地路径与 remoteKey，round-trip 不丢', () {
+      final log = ReadAloudLog(
+        id: 'ra_2',
+        studentId: 's1',
+        subject: '语文',
+        durationSec: 200,
+        startedAt: '2026-11-29T09:00:00',
+        submittedAt: '2026-11-29T09:05:00',
+        audioPath: '/tmp/ra_2.m4a',
+        remoteKey: '20261129/s1/def.m4a',
+        basePoints: 5,
+        points: 5,
+      );
+      final restored = ReadAloudLog.fromMap(log.toMap());
+      expect(restored.audioPath, '/tmp/ra_2.m4a');
+      expect(restored.remoteKey, '20261129/s1/def.m4a');
+    });
+
+    test('上传失败（键为空）时只剩本地路径 —— hasAudio 仍为真', () {
+      final log = ReadAloudLog(
+        id: 'ra_3',
+        studentId: 's1',
+        subject: '英语',
+        durationSec: 200,
+        startedAt: '2026-11-29T09:00:00',
+        submittedAt: '2026-11-29T09:05:00',
+        audioPath: '/tmp/ra_3.m4a',
+        basePoints: 5,
+        points: 5,
+      );
+      expect(log.remoteKey, '');
+      expect(log.hasAudio, isTrue);
+    });
+
+    test('两个都空 = 没得听，界面不该显示播放键', () {
+      final log = ReadAloudLog(
+        id: 'ra_4',
+        studentId: 's1',
+        subject: '英语',
+        durationSec: 200,
+        startedAt: '2026-11-29T09:00:00',
+        submittedAt: '2026-11-29T09:05:00',
+        basePoints: 5,
+      );
+      expect(log.hasAudio, isFalse);
+    });
+
+    test('上传声明的 MIME 与 record 的容器一致（audio/mp4 ↔ .m4a）', () {
+      // 服务端 attachments.js 的 MIME_EXT 里 audio/mp4 → .m4a。
+      // 声明成 audio/aac 也能过白名单，但落盘扩展名会变 .aac 而字节是 m4a 容器。
+      expect(kReadAloudAudioMime, 'audio/mp4');
+    });
+  });
 }

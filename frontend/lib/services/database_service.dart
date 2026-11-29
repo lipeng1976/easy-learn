@@ -783,4 +783,21 @@ class DatabaseService
   @override
   Future<List<ReadAloudLog>> queryReadAloudLogs(String studentId) =>
       _readAloud.queryReadAloudLogs(studentId);
+
+  /// 上传录音字节，返回服务端存储键（空串 = 这个部署没有服务端存储）。
+  @override
+  Future<String> uploadReadAloudAudio({
+    required String studentId,
+    required Uint8List bytes,
+    required String mimeType,
+  }) => _readAloud.uploadReadAloudAudio(
+        studentId: studentId,
+        bytes: bytes,
+        mimeType: mimeType,
+      );
+
+  /// 按记录 id 取录音字节；拿不到返回 null。
+  @override
+  Future<Uint8List?> downloadReadAloudAudio(String logId) =>
+      _readAloud.downloadReadAloudAudio(logId);
 }

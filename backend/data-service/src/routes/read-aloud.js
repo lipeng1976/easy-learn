@@ -1,7 +1,11 @@
-import { badRequest } from '../../../shared/errors.js';
+import { badRequest, notFound } from '../../../shared/errors.js';
 import { requireVisibleStudent } from '../auth.js';
 import { rowsToApi } from '../mapper.js';
 import { toInt, toText, toTs, requireText } from '../coerce.js';
+import { binaryResponse } from '../http.js';
+import { isServerImageKey } from '../imagestore.js';
+import { kindOfMime } from '../attachments.js';
+import { requireImageStore } from './homework.js';
 
 /**
  * 朗读打卡记录。
@@ -78,11 +82,27 @@ export async function saveReadAloudLog(client, ctx, body) {
   );
   if (dup.rows[0]) return { saved: false, points: 0 };
 
+  // 音频键**只接受本服务端存储键**，且必须落在该学生自己的目录下。
+  // 客户端能决定的只是「用我刚传上去的那个键」；不校验的话，一个人可以把
+  // 别人的 storageKey 写进自己这行，于是家长端一播就放出别人家孩子的录音。
+  // 空串是合法值（上传失败 / 无云部署），那只是「这条记录没有音频」。
+  const audioKey = String(toText(body?.audioKey) ?? '').trim();
+  const audioMime = String(toText(body?.audioMime) ?? '').trim();
+  if (audioKey !== '') {
+    if (!isServerImageKey(audioKey)) throw badRequest('audioKey 不是本服务的存储键');
+    const segments = audioKey.split('/');
+    if (segments.length !== 3 || segments[1] !== studentId) {
+      throw badRequest('audioKey 不属于该学生');
+    }
+    if (kindOfMime(audioMime) !== 'audio') throw badRequest('audioMime 必须是音频类型');
+  }
+
   const r = await client.query(
     `insert into read_aloud_log
        (id, student_id, subject, material_type, material_id, material_title,
-        duration_sec, audio_path, base_points, points, started_at, submitted_at, dedupe_key)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now(),$12)
+        duration_sec, audio_path, audio_mime, base_points, points,
+        started_at, submitted_at, dedupe_key)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,now(),$13)
      returning *`,
     [
       String(requireText(body?.id, 'id') ?? '').trim(),
@@ -92,8 +112,8 @@ export async function saveReadAloudLog(client, ctx, body) {
       String(toText(body?.materialId) ?? ''),
       String(toText(body?.materialTitle) ?? '自备素材'),
       durationSec,
-      // 不接收客户端传来的本地路径。
-      '',
+      audioKey,
+      audioKey === '' ? '' : audioMime,
       basePoints,
       points,
       toTs(body?.startedAt),
@@ -101,5 +121,76 @@ export async function saveReadAloudLog(client, ctx, body) {
     ],
   );
   return { saved: true, points, item: rowsToApi(r.rows)[0] };
+}
+
+/**
+ * 上传一段朗读录音的字节。
+ *
+ * ## 为什么复用作业附件的存储
+ *
+ * 「字节存哪儿、键怎么长、按类型限多大」这三件事在 `attachments.js` +
+ * `imagestore.js` / `ossimagestore.js` 里已经定过一次。朗读录音是同一类东西，
+ * 再写一套存储只会让 `IMAGE_DRIVER` 的语义分叉 —— 本机走 fs、云上走 oss
+ * 这种切换，多一处实现就多一处漏配，而漏配的症状是「照片好好的、录音传不上」。
+ *
+ * ## 为什么收原始字节而不是 base64
+ *
+ * 与照片同一条理由（见 `uploadHomeworkImage`）：base64 让链路上凭空胖三分之一，
+ * 两端各多一次编解码，而编解码正是把二进制弄坏的最常见入口。
+ *
+ * ## 归属校验是白送的
+ *
+ * `requireVisibleStudent` 之下，学生只能往自己名下传；家长是他已结伴的孩子。
+ * 于是「往别人名下塞录音」在结构上不成立，不必另写一条判断。
+ */
+export async function uploadReadAloudAudio(client, ctx) {
+  const store = requireImageStore(ctx);
+  const query = ctx.query ?? {};
+  const studentId = requireVisibleStudent(ctx.visibleStudents, query.studentId);
+  const mimeType = requireText(query.mimeType, 'mimeType');
+
+  // 先判类型再落盘：`store.put` 已经把非法 MIME 挡在外面，但那时字节还没写；
+  // 这里额外要求必须是**音频**，否则「上传一段视频当朗读录音」会安静地存进去，
+  // 等到家长点播放才表现为「播放器打不开」。
+  if (kindOfMime(mimeType) !== 'audio') {
+    throw badRequest(`朗读录音只接受音频，收到：${mimeType}`);
+  }
+
+  const saved = await store.put({ studentId, bytes: ctx.rawBody, mimeType });
+  return { studentId, ...saved };
+}
+
+/**
+ * 按**记录 id** 取朗读录音的字节。
+ *
+ * ## 鉴权就是 RLS，不另写一套
+ *
+ * 收 `id` 而不是 `storageKey`（与 `readHomeworkImageBytes` 同一条规矩）：
+ * 客户端能决定的只有「哪一行」，「那一行的字节在哪」由数据库说了算 ——
+ * 路径穿越因此不是「记得校验」的问题，而是「没有入口」的问题。
+ *
+ * 家长能不能听到，取决于这条 `read_aloud_log` 行在不在他的可见集合里
+ * （`ctx.students` = 已结伴的孩子）。解除结伴之后，同一个 id 立刻变成 404，
+ * 不需要额外的权限表 —— 也不会出现「权限判断与列表可见性漂开」那种老问题。
+ */
+export async function readReadAloudAudio(client, ctx, query) {
+  const store = requireImageStore(ctx);
+  const id = requireText(query?.id, 'id');
+
+  const r = await client.query(
+    `select audio_path, audio_mime from read_aloud_log
+      where id = $1 and student_id = any($2::text[])`,
+    [id, ctx.students],
+  );
+  const row = r.rows[0];
+  if (!row) throw notFound('朗读记录不存在，或不在你的可见范围内');
+  if (!row.audio_path) {
+    // 与「行不存在」刻意分开：这条记录是真的，只是当初没传上去
+    // （或录在没配存储的部署上）。家长看到「没有录音」，而不是「记录没了」。
+    throw notFound('这条朗读记录没有上传录音');
+  }
+
+  const bytes = await store.get(row.audio_path);
+  return binaryResponse(row.audio_mime || 'audio/mp4', bytes);
 }
 

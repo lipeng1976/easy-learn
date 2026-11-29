@@ -35,8 +35,13 @@ class _ReadAloudLogsPageState extends State<ReadAloudLogsPage> {
             ? const Center(child: CircularProgressIndicator())
             : SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
-                // 家长端不传 player：音频只在孩子手机上，跨设备路径没意义。
-                child: ReadAloudLogsView(logs: c.logs, title: '全部朗读记录'),
+                // 学生看到自己的、家长看到孩子 —— 可见范围在服务端 RLS 里。
+                // 回放同样走带票的读取端点，家长听到的就是这一段录音。
+                child: ReadAloudLogsView(
+                  logs: c.logs,
+                  title: '全部朗读记录',
+                  loadAudio: c.loadAudioBytes,
+                ),
               )),
       );
 }

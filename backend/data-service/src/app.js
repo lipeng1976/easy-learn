@@ -309,6 +309,9 @@ export function buildRoutes(updateRoutes) {
   // ===== 受保护：朗读打卡 =====
   { method: 'GET', path: '/data/read-aloud/logs', handler: readAloud.listReadAloudLogs },
   { method: 'POST', path: '/data/read-aloud/save', handler: readAloud.saveReadAloudLog },
+  // 录音字节：上传走信封（回 storageKey），读取走 raw（回字节本身）。
+  { method: 'POST', path: '/data/read-aloud/audio', handler: readAloud.uploadReadAloudAudio },
+  { method: 'GET', path: '/data/read-aloud/audio', raw: true, handler: readAloud.readReadAloudAudio },
   { method: 'GET', path: '/data/read-aloud/materials', handler: readAloudMaterial.listMaterials },
   { method: 'GET', path: '/data/read-aloud/materials/available', handler: readAloudMaterial.listAvailableMaterials },
   { method: 'POST', path: '/data/read-aloud/materials/import', handler: readAloudMaterial.importMaterial },

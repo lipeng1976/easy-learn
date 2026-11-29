@@ -14,6 +14,15 @@
 /// 所以这里的分隔符和顺序写死后不许改。
 library;
 
+/// 录音的 MIME —— **单点定义**。
+///
+/// `record` 用 `AudioEncoder.aacLc` 写出的容器是 `.m4a`，对应 `audio/mp4`。
+/// 服务端 `attachments.js` 的 `MIME_EXT` 里 `audio/mp4 → .m4a`，所以上传时
+/// 声明的类型必须**逐字**是它：声明成 `audio/aac` 也能过白名单，但落盘扩展名
+/// 会变成 `.aac`，而字节其实是 m4a 容器 —— 播放端按扩展名猜格式的种类里，
+/// 这是「下下来了、播不出」的经典成因。
+const String kReadAloudAudioMime = 'audio/mp4';
+
 /// 一次朗读打卡记录。
 class ReadAloudLog {
   const ReadAloudLog({
@@ -27,6 +36,7 @@ class ReadAloudLog {
     this.materialId = '',
     this.materialTitle = '自备素材',
     this.audioPath = '',
+    this.remoteKey = '',
     required this.basePoints,
     this.points = 0,
     this.dedupeKey = '',
@@ -46,8 +56,23 @@ class ReadAloudLog {
   /// 录音真实时长（秒）。
   final int durationSec;
 
-  /// 音频文件本地路径。第一版只存本地，不上传服务端。
+  /// 音频文件的**本地**路径。只有录这段的那台设备能读。
+  ///
+  /// 学生端回放优先用它（不花流量、断网也能听）；家长端这个值永远是空串。
   final String audioPath;
+
+  /// 音频在**服务端存储**里的键，形如 `20261129/<studentId>/<uuid>.m4a`。
+  ///
+  /// 空串 = 这次没传上去（上传失败、或这个部署没配存储）。家长端据此判断
+  /// 「有没有得听」，而不是去猜本地路径。
+  ///
+  /// ⚠️ 服务端返回的 `audioPath` 字段装的就是它 —— 服务端的 audio_path 列
+  /// 语义是「服务端存储键」，与本地那个 audioPath 同名不同义。所以
+  /// [fromJson] 把它读进这里，[fromMap] 读本地那份。
+  final String remoteKey;
+
+  /// 有没有任何一端能播：本地文件在，或服务端有键。
+  bool get hasAudio => audioPath.isNotEmpty || remoteKey.isNotEmpty;
 
   /// 家长设置的「3 分钟档」基础分；云端按 `durationSec` 复算最终分。
   ///
@@ -96,6 +121,7 @@ class ReadAloudLog {
         'materialTitle': materialTitle,
         'durationSec': durationSec,
         'audioPath': audioPath,
+        'remoteKey': remoteKey,
         'basePoints': basePoints,
         'points': points,
         'startedAt': startedAt,
@@ -112,6 +138,7 @@ class ReadAloudLog {
         materialTitle: m['materialTitle'] as String? ?? '自备素材',
         durationSec: (m['durationSec'] as num?)?.toInt() ?? 0,
         audioPath: m['audioPath'] as String? ?? '',
+        remoteKey: m['remoteKey'] as String? ?? '',
         basePoints: (m['basePoints'] as num?)?.toInt() ?? 5,
         points: (m['points'] as num?)?.toInt() ?? 0,
         startedAt: m['startedAt'] as String? ?? '',
@@ -127,8 +154,10 @@ class ReadAloudLog {
         materialId: j['materialId'] as String? ?? '',
         materialTitle: j['materialTitle'] as String? ?? '自备素材',
         durationSec: (j['durationSec'] as num?)?.toInt() ?? 0,
-        // 服务端**不返回本地音频路径**：跨设备路径没意义。
+        // 服务端的 audio_path 是**存储键**，不是本地路径 —— 装进 remoteKey。
+        // 本地那份路径跨设备没意义，所以这里留空。
         audioPath: '',
+        remoteKey: j['audioPath'] as String? ?? '',
         basePoints: (j['basePoints'] as num?)?.toInt() ?? 5,
         points: (j['points'] as num?)?.toInt() ?? 0,
         startedAt: j['startedAt'] as String? ?? '',

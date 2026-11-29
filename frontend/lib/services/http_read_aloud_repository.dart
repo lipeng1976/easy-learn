@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../models/read_aloud_model.dart';
 import '../repositories/read_aloud_repository.dart';
 import 'data_api_client.dart';
@@ -27,6 +29,9 @@ class HttpReadAloudRepository implements ReadAloudRepository {
       'basePoints': log.basePoints,
       'startedAt': utcTimeText(DateTime.parse(log.startedAt)),
       'dedupeKey': log.dedupeKey,
+      // 服务端会校验这个键确实落在本学生的目录下；空串 = 这次没有音频。
+      'audioKey': log.remoteKey,
+      'audioMime': log.remoteKey.isEmpty ? '' : kReadAloudAudioMime,
     });
     return r['saved'] == true;
   }
@@ -35,6 +40,35 @@ class HttpReadAloudRepository implements ReadAloudRepository {
   Future<List<ReadAloudLog>> queryReadAloudLogs(String studentId) async {
     final items = await _api.getItems('/data/read-aloud/logs');
     return items.map(ReadAloudLog.fromJson).toList();
+  }
+
+  @override
+  Future<String> uploadReadAloudAudio({
+    required String studentId,
+    required Uint8List bytes,
+    required String mimeType,
+  }) async {
+    final r = await _api.uploadBytes(
+      '/data/read-aloud/audio',
+      bytes: bytes,
+      contentType: mimeType,
+      query: {'studentId': studentId, 'mimeType': mimeType},
+    );
+    return r['storageKey'] as String? ?? '';
+  }
+
+  @override
+  Future<Uint8List?> downloadReadAloudAudio(String logId) async {
+    try {
+      return await _api.downloadBytes(
+        '/data/read-aloud/audio',
+        query: {'id': logId},
+      );
+    } catch (_) {
+      // 取不到就是「这段听不了」：接口那层已经把 404 / 无录音 / 网络问题
+      // 分开了，这里统一收敛成 null，界面按「没有可播放的录音」呈现。
+      return null;
+    }
   }
 
   /// 已导入的朗读素材。ima 未开通时服务端回空列表（不是错误）。

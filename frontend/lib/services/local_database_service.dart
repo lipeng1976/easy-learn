@@ -1438,6 +1438,7 @@ class LocalDatabaseService
         materialTitle TEXT NOT NULL DEFAULT '自备素材',
         durationSec INTEGER NOT NULL DEFAULT 0,
         audioPath TEXT NOT NULL DEFAULT '',
+        remoteKey TEXT NOT NULL DEFAULT '',
         basePoints INTEGER NOT NULL DEFAULT 5,
         points INTEGER NOT NULL DEFAULT 0,
         startedAt TEXT NOT NULL DEFAULT '',
@@ -5628,4 +5629,20 @@ class LocalDatabaseService
     );
     return rows.map(ReadAloudLog.fromMap).toList();
   }
+
+  /// 本地模式**没有服务端存储**：如实回空串，让上层照常存记录。
+  ///
+  /// 不缓存到本地冒充成功 —— 那会让 `remoteKey` 非空而服务端什么都没有，
+  /// 家长端一播就是 404，症状与「录音丢了」一模一样。
+  @override
+  Future<String> uploadReadAloudAudio({
+    required String studentId,
+    required Uint8List bytes,
+    required String mimeType,
+  }) async => '';
+
+  /// 本地模式没有跨设备读取：录音只在录入那台设备的磁盘上，
+  /// 由上层直接读文件（见 `read_aloud_audio_io.dart`）。
+  @override
+  Future<Uint8List?> downloadReadAloudAudio(String logId) async => null;
 }
