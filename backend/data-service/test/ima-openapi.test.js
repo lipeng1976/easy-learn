@@ -116,6 +116,48 @@ test('imaFetch：5xx → imaUnavailable（可重试）', async () => {
   );
 });
 
+// ===== 403 的两种含义：限流 ≠ 凭证坏 =====
+//
+// 2026-11-29 实测：连续列目录约 40 次后，ima 回 `HTTP 403`
+// + `{"code":200001,"msg":"请求频率超限，请稍后重试"}`。
+// 按状态码一律归 imaAuthFailed 的后果：家长看到「请重新粘贴 clientid / apikey」，
+// 照着去重连（重连会写新凭证），而其实**等几秒就好了** —— 归因错了，
+// 修复动作也错了。这三条判据把两种 403 钉开。
+
+test('imaFetch：403 + code 200001（限流）→ imaUnavailable，且不叫家长重连凭证', async () => {
+  const { fn } = makeFetch({
+    '/x': { status: 403, body: { code: 200001, msg: '请求频率超限，请稍后重试', data: {}, request_id: 'r1' } },
+  });
+  await assert.rejects(
+    () => imaFetch({ clientId: 'c', apiKey: 'k', fetchImpl: fn, path: '/x' }),
+    (e) => {
+      assert.equal(e.code, ErrorCodes.imaUnavailable, '限流必须可重试，不能当凭证失效');
+      assert.equal(e.retryable, true);
+      assert.ok(!/重新粘贴/.test(e.message), `限流文案不该引导重连凭证，实际是：${e.message}`);
+      return true;
+    },
+  );
+});
+
+test('imaFetch：403 但业务码不是限流 → 仍是 imaAuthFailed（不可重试）', async () => {
+  // 真正的凭证错 / 无权限也会是 403，不能被上一条「顺手放过」。
+  const { fn } = makeFetch({
+    '/x': { status: 403, body: { code: 100004, msg: 'apikey invalid' } },
+  });
+  await assert.rejects(
+    () => imaFetch({ clientId: 'c', apiKey: 'k', fetchImpl: fn, path: '/x' }),
+    (e) => e.code === ErrorCodes.imaAuthFailed && e.retryable === false,
+  );
+});
+
+test('imaFetch：HTTP 200 + code 200001 → imaUnavailable（业务码里的限流也认）', async () => {
+  const { fn } = makeFetch({ '/x': { body: { code: 200001, msg: '请求频率超限，请稍后重试' } } });
+  await assert.rejects(
+    () => imaFetch({ clientId: 'c', apiKey: 'k', fetchImpl: fn, path: '/x' }),
+    (e) => e.code === ErrorCodes.imaUnavailable && e.retryable === true,
+  );
+});
+
 // ===== 建库 + 建文件夹 幂等 =====
 
 test('ensureStudentKb：未建过 → 建库一次 + 建三个文件夹', async () => {

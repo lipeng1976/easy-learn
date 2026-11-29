@@ -96,6 +96,8 @@ export function shouldSync(imaStatus) {
  * 统一带 `ima-openapi-clientid` / `ima-openapi-apikey` 两个头，POST + JSON。
  * 状态码映射成有语义的错误码（见 shared/errors.js）：
  *   · 401 / 403 → imaAuthFailed（凭证问题，不可重试，提示家长重连）；
+ *     ⚠️ 例外：403 + 业务码 200001 是**限流**，归 imaUnavailable（可重试）。
+ *     两者共用 403，只看状态码会让家长去重连凭证 —— 见 `isRateLimited`。
  *   · ≥ 500     → imaUnavailable（可重试，客户端降级到本地）；
  *   · 其余 4xx  → imaRequestFailed（请求本身的问题）。
  */
@@ -114,11 +116,34 @@ export function shouldSync(imaStatus) {
  * 非 0 一律视为失败，**不做「某些码算成功」的猜测** —— 猜错的代价是
  * 把一次失败悄悄当成成功，那比多报一次错贵得多。
  */
+/**
+ * ima 的「请求太频繁」。
+ *
+ * 它和「凭证无效」共用 **HTTP 403**（实测 body：`{code:200001,msg:'请求频率超限'}`），
+ * 按状态码分类会把限流认成凭证坏 —— 家长照着提示去「重新粘贴 clientid/apikey」，
+ * 越重连越糟，而实际只要等几秒。这里按业务码先分流。
+ *
+ * 为什么不用「猜」：`200001` 是实测拿到的码，文案里也带「频率」；
+ * 真正的权限失败（凭证错/无权限）不会命中这两条，仍走 imaAuthFailed。
+ */
+function isRateLimited(json) {
+  if (!json || typeof json !== 'object') return false;
+  const code = json.code ?? json.retcode;
+  if (String(code) === '200001') return true;
+  const message = String(json.errmsg ?? json.message ?? json.msg ?? '');
+  return /频率|频繁|rate limit|too many/i.test(message);
+}
+
 function detectBusinessError(json, path) {
   if (!json || typeof json !== 'object') return null;
   const code = json.code ?? json.retcode;
   if (code === undefined || code === null) return null;
   if (String(code) === '0') return null;
+  // 限流是「过一会儿再来」，不是请求写错了：归成可重试的临时故障，
+  // 否则客户端会把它当成不可重试的错误直接放弃。
+  if (isRateLimited(json)) {
+    return imaUnavailable('ima 请求太频繁了，稍等几秒再试');
+  }
   const message = json.errmsg ?? json.message ?? json.msg ?? '';
   return imaRequestFailed(
     `ima 拒绝请求（${path}）：${code}${message ? ` ${message}` : ''}`,
@@ -157,6 +182,11 @@ export async function imaFetch({
     }
     if (!res.ok) {
       if (res.status === 401 || res.status === 403) {
+        // 403 不一定是凭证坏：限流也是 403（业务码 200001）。先按 body 分流，
+        // 否则家长会被引导去重连凭证，而问题几秒后自己就没了。
+        if (isRateLimited(json)) {
+          throw imaUnavailable('ima 请求太频繁了，稍等几秒再试');
+        }
         throw imaAuthFailed(`${res.status} ${text.slice(0, 200)}`);
       }
       if (res.status >= 500) {
