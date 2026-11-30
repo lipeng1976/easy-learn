@@ -69,7 +69,8 @@ const TREE = {
   ],
   f_g7a: [folder('f_g7a_math', '数学'), folder('f_g7a_yw', '语文')],
   f_g7a_math: [md('m1', '人教版七上数学.md'), md('m2', '北师大七上数学.md'), folder('f_sub', '子目录')],
-  f_g7a_yw: [md('m3', '人教版七上语文.md')],
+  // 原始全文（NN_ 前缀）：ima 删不掉，只能从列表里挡住。放在语文不影响数学那组断言。
+  f_g7a_yw: [md('m3', '人教版七上语文.md'), md('m_raw', '02_语文_七年级上册_统编版.md')],
   f_g7b: [folder('f_g7b_math', '数学')],
   f_g7b_math: [md('m4', '人教版七下数学.md')],
   f_g12a: [folder('f_g12a_math', '数学')],
@@ -307,6 +308,26 @@ test('列表：档案没填学期 → 上下册都列出，且 termFiltered=fals
     // 线上多数孩子档案里学期是空的（本机 7 个里 6 个空）。硬过滤等于一本书都没有，
     // 家长看到的是「配置好了公共库却说没有教材」—— 所以这里必须仍然列出来。
     assert.deepEqual(r.books.map((b) => b.mediaId).sort(), ['m1', 'm2', 'm4']);
+  });
+});
+
+test('列表：带 NN_ 前缀的原始全文不出现（ima 删不掉，只能挡住）', async () => {
+  await withSharedEnv(async () => {
+    const r = await listSharedBooks(makeClient(), makeCtx(), { studentId: 'stu_1', subject: '语文' });
+    assert.deepEqual(r.books.map((b) => b.mediaId), ['m3'], '骨架在、全文不在');
+  });
+});
+
+test('导入：原始全文的 mediaId → 400，且不写库（挡列表必须同时挡接口）', async () => {
+  await withSharedEnv(async () => {
+    const client = makeClient();
+    await assert.rejects(
+      importTextbook(client, makeCtx(), {
+        studentId: 'stu_1', subject: '语文', mediaId: 'm_raw', source: 'shared',
+      }),
+      (e) => e.status === 400 && /不在公共教材库/.test(e.message),
+    );
+    assert.equal(client.queries.some((q) => /insert into subject_book/.test(q.sql)), false);
   });
 });
 

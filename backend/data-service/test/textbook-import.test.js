@@ -80,6 +80,13 @@ test('考点切分：中英文逗号、顿号、分号都当分隔；超过上�
   assert.deepEqual(splitPoints('数轴、数轴'), ['数轴'], '重复考点只留一个');
 });
 
+test('目录写「标题/页码」时，页码不能被切成知识点（道法目录就是这个格式）', () => {
+  assert.deepEqual(splitPoints('法律是什么/2'), ['法律是什么'], '「2」是页码，不是知识点');
+  const parsed = parseTextbookSkeleton('## 第1课 法律是什么/2 | p2\n考点：法律是什么/2');
+  assert.equal(parsed.units[0].title, '第1课 法律是什么', '标题里的 /2 也要去掉');
+  assert.deepEqual(splitPoints(parsed.units[0].summary), ['法律是什么']);
+});
+
 // ===== resolveTextbookPoints =====
 
 /** 按 SQL 特征回数据的假 client（不执行 SQL）。 */

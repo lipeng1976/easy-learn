@@ -12,6 +12,7 @@ import {
   SHARED_TEXTBOOK_ROOT,
   TERM_OPTIONS,
   canonicalGrade,
+  isRawFullText,
   parseGradeTermDir,
   readStudentGradeTerm,
   sharedConfig,
@@ -210,9 +211,12 @@ async function scanSharedTextbooks(reader, { subject, grade, term = '' }) {
     });
     for (const md of mdEntries) {
       if (!isMarkdown(md)) continue;
+      const fileName = String(md.title ?? '');
+      // 原始全文（NN_ 前缀）不可出题；ima 删不掉，只能从列表里挡住。
+      if (isRawFullText(fileName)) continue;
       files.push({
         mediaId: String(md.media_id ?? ''),
-        fileName: String(md.title ?? ''),
+        fileName,
         grade: parsed.grade,
         term: parsed.term,
       });

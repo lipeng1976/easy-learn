@@ -12,6 +12,7 @@ import {
   SHARED_WORDLIST_ROOT,
   TERM_OPTIONS,
   canonicalGrade,
+  isRawFullText,
   parseGradeTermDir,
   readStudentGradeTerm,
   sharedConfig,
@@ -196,9 +197,12 @@ async function scanSharedWordlists(reader, { grade, term = '' }) {
     });
     for (const md of mdEntries) {
       if (Number(md?.media_type ?? md?.mediaType) !== IMA_MEDIA_TYPE_MARKDOWN) continue;
+      const fileName = String(md.title ?? '');
+      // 与教材同口径：带 NN_ 前缀的原始全文不进库、不出题。
+      if (isRawFullText(fileName)) continue;
       files.push({
         mediaId: String(md.media_id ?? ''),
-        fileName: String(md.title ?? ''),
+        fileName,
         grade: parsed.grade,
         term: parsed.term,
       });

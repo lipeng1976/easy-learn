@@ -31,7 +31,8 @@ const TREE = {
   f_root: [folder('f_g7a', '初一上'), folder('f_g7b', '初一下'), folder('f_g8a', '初二上')],
   f_g7a: [md('w1', '人教版七上词表.md')],
   f_g7b: [md('w2', '人教版七下词表.md')],
-  f_g8a: [md('w3', '人教版八上词表.md')],
+  // 原始全文（NN_ 前缀）放在初二上，不干扰初一那组断言。
+  f_g8a: [md('w3', '人教版八上词表.md'), md('w_raw', '01_英语_八年级上册_人教版.md')],
 };
 
 function makeImaFetch() {
@@ -149,6 +150,30 @@ test('词表列表：档案没填学期 → 上下册都列，termFiltered=false
     const r = await listSharedWordlists(makeClient({ term: '' }), makeCtx(), { studentId: 'stu_1' });
     assert.equal(r.termFiltered, false);
     assert.deepEqual(r.books.map((one) => one.mediaId).sort(), ['w1', 'w2']);
+  });
+});
+
+test('词表列表：带 NN_ 前缀的原始全文不出现', async () => {
+  await withSharedEnv(async () => {
+    const r = await listSharedWordlists(
+      makeClient({ grade: '初二', term: '上' }),
+      makeCtx(),
+      { studentId: 'stu_1' },
+    );
+    assert.deepEqual(r.books.map((one) => one.mediaId), ['w3'], '骨架在、全文不在');
+  });
+});
+
+test('词表导入：原始全文的 mediaId → 400，且不写库', async () => {
+  await withSharedEnv(async () => {
+    const client = makeClient({ grade: '初二', term: '上' });
+    await assert.rejects(
+      importWordlist(client, makeCtx(), {
+        studentId: 'stu_1', mediaId: 'w_raw', source: 'shared',
+      }),
+      (e) => e.status === 400 && /不在公共词表库/.test(e.message),
+    );
+    assert.equal(client.queries.some((q) => /insert into word_book/.test(q.sql)), false);
   });
 });
 

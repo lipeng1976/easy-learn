@@ -57,7 +57,9 @@ function stripFence(text) {
 /** `第1章 有理数 | p1` → `{ title: '第1章 有理数', pageHint: '1' }`。 */
 function splitTitle(raw) {
   const parts = String(raw).split(/[|｜]/);
-  const title = (parts[0] ?? '').trim();
+  // 有些教材目录写「第1课 法律是什么/2」——斜杠后面是页码。
+  // 不在这里去掉，它会留在标题里，还会被 splitPoints 切成假知识点「2」。
+  const title = (parts[0] ?? '').replace(/\/\s*\d{1,3}\s*$/, '').trim();
   // 页码只作提示：`p1` / `P1` / `第1页` / `1` 都收，统一成去掉前导 p 的形式。
   const pageHint = (parts[1] ?? '')
     .trim()
@@ -127,7 +129,10 @@ export function parseTextbookSkeleton(text, { title = '' } = {}) {
  */
 export function splitPoints(summary, limit = 6) {
   const out = [];
-  for (const piece of String(summary ?? '').split(/[、,，;；/]/)) {
+  // 「法律是什么/2」这类目录写法：先把 /2 连斜杠一起去掉。
+  // 不能用「过滤纯数字片段」——那会连 `1、2、3` 这种占位知识点也一起吃掉。
+  const text = String(summary ?? '').replace(/\/第?\s*\d{1,3}\s*页?/g, '');
+  for (const piece of text.split(/[、,，;；/]/)) {
     const one = piece.trim();
     if (one === '' || out.includes(one)) continue;
     out.push(one);
