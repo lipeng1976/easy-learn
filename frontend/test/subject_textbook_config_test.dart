@@ -383,6 +383,87 @@ void main() {
         reason: '选公共书必须走 shared 来源；走私有会去翻家长自己的 ima 然后找不到文件');
   });
 
+  testWidgets('档案没填学期：上下册分组标注，不是混在同一列里', (tester) async {
+    // 服务端在「档案没填学期」时不会过滤（硬过滤会让书架空掉），
+    // 于是同一年级的上册、下册会一起返回。界面必须分组标注，
+    // 否则家长看到的就是「初一上里怎么有初一下的书」（2026-11-30 的报障）。
+    await pumpPage(
+      tester,
+      SubjectScopePage(
+        subject: '数学',
+        studentId: 's1',
+        repository: _FakeScopeRepo(),
+        textbookRepository: _FakeTextbookRepo(
+          library: const TextbookLibrary(connected: false, books: <TextbookBook>[]),
+          sharedLibrary: const SharedTextbookLibrary(
+            configured: true,
+            grade: '初一',
+            term: '',
+            termFiltered: false,
+            books: <SharedTextbookBook>[
+              SharedTextbookBook(mediaId: 'm1', fileName: '人教版七上数学.md', grade: '初一', term: '上'),
+              SharedTextbookBook(mediaId: 'm4', fileName: '人教版七下数学.md', grade: '初一', term: '下'),
+            ],
+          ),
+        ),
+        userRepository: const _FakeUserRepo(),
+      ),
+    );
+
+    await tester.tap(find.text('公共教材库'));
+    await tester.pumpAndSettle();
+
+    // ⚠️ 不能只数「初一上学期」出现了几次：分组头与行内副标题是同一个字符串，
+    //    不分组时同样是 1 个 —— 那样的断言证明了任何事。用**位置**判：
+    //    分组头在书名之上，行内副标题在书名之下。
+    final headerY = tester.getTopLeft(find.text('初一上学期')).dy;
+    final firstBookY = tester.getTopLeft(find.text('人教版七上数学.md')).dy;
+    expect(headerY, lessThan(firstBookY),
+        reason: '学期要作为分组头出现在书之前；落在书名下方说明只是副标题，等于没分组');
+
+    expect(find.text('初一下学期'), findsOneWidget);
+    final secondHeaderY = tester.getTopLeft(find.text('初一下学期')).dy;
+    final secondBookY = tester.getTopLeft(find.text('人教版七下数学.md')).dy;
+    expect(secondHeaderY, lessThan(secondBookY));
+
+    expect(find.textContaining('没填学期'), findsOneWidget, reason: '要说清为什么上下册一起出现');
+  });
+
+  testWidgets('档案填了学期：标题写明学期，不再分组', (tester) async {
+    await pumpPage(
+      tester,
+      SubjectScopePage(
+        subject: '数学',
+        studentId: 's1',
+        repository: _FakeScopeRepo(),
+        textbookRepository: _FakeTextbookRepo(
+          library: const TextbookLibrary(connected: false, books: <TextbookBook>[]),
+          sharedLibrary: const SharedTextbookLibrary(
+            configured: true,
+            grade: '初一',
+            term: '上',
+            termFiltered: true,
+            books: <SharedTextbookBook>[
+              SharedTextbookBook(mediaId: 'm1', fileName: '人教版七上数学.md', grade: '初一', term: '上'),
+            ],
+          ),
+        ),
+        userRepository: const _FakeUserRepo(),
+      ),
+    );
+
+    await tester.tap(find.text('公共教材库'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('人教版七上数学.md'), findsOneWidget);
+    // 过滤干净之后没必要再分组：学期只剩行内副标题（落在书名**下方**）。
+    expect(
+      tester.getTopLeft(find.text('初一上学期')).dy,
+      greaterThan(tester.getTopLeft(find.text('人教版七上数学.md')).dy),
+      reason: '学期若跑到书名上面，说明又被当成分组头了',
+    );
+  });
+
   testWidgets('没填年级：说清楚下一步，不给一个点了没用的按钮', (tester) async {
     await pumpPage(
       tester,

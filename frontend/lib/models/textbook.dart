@@ -164,6 +164,7 @@ class SharedTextbookLibrary {
     this.configured = false,
     this.grade = '',
     this.term = '',
+    this.termFiltered = false,
     this.books = const <SharedTextbookBook>[],
     this.reason = '',
     this.missing = const <String>[],
@@ -176,6 +177,12 @@ class SharedTextbookLibrary {
   /// 服务端按孩子档案归一后的年级。
   final String grade;
   final String term;
+
+  /// 服务端是否**真的按学期过滤了**。
+  ///
+  /// 档案里没填学期时为 false：这时上下册都会列出来（硬过滤会让书架变空），
+  /// 界面据此分组并说明，别让家长以为「初一上里怎么有下册」。
+  final bool termFiltered;
 
   final List<SharedTextbookBook> books;
 
@@ -194,6 +201,7 @@ class SharedTextbookLibrary {
       configured: json['configured'] == true,
       grade: (json['grade'] ?? '').toString(),
       term: (json['term'] ?? '').toString(),
+      termFiltered: json['termFiltered'] == true,
       reason: (json['reason'] ?? '').toString(),
       rootPath: (json['rootPath'] ?? '').toString(),
       missing: (json['missing'] is List)

@@ -10,6 +10,7 @@ import {
 import {
   GRADE_OPTIONS,
   SHARED_TEXTBOOK_ROOT,
+  TERM_OPTIONS,
   canonicalGrade,
   parseGradeTermDir,
   readStudentGradeTerm,
@@ -171,7 +172,7 @@ function isMarkdown(entry) {
  *
  * 抛错由调用方处置：列表端点降级成 `ima_read_error`，导入端点响亮 400。
  */
-async function scanSharedTextbooks(reader, { subject, grade }) {
+async function scanSharedTextbooks(reader, { subject, grade, term = '' }) {
   const root = await findFolderByPath(reader, SHARED_TEXTBOOK_ROOT);
   if (!root) return { root: null, files: [] };
 
@@ -187,6 +188,12 @@ async function scanSharedTextbooks(reader, { subject, grade }) {
     // 目录名不是 24 个规范值之一：跳过。它可能是 `七年级上册`、`2026秋` 这类
     // 自造写法 —— 猜一个年级的代价是把错的年级配给孩子，不如让它不出现。
     if (!parsed || parsed.grade !== grade) continue;
+    // 学期：**档案填了才过滤**。
+    //
+    // 学期为空时不过滤不是偷懒：线上大部分孩子档案里根本没填学期（本机 7 个学生里
+    // 6 个是空），硬按空值过滤等于一本书都选不到 —— 那是「配了公共库却说没有教材」
+    // 那一类最贵的空。这种情况照旧列出上下册，由界面分组并说明。
+    if (term !== '' && parsed.term !== term) continue;
 
     const subjectEntries = await listAllEntries(reader, {
       kbId: reader.kbId,
@@ -240,11 +247,17 @@ export async function listSharedBooks(client, ctx, query) {
 
   const profile = await readStudentGradeTerm(client, studentId);
   const grade = canonicalGrade(profile.grade);
+  // 认不出来的学期（空串 / 自造写法）一律当「没填」：这时不过滤学期，
+  // 而不是把上下册都过滤掉。`termFiltered` 让客户端知道该不该分组提示。
+  const rawTerm = String(profile.term ?? '').trim();
+  const term = TERM_OPTIONS.includes(rawTerm) ? rawTerm : '';
   if (!GRADE_OPTIONS.includes(grade)) {
     return {
       configured: true,
       reason: 'grade_missing',
       grade: profile.grade,
+      term,
+      termFiltered: term !== '',
       rootPath: SHARED_TEXTBOOK_ROOT.join('/'),
       books: [],
     };
@@ -253,13 +266,15 @@ export async function listSharedBooks(client, ctx, query) {
   const reader = sharedReader(ctx);
   let scanned;
   try {
-    scanned = await scanSharedTextbooks(reader, { subject, grade });
+    scanned = await scanSharedTextbooks(reader, { subject, grade, term });
   } catch (e) {
     console.error(`[textbook] 读公共教材库失败: ${e?.message ?? e}`);
     return {
       configured: true,
       reason: 'ima_read_error',
       grade,
+      term,
+      termFiltered: term !== '',
       rootPath: SHARED_TEXTBOOK_ROOT.join('/'),
       books: [],
     };
@@ -270,6 +285,8 @@ export async function listSharedBooks(client, ctx, query) {
       configured: true,
       reason: 'folder_missing',
       grade,
+      term,
+      termFiltered: term !== '',
       rootPath: SHARED_TEXTBOOK_ROOT.join('/'),
       books: [],
     };
@@ -283,7 +300,8 @@ export async function listSharedBooks(client, ctx, query) {
   return {
     configured: true,
     grade,
-    term: String(profile.term ?? '').trim(),
+    term,
+    termFiltered: term !== '',
     rootPath: SHARED_TEXTBOOK_ROOT.join('/'),
     books: scanned.files.map((one) => {
       const hit = byMedia.get(one.mediaId);
@@ -342,9 +360,17 @@ export async function importTextbook(client, ctx, body) {
     }
 
     reader = sharedReader(ctx);
+    const rawTerm = String(profile.term ?? '').trim();
+    const profileTerm = TERM_OPTIONS.includes(rawTerm) ? rawTerm : '';
     let scanned;
     try {
-      scanned = await scanSharedTextbooks(reader, { subject, grade: profileGrade });
+      // 和列表用同一套过滤：档案填了学期就只认该学期，没填才允许上下册。
+      // 少了这一步，列表里看不到的下册书仍能被直接调接口导进来。
+      scanned = await scanSharedTextbooks(reader, {
+        subject,
+        grade: profileGrade,
+        term: profileTerm,
+      });
     } catch (e) {
       throw badRequest(`读公共教材库失败：${e?.message ?? e}`);
     }

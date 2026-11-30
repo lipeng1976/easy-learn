@@ -10,6 +10,7 @@ import {
 import {
   GRADE_OPTIONS,
   SHARED_WORDLIST_ROOT,
+  TERM_OPTIONS,
   canonicalGrade,
   parseGradeTermDir,
   readStudentGradeTerm,
@@ -172,7 +173,7 @@ export async function listAvailableWordlists(client, ctx, query) {
  * 与教材的差别只有一处：词表**没有学科层**。词表目前只有英语，
  * 多一层空目录只会让人建错（而建错的症状是「目录明明有、列表是空的」）。
  */
-async function scanSharedWordlists(reader, { grade }) {
+async function scanSharedWordlists(reader, { grade, term = '' }) {
   const root = await findFolderByPath(reader, SHARED_WORDLIST_ROOT);
   if (!root) return { root: null, files: [] };
 
@@ -186,6 +187,8 @@ async function scanSharedWordlists(reader, { grade }) {
     if (Number(entry?.media_type ?? entry?.mediaType) !== IMA_MEDIA_TYPE_FOLDER) continue;
     const parsed = parseGradeTermDir(entry.title);
     if (!parsed || parsed.grade !== grade) continue;
+    // 学期口径与教材完全一致：填了才过滤，没填就都列（见 textbook.js 同处注释）。
+    if (term !== '' && parsed.term !== term) continue;
 
     const mdEntries = await listAllEntries(reader, {
       kbId: reader.kbId,
@@ -231,20 +234,22 @@ export async function listSharedWordlists(client, ctx, query) {
 
   const profile = await readStudentGradeTerm(client, studentId);
   const grade = canonicalGrade(profile.grade);
+  const rawTerm = String(profile.term ?? '').trim();
+  const term = TERM_OPTIONS.includes(rawTerm) ? rawTerm : '';
   if (!GRADE_OPTIONS.includes(grade)) {
-    return { configured: true, reason: 'grade_missing', grade: profile.grade, rootPath, books: [], imported };
+    return { configured: true, reason: 'grade_missing', grade: profile.grade, term, termFiltered: term !== '', rootPath, books: [], imported };
   }
 
   const reader = sharedReader(ctx);
   let scanned;
   try {
-    scanned = await scanSharedWordlists(reader, { grade });
+    scanned = await scanSharedWordlists(reader, { grade, term });
   } catch (e) {
     console.error(`[word] 读公共词表库失败: ${e?.message ?? e}`);
-    return { configured: true, reason: 'ima_read_error', grade, rootPath, books: [], imported };
+    return { configured: true, reason: 'ima_read_error', grade, term, termFiltered: term !== '', rootPath, books: [], imported };
   }
   if (!scanned.root) {
-    return { configured: true, reason: 'folder_missing', grade, rootPath, books: [], imported };
+    return { configured: true, reason: 'folder_missing', grade, term, termFiltered: term !== '', rootPath, books: [], imported };
   }
 
   const byMedia = new Map(
@@ -255,7 +260,8 @@ export async function listSharedWordlists(client, ctx, query) {
   return {
     configured: true,
     grade,
-    term: String(profile.term ?? '').trim(),
+    term,
+    termFiltered: term !== '',
     rootPath,
     imported,
     books: scanned.files.map((one) => {
@@ -310,9 +316,11 @@ export async function importWordlist(client, ctx, body) {
     }
 
     reader = sharedReader(ctx);
+    const rawTerm = String(profile.term ?? '').trim();
+    const profileTerm = TERM_OPTIONS.includes(rawTerm) ? rawTerm : '';
     let scanned;
     try {
-      scanned = await scanSharedWordlists(reader, { grade: profileGrade });
+      scanned = await scanSharedWordlists(reader, { grade: profileGrade, term: profileTerm });
     } catch (e) {
       throw badRequest(`读公共词表库失败：${e?.message ?? e}`);
     }

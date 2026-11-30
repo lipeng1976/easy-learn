@@ -281,19 +281,32 @@ test('齐配置：reader 与私有 reader 同构（能被 findFolderByPath 直�
 
 // ── 列表 ───────────────────────────────────────────────────────
 
-test('列表：只回该生年级、该学科的书，别年级 / 别学科一律不出现', async () => {
+test('列表：只回该生年级、该学科、该学期的书（上册不带出下册）', async () => {
   await withSharedEnv(async () => {
     const r = await listSharedBooks(makeClient(), makeCtx(), { studentId: 'stu_1', subject: '数学' });
     assert.equal(r.configured, true);
     assert.equal(r.grade, '初一');
+    assert.equal(r.term, '上');
+    assert.equal(r.termFiltered, true, '档案填了学期，就该按学期过滤');
     const ids = r.books.map((b) => b.mediaId).sort();
-    // 初一上 + 初一下 的数学；不含语文 m3、不含高三 m9、不含私有树 p1
-    assert.deepEqual(ids, ['m1', 'm2', 'm4']);
-    assert.deepEqual(
-      r.books.filter((b) => b.mediaId === 'm4').map((b) => `${b.grade}${b.term}`),
-      ['初一下'],
-      '每本书的年级学期来自它所在的目录',
+    // ⚠️ m4 是 `初一下/数学/人教版七下数学.md`：档案是「初一上」时它**不该出现**。
+    //    2026-11-30 之前这里只比年级，家长在「初一上」里同时看到上下册。
+    assert.deepEqual(ids, ['m1', 'm2'], '初一上只回上册，下册不能混进来');
+  });
+});
+
+test('列表：档案没填学期 → 上下册都列出，且 termFiltered=false（不能变成空书架）', async () => {
+  await withSharedEnv(async () => {
+    const r = await listSharedBooks(
+      makeClient({ term: '' }),
+      makeCtx(),
+      { studentId: 'stu_1', subject: '数学' },
     );
+    assert.equal(r.term, '');
+    assert.equal(r.termFiltered, false, '没填学期要如实告诉客户端，不能假装过滤过');
+    // 线上多数孩子档案里学期是空的（本机 7 个里 6 个空）。硬过滤等于一本书都没有，
+    // 家长看到的是「配置好了公共库却说没有教材」—— 所以这里必须仍然列出来。
+    assert.deepEqual(r.books.map((b) => b.mediaId).sort(), ['m1', 'm2', 'm4']);
   });
 });
 
@@ -305,7 +318,7 @@ test('列表：档案写「七年级」也能取到初一的书（归一后比�
       { studentId: 'stu_1', subject: '数学' },
     );
     assert.equal(r.grade, '初一');
-    assert.equal(r.books.length, 3);
+    assert.equal(r.books.length, 2);
   });
 });
 
@@ -392,6 +405,26 @@ test('导入：mediaId 不在该生年级范围内 → 400，且不写任何一�
       client.queries.some((q) => /insert into subject_book/.test(q.sql)),
       false,
       '被拒的导入不该留下任何行',
+    );
+  });
+});
+
+test('导入：拿「初一下」的书给档案「初一上」的孩子 → 400，且不写任何一行', async () => {
+  await withSharedEnv(async () => {
+    const client = makeClient({ grade: '初一', term: '上' });
+    await assert.rejects(
+      importTextbook(client, makeCtx(), {
+        studentId: 'stu_1',
+        subject: '数学',
+        mediaId: 'm4', // 初一下的数学
+        source: 'shared',
+      }),
+      (e) => e.status === 400 && /不在公共教材库/.test(e.message),
+    );
+    assert.equal(
+      client.queries.some((q) => /insert into subject_book/.test(q.sql)),
+      false,
+      '列表里看不到的书，直接调接口也不该能导进来',
     );
   });
 });

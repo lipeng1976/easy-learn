@@ -66,14 +66,14 @@ function makeImaFetch() {
   };
 }
 
-function makeClient({ grade = '初一' } = {}) {
+function makeClient({ grade = '初一', term = '上' } = {}) {
   const queries = [];
   return {
     queries,
     query(sql, params = []) {
       queries.push({ sql, params });
       if (/select grade, term from app_user/.test(sql)) {
-        return Promise.resolve({ rows: [{ grade, term: '上' }], rowCount: 1 });
+        return Promise.resolve({ rows: [{ grade, term }], rowCount: 1 });
       }
       if (/from word_book where student_id = \$1 order by/.test(sql)) {
         return Promise.resolve({ rows: [], rowCount: 0 });
@@ -131,13 +131,24 @@ async function withSharedEnv(fn) {
   }
 }
 
-test('词表列表：只回该生年级的，别年级不出现', async () => {
+test('词表列表：只回该生年级、该学期的，下册不混进上册', async () => {
   await withSharedEnv(async () => {
     const r = await listSharedWordlists(makeClient(), makeCtx(), { studentId: 'stu_1' });
     assert.equal(r.configured, true);
     assert.equal(r.grade, '初一');
-    assert.deepEqual(r.books.map((one) => one.mediaId).sort(), ['w1', 'w2']);
+    assert.equal(r.term, '上');
+    assert.equal(r.termFiltered, true);
+    // w2 在 `初一下/`：档案是「初一上」时不该出现（教材侧同一条规矩）。
+    assert.deepEqual(r.books.map((one) => one.mediaId), ['w1']);
     assert.equal(r.books.some((one) => one.mediaId === 'w3'), false, '初二上不该出现在初一');
+  });
+});
+
+test('词表列表：档案没填学期 → 上下册都列，termFiltered=false', async () => {
+  await withSharedEnv(async () => {
+    const r = await listSharedWordlists(makeClient({ term: '' }), makeCtx(), { studentId: 'stu_1' });
+    assert.equal(r.termFiltered, false);
+    assert.deepEqual(r.books.map((one) => one.mediaId).sort(), ['w1', 'w2']);
   });
 });
 
@@ -185,6 +196,24 @@ test('词表导入：年级学期取目录，请求体传初二也覆盖不掉',
     assert.equal(insert.params[9], '初一');
     assert.equal(insert.params[10], '上');
     assert.match(String(insert.params[6]), /^公共词表\/初一上\//);
+  });
+});
+
+test('词表导入：拿「初一下」的词表给档案「初一上」的孩子 → 400，且不写库', async () => {
+  await withSharedEnv(async () => {
+    const client = makeClient({ grade: '初一', term: '上' });
+    await assert.rejects(
+      importWordlist(client, makeCtx(), {
+        studentId: 'stu_1',
+        mediaId: 'w2', // 初一下的词表
+        source: 'shared',
+      }),
+      (e) => e.status === 400 && /不在公共词表库/.test(e.message),
+    );
+    assert.equal(
+      client.queries.some((q) => /insert into word_book/.test(q.sql)),
+      false,
+    );
   });
 });
 

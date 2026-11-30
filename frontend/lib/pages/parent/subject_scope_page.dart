@@ -234,10 +234,34 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
     }
   }
 
+  /// 公共教材的分组。
+  ///
+  /// 档案填了学期时服务端已经过滤干净，不需要分组；
+  /// 没填学期时上下册会一起列出来（硬过滤等于书架空掉），必须分组 + 标注，
+  /// 否则家长看到的就是「初一上里怎么有初一下的书」——2026-11-30 报的就是这个。
+  List<({String label, bool showHeader, List<SharedTextbookBook> books})> _sharedBookGroups() {
+    if (_shared.termFiltered) {
+      return [(label: '', showHeader: false, books: _shared.books)];
+    }
+    final order = <String>[];
+    final grouped = <String, List<SharedTextbookBook>>{};
+    for (final one in _shared.books) {
+      final key = gradeTermLabel(one.grade, one.term);
+      if (!grouped.containsKey(key)) {
+        grouped[key] = <SharedTextbookBook>[];
+        order.add(key);
+      }
+      grouped[key]!.add(one);
+    }
+    return [
+      for (final key in order) (label: key, showHeader: true, books: grouped[key]!),
+    ];
+  }
+
   /// 从**系统公共教材库**选一本。
   ///
   /// 不再让家长选年级学期：目录名就是属性（`公共教材/初一上/数学/`），
-  /// 服务端按孩子档案的年级过滤，导入时年级由服务端从目录反查。
+  /// 服务端按孩子档案的年级**和学期**过滤，导入时年级学期由服务端从目录反查。
   Future<void> _openSharedSheet() async {
     final candidates = _shared.books;
     if (candidates.isEmpty) {
@@ -267,26 +291,40 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    _shared.grade.isEmpty
-                        ? '按孩子档案的年级筛选'
-                        : '${_shared.grade}的教材（多版本可以都选一本）',
+                    _shared.termFiltered
+                        ? '${gradeTermLabel(_shared.grade, _shared.term)}的教材'
+                            '（多版本可以都选一本）'
+                        : _shared.grade.isEmpty
+                            ? '按孩子档案的年级筛选'
+                            : '孩子档案里没填学期，上下册一起列出；按学期看标题选',
                     style: TextStyle(fontSize: 12, color: AppColors.textMuted),
                   ),
                 ],
               ),
             ),
-            for (final one in candidates)
-              ListTile(
-                title: Text(one.fileName),
-                subtitle: Text(
-                  [
-                    gradeTermLabel(one.grade, one.term),
-                    if (one.imported) '已导入 · 再选会覆盖章节',
-                  ].where((one) => one.isNotEmpty).join(' · '),
-                  style: const TextStyle(fontSize: 12),
+            for (final group in _sharedBookGroups()) ...[
+              if (group.showHeader)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
+                  child: Text(
+                    group.label,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
                 ),
-                onTap: () => Navigator.of(context).pop(one),
-              ),
+              for (final one in group.books)
+                ListTile(
+                  title: Text(one.fileName),
+                  subtitle: Text(
+                    [
+                      // 分组头已经写了学期，行内就不再重复一遍。
+                      if (!group.showHeader) gradeTermLabel(one.grade, one.term),
+                      if (one.imported) '已导入 · 再选会覆盖章节',
+                    ].where((one) => one.isNotEmpty).join(' · '),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  onTap: () => Navigator.of(context).pop(one),
+                ),
+            ],
           ],
         ),
       ),

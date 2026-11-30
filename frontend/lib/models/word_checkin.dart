@@ -358,6 +358,7 @@ class SharedWordLibrary {
     this.configured = false,
     this.grade = '',
     this.term = '',
+    this.termFiltered = false,
     this.books = const <WordAvailableBook>[],
     this.imported = const <WordImportedBook>[],
     this.reason = '',
@@ -368,6 +369,9 @@ class SharedWordLibrary {
   final bool configured;
   final String grade;
   final String term;
+
+  /// 服务端是否真的按学期过滤了；false 表示档案没填学期，上下册都会列出。
+  final bool termFiltered;
   final List<WordAvailableBook> books;
   final List<WordImportedBook> imported;
 
@@ -391,6 +395,7 @@ class SharedWordLibrary {
       configured: json['configured'] == true,
       grade: (json['grade'] ?? '').toString(),
       term: (json['term'] ?? '').toString(),
+      termFiltered: json['termFiltered'] == true,
       reason: (json['reason'] ?? '').toString(),
       rootPath: (json['rootPath'] ?? '').toString(),
       missing: (json['missing'] is List)

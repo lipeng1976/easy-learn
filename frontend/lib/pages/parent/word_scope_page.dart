@@ -190,6 +190,29 @@ class _WordScopePageState extends State<WordScopePage> {
     }
   }
 
+  /// 公共词表的分组。
+  ///
+  /// 服务端按学期过滤过（`termFiltered`）就不用分组；档案没填学期时上下册会一起
+  /// 列出来，必须按学期标注，否则看起来就是「上册里混着下册」。
+  List<({String label, bool showHeader, List<WordAvailableBook> books})> _wordSharedGroups() {
+    if (_shared.termFiltered) {
+      return [(label: '', showHeader: false, books: _shared.books)];
+    }
+    final order = <String>[];
+    final grouped = <String, List<WordAvailableBook>>{};
+    for (final one in _shared.books) {
+      final key = gradeTermLabel(one.grade, one.term);
+      if (!grouped.containsKey(key)) {
+        grouped[key] = <WordAvailableBook>[];
+        order.add(key);
+      }
+      grouped[key]!.add(one);
+    }
+    return [
+      for (final key in order) (label: key, showHeader: true, books: grouped[key]!),
+    ];
+  }
+
   /// 从**系统公共词表库**导入。
   ///
   /// 不弹年级学期选择器：公共库的目录名就是属性，服务端按孩子档案的年级
@@ -367,38 +390,59 @@ class _WordScopePageState extends State<WordScopePage> {
                     onPressed: _saving ? null : _save,
                     child: Text(_saving ? '处理中…' : '保存范围'),
                   ),
-                  // 公共词表库：系统资产，按孩子档案年级过滤。
+                  // 公共词表库：系统资产，按孩子档案的年级**和学期**过滤。
                   // 与私有导入并存 —— 没有私有 ima 的学生只有这一块。
                   if (_shared.books.isNotEmpty) ...[
                     const SizedBox(height: 28),
                     Text(
-                      '公共词表库${_shared.grade.isEmpty ? '' : ' · ${_shared.grade}'}',
+                      _shared.grade.isEmpty
+                          ? '公共词表库'
+                          : _shared.termFiltered
+                              ? '公共词表库 · ${gradeTermLabel(_shared.grade, _shared.term)}'
+                              : '公共词表库 · ${_shared.grade}',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     Padding(
                       padding: const EdgeInsets.only(top: 4, bottom: 8),
                       child: Text(
-                        '目录：${_shared.rootPath}',
+                        _shared.termFiltered
+                            ? '目录：${_shared.rootPath}'
+                            // 学期没填时服务端不过滤（硬过滤会让词表库空掉），
+                            // 这里说清楚，别让家长以为「上册里怎么混着下册」。
+                            : '档案里没填学期，上下册都列出来了；按下面的学期标题选。'
+                                '（目录：${_shared.rootPath}）',
                         style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
                       ),
                     ),
-                    ..._shared.books.map(
-                      (book) => ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.menu_book_outlined),
-                        title: Text(book.title),
-                        subtitle: Text(
-                          [
-                            gradeTermLabel(book.grade, book.term),
-                            if (book.importedBookId != null)
-                              '已导入 ${book.importedWordCount} 词 · 重新导入会覆盖更新',
-                          ].where((one) => one.isNotEmpty).join(' · '),
+                    ..._wordSharedGroups().expand(
+                      (group) => <Widget>[
+                        if (group.showHeader)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6, bottom: 2),
+                            child: Text(
+                              group.label,
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ...group.books.map(
+                          (book) => ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.menu_book_outlined),
+                            title: Text(book.title),
+                            subtitle: Text(
+                              [
+                                if (!group.showHeader) gradeTermLabel(book.grade, book.term),
+                                if (book.importedBookId != null)
+                                  '已导入 ${book.importedWordCount} 词 · 重新导入会覆盖更新',
+                              ].where((one) => one.isNotEmpty).join(' · '),
+                            ),
+                            trailing: TextButton(
+                              onPressed: _saving ? null : () => _importShared(book),
+                              child: Text(book.importedBookId != null ? '更新' : '导入'),
+                            ),
+                          ),
                         ),
-                        trailing: TextButton(
-                          onPressed: _saving ? null : () => _importShared(book),
-                          child: Text(book.importedBookId != null ? '更新' : '导入'),
-                        ),
-                      ),
+                      ],
                     ),
                   ],
                   // 没开通 ima 时整块隐藏：功能可以缺，不可错（11-07 硬规矩）。

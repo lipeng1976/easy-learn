@@ -64,6 +64,59 @@ void main() {
     expect(find.text('从 ima 导入新词表'), findsNothing);
   });
 
+  testWidgets('档案没填学期：上下册分组标注，不是混成一列', (tester) async {
+    // 服务端对「档案没填学期」不做过滤（硬过滤会让词表库空掉），于是上下册一起回。
+    // 界面必须分组 + 说明，否则看起来就是「上册里混着下册」。
+    final repo = _FakeWordRepo(
+      shared: const SharedWordLibrary(
+        configured: true,
+        grade: '初一',
+        term: '',
+        termFiltered: false,
+        rootPath: '公共词表',
+        books: <WordAvailableBook>[
+          WordAvailableBook(
+            mediaId: 'w1',
+            fileName: '人教版七上词表.md',
+            title: '人教版七上词表',
+            grade: '初一',
+            term: '上',
+          ),
+          WordAvailableBook(
+            mediaId: 'w2',
+            fileName: '人教版七下词表.md',
+            title: '人教版七下词表',
+            grade: '初一',
+            term: '下',
+          ),
+        ],
+      ),
+    );
+
+    await pumpPage(
+      tester,
+      WordScopePage(
+        repository: repo,
+        studentId: 's1',
+        userRepository: const _NullUserRepo(),
+      ),
+    );
+
+    // 分组头与行内副标题是同一个字符串，只能靠位置区分：
+    // 分组头在书名之上，副标题在书名之下（不分组时同样各出现一次）。
+    final headerY = tester.getTopLeft(find.text('初一上学期')).dy;
+    final firstBookY = tester.getTopLeft(find.text('人教版七上词表')).dy;
+    expect(headerY, lessThan(firstBookY), reason: '学期要作为分组头出现在词表之前');
+
+    expect(find.text('初一下学期'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('初一下学期')).dy,
+      lessThan(tester.getTopLeft(find.text('人教版七下词表')).dy),
+    );
+    expect(find.textContaining('没填学期'), findsOneWidget);
+    expect(find.text('人教版七下词表'), findsOneWidget);
+  });
+
   testWidgets('点导入 → 按公共来源导入（否则会去翻家长自己的 ima）', (tester) async {
     final repo = _FakeWordRepo(
       shared: const SharedWordLibrary(
