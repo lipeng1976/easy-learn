@@ -595,6 +595,9 @@ const defaultChildServiceSrc = read(
 const parentCtrlSrc = read(
   path.join(ROOT, 'frontend/lib/controllers/parent_controller.dart'),
 );
+const authCtrlSrc = read(
+  path.join(ROOT, 'frontend/lib/controllers/auth_controller.dart'),
+);
 const bindingTestSrc = read(
   path.join(ROOT, 'frontend/test/class_join_binding_test.dart'),
 );
@@ -607,8 +610,16 @@ const defaultChildContracts = [
     '冷启动选中默认孩子；默认无效才回退第一个'],
   [parentCtrlSrc.includes('Future<void> setDefaultStudent(String childId)')
     && parentCtrlSrc.includes('await _writeDefaultChild(parentId, childId);')
-    && !parentCtrlSrc.includes('selectedStudentId.value = childId;\n    defaultStudentId.value'),
-    '设默认只写设置、不改当前查看的孩子（顶栏切换不落盘）'],
+    && parentCtrlSrc.includes('selectedStudentId.value = childId;'),
+    '设默认写设置并立即切到该孩子（顶栏切换仍不写默认）'],
+  [parentCtrlSrc.includes('void resetForAccountSwitch()')
+    && parentCtrlSrc.includes("selectedStudentId.value = '';")
+    && parentCtrlSrc.includes("defaultStudentId.value = '';")
+    && parentCtrlSrc.includes('boundStudents.clear();'),
+    '家长端查看/默认状态可清：登出后不再被旧实例带进新账号'],
+  [authCtrlSrc.includes('Get.find<ParentController>().resetForAccountSwitch()')
+    && bindingPageSrc.includes('parent.selectedStudentId.value = studentId;'),
+    '登出清家长查看状态 + 结伴页设默认同步切换，两处接线都在'],
   [bindingPageSrc.includes('_setDefault(myId, item.studentId)')
     && bindingPageSrc.includes('isDefault ? Icons.star_rounded : Icons.star_border_rounded')
     && bindingPageSrc.includes('item.studentId == defaultStudentId.value'),

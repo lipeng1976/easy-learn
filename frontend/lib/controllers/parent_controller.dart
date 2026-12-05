@@ -233,12 +233,18 @@ class ParentController extends GetxController {
     }
   }
 
-  /// 把某个结伴孩子设为默认：下次（重新）进家长端就先看他。
+  /// 把某个结伴孩子设为默认：这次就切过去看它，下次登录也先看它。
   ///
-  /// 只改默认、不动 `selectedStudentId` —— 设置完仍停留在家长当前正在看的
-  /// 那个孩子，不会有「点设为默认，页面突然跳走」的错愕。
+  /// 🔴 为什么**要动** `selectedStudentId`（2026-12-06 真机反馈改）：
+  /// 设默认是一个「我要看这个孩子」的明确动作，设完还停在旧孩子身上，
+  /// 家长只会以为没生效 —— 尤其在结伴页点完星标退回首页，看到的仍是旧的。
+  /// 「顶栏切换是临时的、不写默认」这条**反向**仍然成立：
+  /// `selectedStudentId` 被顶栏改动时不碰 `defaultStudentId`。
+  /// 两个状态依然分开，只是「设默认」会同时把当前查看一起带过去。
+  ///
   /// 写入失败由 `_writeDefaultChild` 内部吞掉（设置项不是关键路径），
-  /// 但内存里的 `defaultStudentId` 照常更新：本次会话里它已经是默认。
+  /// 但内存里的 `defaultStudentId` / `selectedStudentId` 照常更新：
+  /// 本次会话里它已经是默认。
   Future<void> setDefaultStudent(String childId) async {
     if (!boundStudents.any((c) => c.id == childId)) return;
     final parentId = Get.isRegistered<AuthController>()
@@ -247,6 +253,20 @@ class ParentController extends GetxController {
     if (parentId == null) return;
     await _writeDefaultChild(parentId, childId);
     defaultStudentId.value = childId;
+    selectedStudentId.value = childId;
+  }
+
+  /// 退出登录时清掉按账号留存的查看状态。
+  ///
+  /// 为什么必须显式清：`ParentController` 不在 `_resetAccountScopedState`
+  /// 原有名单里，登出只清了积分/通知。GetX 未必回收它（多页 `Get.find`
+  /// 引用），下次登录复用旧实例时 `selectedStudentId` 还是上一个账号的
+  /// 孩子 —— 表现就是「设了默认，重新登录仍看另一个孩子」。
+  /// 清成空后，下次 `applyDefaultChild` 会按新账号的默认孩子重新定位。
+  void resetForAccountSwitch() {
+    selectedStudentId.value = '';
+    defaultStudentId.value = '';
+    boundStudents.clear();
   }
 
   /// 数据是否归属于任一结伴孩子；历史空 studentId 兜底归属于 stu_001

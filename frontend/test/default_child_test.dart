@@ -11,7 +11,8 @@ import 'package:get/get.dart';
 /// 「看一眼老二就把默认改成老二」：
 ///   ① 冷启动选中 = 设定的默认（不是 bound.first）；
 ///   ② 默认孩子被解绑 → 回退第一个，但设置本身不清；
-///   ③ 切换选中不写设置；只有显式 setDefaultStudent 才写。
+///   ③ 切换选中不写设置；只有显式 setDefaultStudent 才写，且设完立即切过去；
+///   ④ 登出清内存查看状态（不清本机偏好），下次登录才能按默认重新定位。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   Get.testMode = true;
@@ -114,7 +115,7 @@ void main() {
     expect(c.defaultStudentId.value, 's_1');
   });
 
-  test('显式设置默认才写盘，且不动当前查看的孩子', () async {
+  test('显式设置默认才写盘，并立即切到那个孩子', () async {
     final c = makeController();
     await c.applyDefaultChild('p_1');
     c.selectedStudentId.value = 's_1'; // 正在看老大
@@ -126,8 +127,31 @@ void main() {
     expect(c.defaultStudentId.value, 's_2');
     expect(
       c.selectedStudentId.value,
-      's_1',
-      reason: '设默认不该把家长从当前页面弹走',
+      's_2',
+      reason: '设默认是「我要看这个孩子」，设完必须切过去，'
+          '否则退回首页仍看旧孩子，家长只会以为没生效',
     );
+  });
+
+  test('登出清查看状态：重登时 applyDefaultChild 才会用默认定位', () async {
+    stored = 's_2';
+    final c = makeController();
+    await c.applyDefaultChild('p_1');
+    c.selectedStudentId.value = 's_1'; // 手动切到老大看了一眼
+
+    // 登出：不清的话 GetX 复用旧实例，selected 还是 s_1，默认永不生效。
+    c.resetForAccountSwitch();
+    expect(c.selectedStudentId.value, '');
+    expect(c.defaultStudentId.value, '');
+    expect(c.boundStudents, isEmpty);
+
+    // 重新登录：重建结伴列表后按偏好定位到默认孩子。
+    c.boundStudents.assignAll(const [
+      ParentChild(id: 's_1', name: '老大'),
+      ParentChild(id: 's_2', name: '老二'),
+    ]);
+    await c.applyDefaultChild('p_1');
+    expect(c.selectedStudentId.value, 's_2', reason: '重登必须回到设定的默认孩子');
+    expect(stored, 's_2', reason: '清内存状态不能删本机偏好');
   });
 }

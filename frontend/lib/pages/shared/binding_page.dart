@@ -62,14 +62,19 @@ class _BindingPageState extends State<BindingPage> {
     defaultStudentId.value = await _readDefault(parentId) ?? '';
   }
 
-  /// 设默认：只写本机偏好 + 挪星标，**不切当前查看的孩子**。
-  /// 家长若已注册 ParentController，同步它的 defaultStudentId —— 下次进家长
-  /// 首页 applyDefaultChild 会读同一条偏好，这里同步只是让同一会话内立刻一致。
+  /// 设默认：写本机偏好 + 挪星标 + 把当前查看的孩子一起切过去。
+  ///
+  /// 🔴 2026-12-06 真机反馈：设完默认退回家长首页，看到的还是旧孩子，
+  /// 家长只会以为没生效。设默认是「我要看这个孩子」的明确动作，
+  /// 和顶栏「临时看看别的」是两回事 —— 前者切当前查看，后者不写默认。
+  /// 家长若已注册 ParentController，两处一起同步，避免同一会话内不一致。
   Future<void> _setDefault(String parentId, String studentId) async {
     await _writeDefault(parentId, studentId);
     defaultStudentId.value = studentId;
     if (Get.isRegistered<ParentController>()) {
-      Get.find<ParentController>().defaultStudentId.value = studentId;
+      final parent = Get.find<ParentController>();
+      parent.defaultStudentId.value = studentId;
+      parent.selectedStudentId.value = studentId;
     }
   }
 

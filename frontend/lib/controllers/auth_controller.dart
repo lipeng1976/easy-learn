@@ -14,6 +14,7 @@ import '../services/sms_gateway.dart';
 // （`notification_controller` 也要读 `AuthController` 拿当前用户），
 // Dart 允许 import 环 —— 只要环里没有互相依赖的顶层 `const` 求值。
 import 'notification_controller.dart';
+import 'parent_controller.dart';
 import 'point_controller.dart';
 
 class AuthController extends GetxController {
@@ -403,6 +404,12 @@ class AuthController extends GetxController {
     }
     if (Get.isRegistered<NotificationController>()) {
       Get.find<NotificationController>().resetForAccountSwitch();
+    }
+    // 家长端「当前查看的孩子 / 默认孩子」也是账号级状态：不清的话
+    // GetX 复用旧 ParentController 时会带着上一个账号的孩子 id 进新账号，
+    // 表现是「设了默认，重新登录又看回另一个孩子」。见 2026-12-06 真机反馈。
+    if (Get.isRegistered<ParentController>()) {
+      Get.find<ParentController>().resetForAccountSwitch();
     }
   }
 }
