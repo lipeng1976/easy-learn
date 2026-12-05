@@ -642,6 +642,34 @@ for (const [ok, label] of defaultChildContracts) {
   else failures.push(`默认孩子契约缺失：${label}`);
 }
 
+// ── 切孩子时英文阅读缓存刷新 ────────────────────────────────────────────
+// CRLF 源码：只用单行 includes，别写 \n。
+const readingCtrlSrc = read(
+  path.join(ROOT, 'frontend/lib/controllers/reading_controller.dart'),
+);
+const readingSwitchContracts = [
+  [readingCtrlSrc.includes('ever<String>(parent.selectedStudentId, (id)')
+    && readingCtrlSrc.includes('if (id.isNotEmpty) onStudentSwitched(id);'),
+    '阅读控制器监听家长选中的孩子，切换时触发缓存刷新'],
+  [readingCtrlSrc.includes('Future<void> onStudentSwitched(String studentId)')
+    && readingCtrlSrc.includes('tasks.clear();')
+    && readingCtrlSrc.includes('lesson.value = null;')
+    && readingCtrlSrc.includes('load(studentId: studentId)'),
+    '切孩子先清旧缓存（任务/课文等）再按新 id 重拉'],
+  [readingCtrlSrc.includes('if (generation != _tasksGeneration) return;')
+    && readingCtrlSrc.includes('if (generation != _todayLogsGeneration) return;'),
+    '任务/今日记录有 generation 守卫，旧孩子迟到响应不覆盖新结果'],
+  [readingCtrlSrc.includes('_studentSwitch?.dispose();')
+    && readingCtrlSrc.includes('Get.isRegistered<ParentController>()'),
+    '切换订阅在 onClose 释放，且只挂家长端（学生端不订阅）'],
+  [fs.existsSync(path.join(ROOT, 'frontend/test/reading_student_switch_test.dart')),
+    '切孩子阅读刷新判据文件存在（防"写了功能没进全量 test"）'],
+];
+for (const [ok, label] of readingSwitchContracts) {
+  if (ok) passes.push(label);
+  else failures.push(`切孩子阅读刷新契约缺失：${label}`);
+}
+
 // ── 输出 ────────────────────────────────────────────────────────────────
 for (const p of passes) console.log(`  ✅ ${p}`);
 for (const w of warnings) console.log(`  ⚠️  ${w}`);

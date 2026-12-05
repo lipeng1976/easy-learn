@@ -116,6 +116,17 @@ class ReadingController extends GetxController {
   /// 家长端「孩子还没绑好」时的重试订阅。
   Worker? _studentReady;
 
+  /// 家长切换当前查看的孩子时的订阅。
+  ///
+  /// 阅读入口卡和阅读页都是**常驻**的（`initState` 不因切孩子重跑），而
+  /// controller 是全局单例 —— 不清缓存的话，[tasks]/[lesson] 会一直停在
+  /// 上一个孩子身上，家长只能靠「强行刷新页面」才看到变化。
+  Worker? _studentSwitch;
+
+  /// 每次拉取/切换都会自增。迟到的旧孩子响应靠它对号入座，不覆盖新结果。
+  int _tasksGeneration = 0;
+  int _todayLogsGeneration = 0;
+
   /// 进行中的任务。**只取第一份**：模型上「一本书一个进行中任务」，
   /// 但不同书可以各有一份 —— 学生端入口卡按约定显示最靠前的那份，
   /// 其余的在阅读页里翻。
@@ -154,6 +165,51 @@ class ReadingController extends GetxController {
   /// 本地日（`yyyy-MM-dd`）。打卡时随请求发给服务端（R4）。
   String get today => CheckinController.formatDate(_clock());
 
+  @override
+  void onInit() {
+    super.onInit();
+    // 只在家长端绑定：学生端没有 ParentController，`targetStudentId()` 恒为
+    // 登录人自己，切孩子这件事对学生不存在。纯单元测试里没有它也跳过 ——
+    // 与 ImaController 同一套入口约定。
+    if (Get.isRegistered<ParentController>()) {
+      final parent = Get.find<ParentController>();
+      _studentSwitch = ever<String>(parent.selectedStudentId, (id) {
+        if (id.isNotEmpty) onStudentSwitched(id);
+      });
+    }
+  }
+
+  /// 家长切换了当前查看的孩子：清掉上一个孩子的所有按学生缓存并重拉。
+  ///
+  /// 🔴 必须**先清再拉**：不清的话，新任务还没回来时页面仍显示旧孩子的
+  /// 书名/进度/课文，家长会以为切换没生效；更糟的是旧响应晚到还会盖掉
+  /// 新结果。清空 + generation 自增让两份响应都对号入座。
+  ///
+  /// 只动按学生取的数据。[available]/[books] 是书库，也按 studentId 取，
+  /// 一并清掉；ima 开关本身（[imaBooksAvailable]）是部署级的，不动。
+  Future<void> onStudentSwitched(String studentId) async {
+    _tasksGeneration++;
+    _todayLogsGeneration++;
+    _logsGeneration++;
+    tasks.clear();
+    todayLogs.clear();
+    logs.clear();
+    logsTotal.value = 0;
+    logsHasMore.value = false;
+    lesson.value = null;
+    currentTask.value = null;
+    books.clear();
+    available.clear();
+    error.value = null;
+    todayLogsError.value = null;
+    logsError.value = null;
+    // 两份并行拉：计划页卡片同时显示任务与「今天读了几篇」。
+    await Future.wait([
+      load(studentId: studentId),
+      loadTodayLogs(studentId: studentId),
+    ]);
+  }
+
   /// 读任务列表。失败写 [error]，不抛 —— 入口卡在 build 里调它。
   Future<void> load({String? studentId}) async {
     final id = studentId ?? targetStudentId();
@@ -167,16 +223,22 @@ class ReadingController extends GetxController {
       return;
     }
     if (!DatabaseService.isCloud) return;
+    final generation = ++_tasksGeneration;
     loading.value = true;
     error.value = null;
     try {
-      tasks.assignAll(await _repo.listTasks(studentId: id));
+      final list = await _repo.listTasks(studentId: id);
+      // 切孩子后旧请求的迟到响应直接丢掉，不能覆盖新孩子的任务。
+      if (generation != _tasksGeneration) return;
+      tasks.assignAll(list);
     } on DataApiException catch (e) {
+      if (generation != _tasksGeneration) return;
       error.value = e.userMessage;
     } catch (e) {
+      if (generation != _tasksGeneration) return;
       error.value = '读取阅读任务失败：$e';
     } finally {
-      loading.value = false;
+      if (generation == _tasksGeneration) loading.value = false;
     }
   }
 
@@ -202,6 +264,8 @@ class ReadingController extends GetxController {
   void onClose() {
     _studentReady?.dispose();
     _studentReady = null;
+    _studentSwitch?.dispose();
+    _studentSwitch = null;
     super.onClose();
   }
 
@@ -214,6 +278,7 @@ class ReadingController extends GetxController {
       return;
     }
     if (!DatabaseService.isCloud) return;
+    final generation = ++_todayLogsGeneration;
     todayLogsLoading.value = true;
     todayLogsError.value = null;
     try {
@@ -224,13 +289,16 @@ class ReadingController extends GetxController {
         // 一天最多几十篇，不分页。
         limit: 0,
       );
+      if (generation != _todayLogsGeneration) return;
       todayLogs.assignAll(page.logs);
     } on DataApiException catch (e) {
+      if (generation != _todayLogsGeneration) return;
       todayLogsError.value = e.userMessage;
     } catch (e) {
+      if (generation != _todayLogsGeneration) return;
       todayLogsError.value = '读取今天的打卡记录失败：$e';
     } finally {
-      todayLogsLoading.value = false;
+      if (generation == _todayLogsGeneration) todayLogsLoading.value = false;
     }
   }
 
