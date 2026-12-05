@@ -8,13 +8,26 @@ import '../../controllers/parent_controller.dart';
 import '../../controllers/profile_controller.dart';
 import '../../models/relationship_model.dart';
 import '../../models/user_model.dart';
+import '../../services/default_child.dart';
 import '../../widgets/class_join_card.dart';
 
 class BindingPage extends StatefulWidget {
-  const BindingPage({super.key, this.controller});
+  const BindingPage({
+    super.key,
+    this.controller,
+    this.readDefaultChild,
+    this.writeDefaultChild,
+  });
 
   /// 判据用：注入假档案/关系数据，避免页面直连本地库。
   final ProfileController? controller;
+
+  /// 判据用：注入假的默认孩子读写，避免页面直连本地库。
+  /// 生产走 `DefaultChildSettings` —— 结伴页**没有也不该拉起** ParentController，
+  /// 设默认只是写一条本机偏好，不需要一个会连库拉数据的控制器。
+  final Future<String?> Function(String parentId)? readDefaultChild;
+  final Future<void> Function(String parentId, String studentId)?
+      writeDefaultChild;
 
   @override
   State<BindingPage> createState() => _BindingPageState();
@@ -24,12 +37,40 @@ class _BindingPageState extends State<BindingPage> {
   final phoneController = TextEditingController();
   late final ProfileController profileController;
 
+  /// 当前默认孩子 id（从本机偏好读）；星标只认它，不认「第一个孩子」。
+  /// 用 Rx 是为了设完默认后 present 的星标即时移动，不必整页 reload。
+  final defaultStudentId = ''.obs;
+
+  late final Future<String?> Function(String parentId) _readDefault;
+  late final Future<void> Function(String parentId, String studentId)
+      _writeDefault;
+
   @override
   void initState() {
     super.initState();
     profileController = widget.controller ?? Get.put(ProfileController());
+    _readDefault = widget.readDefaultChild ?? DefaultChildSettings.load;
+    _writeDefault = widget.writeDefaultChild ?? DefaultChildSettings.save;
     final user = Get.find<AuthController>().currentUser.value;
-    if (user != null) profileController.load(user.id);
+    if (user != null) {
+      profileController.load(user.id);
+      _loadDefault(user.id);
+    }
+  }
+
+  Future<void> _loadDefault(String parentId) async {
+    defaultStudentId.value = await _readDefault(parentId) ?? '';
+  }
+
+  /// 设默认：只写本机偏好 + 挪星标，**不切当前查看的孩子**。
+  /// 家长若已注册 ParentController，同步它的 defaultStudentId —— 下次进家长
+  /// 首页 applyDefaultChild 会读同一条偏好，这里同步只是让同一会话内立刻一致。
+  Future<void> _setDefault(String parentId, String studentId) async {
+    await _writeDefault(parentId, studentId);
+    defaultStudentId.value = studentId;
+    if (Get.isRegistered<ParentController>()) {
+      Get.find<ParentController>().defaultStudentId.value = studentId;
+    }
   }
 
   @override
@@ -129,7 +170,27 @@ class _BindingPageState extends State<BindingPage> {
                   color: AppColors.success,
                 ),
                 const SizedBox(height: 8),
-                ...active.map((r) => _buildActiveCard(r, isParent)),
+                // 默认孩子直接在这列孩子卡上选：多孩家长点星标即指定，
+                // 单孩没得选（默认无意义，也不给一个点了没变化的按钮）。
+                if (isParent && active.length > 1)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      '点孩子右侧的星标，指定打开 App 默认先看谁',
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ),
+                ...active.map(
+                  (r) => _buildActiveCard(
+                    r,
+                    isParent,
+                    myId,
+                    showDefaultPicker: isParent && active.length > 1,
+                  ),
+                ),
                 const SizedBox(height: 16),
               ],
               if (others.isNotEmpty) ...[
@@ -376,7 +437,12 @@ class _BindingPageState extends State<BindingPage> {
     );
   }
 
-  Widget _buildActiveCard(RelationshipModel item, bool isParent) {
+  Widget _buildActiveCard(
+    RelationshipModel item,
+    bool isParent,
+    String myId, {
+    required bool showDefaultPicker,
+  }) {
     final otherName = isParent ? item.studentName : item.parentName;
     // 同名孩子光看名字分不出是谁（真机反馈 2026-12-03：家长端「已结伴」里
     // 两条「李雨霏」，一条其实是别人家的）。有账号就把账号带上，
@@ -423,6 +489,25 @@ class _BindingPageState extends State<BindingPage> {
               ],
             ),
           ),
+          // 默认孩子星标：只在家长侧、且多孩时给（单孩设默认无意义）。
+          // 🔴 星标状态只认 `defaultStudentId`（本机偏好），不认「列表第一个」
+          // ——否则设了老二，列表里仍给老大亮星，就是「设了没生效」的静默失败。
+          if (showDefaultPicker)
+            Obx(() {
+              final isDefault = isParent &&
+                  item.studentId.isNotEmpty &&
+                  item.studentId == defaultStudentId.value;
+              return IconButton(
+                // 当前默认不可再点：点自己没有任何变化，给个能点的按钮
+                // 只会让人以为「取消默认」没生效。要换就点别的孩子。
+                onPressed: isDefault ? null : () => _setDefault(myId, item.studentId),
+                icon: Icon(
+                  isDefault ? Icons.star_rounded : Icons.star_border_rounded,
+                  color: isDefault ? AppColors.warning : AppColors.textMuted,
+                ),
+                tooltip: isDefault ? '当前默认孩子' : '设为默认孩子',
+              );
+            }),
           IconButton(
             onPressed: () => Get.toNamed('/chat'),
             icon: const Icon(

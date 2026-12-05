@@ -230,6 +230,151 @@ void main() {
     expect(find.textContaining('学生账号'), findsNothing);
   });
 
+  /// 两个 active 孩子（都是我这一侧），用于默认孩子星标判据。
+  List<RelationshipModel> twoActive() => [
+    RelationshipModel(
+      id: 'r_1',
+      studentId: 's_1',
+      parentId: 'u1',
+      senderId: 'u1',
+      studentName: '老大',
+      parentName: '李鹏',
+      studentPhone: '18570346120',
+      status: RelationshipStatus.active,
+    ),
+    RelationshipModel(
+      id: 'r_2',
+      studentId: 's_2',
+      parentId: 'u1',
+      senderId: 's_2',
+      studentName: '老二',
+      parentName: '李鹏',
+      status: RelationshipStatus.active,
+    ),
+  ];
+
+  Widget bindingWithDefault({
+    required List<RelationshipModel> relationships,
+    required String initialDefault,
+    required List<String> writes,
+  }) {
+    var stored = initialDefault;
+    return GetMaterialApp(
+      home: BindingPage(
+        controller: _profile(relationships: relationships),
+        readDefaultChild: (_) async => stored,
+        writeDefaultChild: (_, childId) async {
+          writes.add(childId);
+          stored = childId;
+        },
+      ),
+    );
+  }
+
+  testWidgets('多孩家长在已结伴列表点星标设默认：写对了孩子，星标跟着挪',
+      (tester) async {
+    _login('parent');
+    final writes = <String>[];
+    // 设了老二为默认，但老二排在第二个 —— 星标必须认偏好，不认「第一个」。
+    await tester.pumpWidget(bindingWithDefault(
+      relationships: twoActive(),
+      initialDefault: 's_2',
+      writes: writes,
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('点孩子右侧的星标，指定打开 App 默认先看谁'), findsOneWidget);
+    // 实星星标恰好一个，且落在老二那张卡上。
+    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    final starRow = find.ancestor(
+      of: find.byIcon(Icons.star_rounded).first,
+      matching: find.byType(Row),
+    ).first;
+    expect(
+      find.descendant(of: starRow, matching: find.text('老二')).evaluate().isNotEmpty,
+      isTrue,
+      reason: '默认偏好是老二，星标就不能亮在老大身上',
+    );
+
+    await tester.tap(find.byTooltip('设为默认孩子'));
+    await tester.pumpAndSettle();
+
+    expect(writes, ['s_1'], reason: '点的老大，就该写老大的 studentId');
+    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    final movedRow = find.ancestor(
+      of: find.byIcon(Icons.star_rounded).first,
+      matching: find.byType(Row),
+    ).first;
+    expect(
+      find.descendant(of: movedRow, matching: find.text('老大')).evaluate().isNotEmpty,
+      isTrue,
+    );
+  });
+
+  testWidgets('当前默认的星标不可再点，不会给出「点了没反应」的按钮', (tester) async {
+    _login('parent');
+    final writes = <String>[];
+    await tester.pumpWidget(bindingWithDefault(
+      relationships: twoActive(),
+      initialDefault: 's_2',
+      writes: writes,
+    ));
+    await tester.pumpAndSettle();
+
+    final current = tester.widgetList<IconButton>(find.byType(IconButton))
+        .where((b) => b.tooltip == '当前默认孩子')
+        .toList();
+    expect(current.length, 1);
+    expect(current.first.onPressed, isNull, reason: '点自己不会有任何变化，别给能点的按钮');
+  });
+
+  testWidgets('单孩家长不显示星标：只有一个孩子时设默认没有意义', (tester) async {
+    _login('parent');
+    final writes = <String>[];
+    await tester.pumpWidget(bindingWithDefault(
+      relationships: twoActive().sublist(0, 1),
+      initialDefault: 's_1',
+      writes: writes,
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.star_border_rounded), findsNothing);
+    expect(find.byIcon(Icons.star_rounded), findsNothing);
+  });
+
+  testWidgets('学生端结伴列表没有设默认的星标', (tester) async {
+    _login('student');
+    final writes = <String>[];
+    await tester.pumpWidget(bindingWithDefault(
+      relationships: [
+        RelationshipModel(
+          id: 'r_1',
+          studentId: 'u1',
+          parentId: 'p_1',
+          senderId: 'p_1',
+          studentName: '小明',
+          parentName: '李鹏',
+          status: RelationshipStatus.active,
+        ),
+        RelationshipModel(
+          id: 'r_2',
+          studentId: 'u1',
+          parentId: 'p_2',
+          senderId: 'p_2',
+          studentName: '李鹏',
+          parentName: '李鹏',
+          status: RelationshipStatus.active,
+        ),
+      ],
+      initialDefault: '',
+      writes: writes,
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.star_border_rounded), findsNothing);
+    expect(find.byIcon(Icons.star_rounded), findsNothing);
+  });
+
   testWidgets('别人的关系行不渲染（旧服务端返回也会被挡掉）', (tester) async {
     // 真机形状：家长的列表里混进了「孩子 ↔ 另一位家长」那一行，
     // 于是「已结伴」出现两个同名孩子，其中一张卡片没账号、点解除必然失败。

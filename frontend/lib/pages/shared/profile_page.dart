@@ -18,7 +18,6 @@ import '../../services/app_update_service.dart';
 import '../../services/database_service.dart';
 import '../../services/data_api_client.dart';
 import '../../widgets/class_join_card.dart';
-import '../../widgets/default_child_card.dart';
 import '../../widgets/point_widgets.dart';
 import '../../widgets/update_widgets.dart';
 import '../student/widgets/tts_settings_sheet.dart';
@@ -248,20 +247,9 @@ class _ProfilePageState extends State<ProfilePage> {
               const ClassJoinCard(role: 'teacher'),
               const SizedBox(height: 12),
             ],
-            // 默认孩子只对家长有意义。从通知/设置直接进个人页时
-            // ParentController 可能还没注册，这里兜底：只有已注册才渲染，
-            // 不为了一张设置卡去把一个会连库拉数据的控制器强行拉起来。
-            if (user.role == 'parent' && Get.isRegistered<ParentController>()) ...[
-              Obx(() {
-                final parent = Get.find<ParentController>();
-                return DefaultChildCard(
-                  students: parent.boundStudents.toList(),
-                  defaultId: parent.defaultStudentId.value,
-                  onSetDefault: parent.setDefaultStudent,
-                );
-              }),
-              const SizedBox(height: 12),
-            ],
+            // 默认孩子的入口在「伴学结伴」已结伴列表（2026-12-06 挪过去）：
+            // 那里本来就列着所有孩子，直接点星标指定，比在个人页另起一张卡
+            // 更顺手。一个语义只留一个入口，避免两处文案与状态各自演化。
             _AccountSecurityCard(
               phone: user.phone,
               hasPhone: user.hasPhone,

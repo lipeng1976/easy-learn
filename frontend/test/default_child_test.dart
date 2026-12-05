@@ -2,8 +2,6 @@ import 'package:easy_learn_app/controllers/auth_controller.dart';
 import 'package:easy_learn_app/controllers/parent_controller.dart';
 import 'package:easy_learn_app/models/user_model.dart';
 import 'package:easy_learn_app/services/default_child.dart';
-import 'package:easy_learn_app/widgets/default_child_card.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
@@ -131,47 +129,5 @@ void main() {
       's_1',
       reason: '设默认不该把家长从当前页面弹走',
     );
-  });
-
-  testWidgets('多孩才显示设置卡；点未选中项写入默认', (tester) async {
-    stored = 's_1';
-    final c = makeController();
-    await c.applyDefaultChild('p_1');
-
-    await tester.pumpWidget(GetMaterialApp(
-      home: Scaffold(
-        body: Obx(() => DefaultChildCard(
-          students: c.boundStudents.toList(),
-          defaultId: c.defaultStudentId.value,
-          onSetDefault: c.setDefaultStudent,
-        )),
-      ),
-    ));
-    await tester.pump();
-
-    expect(find.text('默认孩子'), findsOneWidget);
-    expect(find.byIcon(Icons.star_rounded), findsOneWidget, reason: '只有一个默认带星标');
-
-    await tester.tap(find.widgetWithText(ChoiceChip, '老二'));
-    await tester.pumpAndSettle();
-
-    expect(stored, 's_2');
-    expect(c.defaultStudentId.value, 's_2');
-    // 设完仍停留在原来查看的孩子（冷启动选中 s_1，不因设默认而跳走）
-    expect(c.selectedStudentId.value, 's_1');
-  });
-
-  testWidgets('单孩不显示设置卡', (tester) async {
-    final c = makeController(children: const [ParentChild(id: 's_1', name: '老大')]);
-    await c.applyDefaultChild('p_1');
-
-    await tester.pumpWidget(GetMaterialApp(
-      home: Scaffold(body: DefaultChildCard(
-        students: c.boundStudents,
-        defaultId: c.defaultStudentId.value,
-        onSetDefault: c.setDefaultStudent,
-      )),
-    ));
-    expect(find.text('默认孩子'), findsNothing);
   });
 }

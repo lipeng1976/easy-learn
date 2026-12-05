@@ -595,8 +595,8 @@ const defaultChildServiceSrc = read(
 const parentCtrlSrc = read(
   path.join(ROOT, 'frontend/lib/controllers/parent_controller.dart'),
 );
-const defaultChildCardSrc = read(
-  path.join(ROOT, 'frontend/lib/widgets/default_child_card.dart'),
+const bindingTestSrc = read(
+  path.join(ROOT, 'frontend/test/class_join_binding_test.dart'),
 );
 const defaultChildContracts = [
   [defaultChildServiceSrc.includes("static const String prefix = 'parent.defaultStudent.'")
@@ -609,14 +609,22 @@ const defaultChildContracts = [
     && parentCtrlSrc.includes('await _writeDefaultChild(parentId, childId);')
     && !parentCtrlSrc.includes('selectedStudentId.value = childId;\n    defaultStudentId.value'),
     '设默认只写设置、不改当前查看的孩子（顶栏切换不落盘）'],
-  [defaultChildCardSrc.includes('students.length < 2')
-    && defaultChildCardSrc.includes('onSetDefault(child.id)'),
-    '默认孩子卡只在多孩时显示，点选调用 setDefaultStudent'],
-  [profilePageSrc.includes('user.role == \'parent\' && Get.isRegistered<ParentController>()')
-    && profilePageSrc.includes('DefaultChildCard('),
-    '个人页只对已注册控制器的家长显示默认孩子设置'],
+  [bindingPageSrc.includes('_setDefault(myId, item.studentId)')
+    && bindingPageSrc.includes('isDefault ? Icons.star_rounded : Icons.star_border_rounded')
+    && bindingPageSrc.includes('item.studentId == defaultStudentId.value'),
+    '结伴页已结伴卡片带默认星标，点选写入的是该孩子的 studentId'],
+  [bindingPageSrc.includes('isParent && active.length > 1')
+    && bindingPageSrc.includes('_readDefault = widget.readDefaultChild ?? DefaultChildSettings.load')
+    && bindingPageSrc.includes('_writeDefault = widget.writeDefaultChild ?? DefaultChildSettings.save'),
+    '星标只对多孩家长显示，读写走本机偏好且可注入'],
+  [!profilePageSrc.includes('DefaultChildCard(')
+    && !fs.existsSync(path.join(ROOT, 'frontend/lib/widgets/default_child_card.dart')),
+    '默认孩子入口唯一：个人页不再重复放卡'],
+  [bindingTestSrc.includes("find.byTooltip('设为默认孩子')")
+    && bindingTestSrc.includes("find.byIcon(Icons.star_rounded)"),
+    '结伴页星标判据存在（防"写了功能没进全量 test"）'],
   [fs.existsSync(path.join(ROOT, 'frontend/test/default_child_test.dart')),
-    '默认孩子判据文件存在（防"写了功能没进全量 test"）'],
+    '默认孩子 controller 判据文件存在'],
 ];
 for (const [ok, label] of defaultChildContracts) {
   if (ok) passes.push(label);
