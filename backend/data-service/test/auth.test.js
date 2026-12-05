@@ -170,9 +170,23 @@ test('注册：手机号已占用时明确拒绝，且不会留下半截账号',
   assert.equal(after.rows[0].n, before.rows[0].n, '失败的注册不该插入任何行');
 });
 
-test('注册：老师角色不开放自助注册（班级功能的前置依赖还没到）', async () => {
-  const res = await register({ phone: '13800002099', password: PASSWORD, role: 'teacher' });
-  assert.equal(res.status, 400, JSON.stringify(res.json));
+test('注册：老师角色已开放（班级功能前置，2026-12-02）', async () => {
+  const noSubject = await register({
+    phone: '13800002098', password: PASSWORD, role: 'teacher',
+  });
+  assert.equal(noSubject.status, 400, '老师没有任教学科时，进度查询会静默查空，必须先挡住');
+
+  const res = await register({
+    phone: '13800002099', password: PASSWORD, role: 'teacher', subject: '数学',
+  });
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  assert.equal(res.json.data.user.role, 'teacher');
+
+  // 反面：老师可以注册 ≠ 老师能读全班作业。visible_students 刻意不含班里的学生，
+  // 所以哪怕他建了班，现有学生数据接口仍然一行都读不到（见 db.js / 迁移 036）。
+  const homework = await call('GET', '/data/homework', { token: res.json.data.token });
+  assert.equal(homework.status, 200);
+  assert.deepEqual(homework.json.data.items, []);
 });
 
 test('登录：「账号不存在」与「密码错误」回复完全一致（不做账号枚举器）', async () => {
@@ -756,4 +770,77 @@ test('登录留痕：没有任何转发头时用 socket 地址兜底', async () 
     'select ip from login_log where account = $1 order by logged_at desc limit 1', [phone],
   );
   assert.equal(row.rows[0]?.ip, '10.20.30.40');
+});
+
+// ===== ⑥ 结伴列表的范围（2026-12-03）=====
+
+/**
+ * 「已结伴」里出现了**别人家的关系**。
+ *
+ * 真机反馈（家长 18684960521）：结伴页列了三条 —— 憨憨、李雨霏、李雨霏，
+ * 而顶栏下拉里只有两个孩子，同名那两条也没有任何账号信息，分不出哪条不对。
+ *
+ * 查库确认：第三条是「李雨霏 ↔ 另一位家长」的关系行。原来的查询是
+ * `student_id = any(可见学生) or parent_id = 我` —— 家长的可读学生集合
+ * 是自己的已结伴孩子，于是**孩子与另一位家长的那一行**也落进了列表。
+ * 又因为 `008_relationship_peer_name.sql` 只放行「active 的对端」，
+ * 那位家长的姓名在 RLS 下是 null，卡片就渲染成一个同名、无账号信息的空壳。
+ *
+ * 这条用例直接构造那个形状：同一个学生、两个家长、两条 active。
+ * 断言家长只看得到**自己那一行**，学生两边都看得到。
+ */
+test('结伴列表：家长只看得到自己参与的关系，看不到孩子与另一位家长的那一行', async () => {
+  const par2 = await register({
+    phone: '13800002009', password: PASSWORD, role: 'parent',
+  });
+  assert.equal(par2.status, 200, JSON.stringify(par2.json));
+  const par2UserId = par2.json.data.user.id;
+  const par2Token = par2.json.data.token;
+
+  // 同一个孩子、另一位家长的一条 active 关系。
+  const otherRelId = 'rel_other_parent_1';
+  await adminPool.query(
+    `insert into relationship (id, student_id, parent_id, sender_id, status)
+     values ($1, $2, $3, $3, 'active')`,
+    [otherRelId, stuUserId, par2UserId],
+  );
+
+  try {
+    const mine = await call('GET', '/data/relationship', { token: parToken });
+    assert.equal(mine.status, 200, JSON.stringify(mine.json));
+    const items = mine.json.data.items;
+
+    assert.equal(
+      items.some((x) => x.id === otherRelId),
+      false,
+      '家长不该看到「自己孩子 ↔ 另一位家长」那一行（就是那条同名的假记录）',
+    );
+    assert.ok(
+      items.every((x) => x.parentId === parUserId),
+      '列表里每一行都必须是我自己参与的关系',
+    );
+
+    // 反向：学生看得到两位家长 —— 那两行都是**他自己的**关系。
+    const stuList = await call('GET', '/data/relationship', { token: stuToken });
+    assert.ok(
+      stuList.json.data.items.some((x) => x.id === otherRelId),
+      '学生应当看得到每一位与自己结伴的家长',
+    );
+
+    // 账号信息：已结伴才给（用来区分同名孩子），打码在客户端做。
+    const activeRow = items.find((x) => x.studentId === stuUserId && x.status === 'active');
+    assert.equal(activeRow.studentPhone, STU_PHONE, '已结伴的关系要带学生账号');
+    assert.equal(activeRow.parentPhone, PAR_PHONE, '已结伴的关系要带家长账号');
+
+    // 另一位家长那边同样只看得到自己那一行。
+    const theirs = await call('GET', '/data/relationship', { token: par2Token });
+    assert.deepEqual(
+      theirs.json.data.items.map((x) => x.id),
+      [otherRelId],
+      '另一位家长只该看到自己与这个孩子的关系',
+    );
+  } finally {
+    await adminPool.query('delete from relationship where id = $1', [otherRelId]);
+    await adminPool.query('delete from app_user where id = $1', [par2UserId]);
+  }
 });

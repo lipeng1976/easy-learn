@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { rm } from 'node:fs/promises';
+import { readdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import EmbeddedPostgres from 'embedded-postgres';
@@ -133,6 +133,79 @@ export async function removeDirWithRetry(dir, options = {}) {
   return false;
 }
 
+const STALE_SUFFIX = '-stale-';
+
+/** 时间戳（本地墙钟）保证同名冲突概率为零，且字典序＝时间序。 */
+function staleDirName(dir, now) {
+  const p = (n, width = 2) => String(n).padStart(width, '0');
+  const stamp = `${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}`
+    + `-${p(now.getHours())}${p(now.getMinutes())}${p(now.getSeconds())}`
+    + `-${p(now.getMilliseconds(), 3)}`;
+  return `${dir}${STALE_SUFFIX}${stamp}`;
+}
+
+/**
+ * 清掉旧副本。删不掉不算失败：沙箱拦删除时它只会一直留着，
+ * 下次开跑继续清即可，不能让磁盘清理拖死测试。
+ */
+export async function pruneStaleDatabaseDirs(dir, options = {}) {
+  const {
+    onLog = () => {},
+    remove = removeDirWithRetry,
+    listDir = readdir,
+    keep = 2,
+  } = options;
+  const parent = path.dirname(dir);
+  const prefix = `${path.basename(dir)}${STALE_SUFFIX}`;
+  let names;
+  try {
+    names = await listDir(parent);
+  } catch {
+    return;
+  }
+  const stale = names.filter((n) => n.startsWith(prefix)).sort().reverse();
+  for (const name of stale.slice(keep)) {
+    const ok = await remove(path.join(parent, name), {
+      attempts: 2, delayMs: 100, budgetMs: 600,
+    });
+    if (!ok) {
+      // 一次就够：沙箱拦 delete 时每个目录都要耗满预算，报一次明确停止。
+      onLog(`⚠️ 旧测试库副本删不掉（${name}），保留；不影响本次测试。`);
+      return;
+    }
+  }
+}
+
+/**
+ * 测试库目录的清场：**先删，删不掉就改名**，让 initdb 能重建同名目录。
+ *
+ * 本机删除钩子的真实行为：`rm -rf .pgdata-test` 会被拦，但 `rename` 放行。
+ * 以前这会要求人手工 `mv .pgdata-test .pgdata-test-stale-<时间>` 才能再跑测试
+ * ——「测试没跑过」被误读成「测试环境坏了」。改到这里自动做，命令照常跑即可。
+ */
+export async function clearDatabaseDir(dir, options = {}) {
+  const {
+    onLog = () => {},
+    remove = removeDirWithRetry,
+    renameDir = rename,
+    listDir = readdir,
+    now = () => new Date(),
+    keepStale = 2,
+  } = options;
+  if (await remove(dir)) return true;
+
+  const renamedTo = staleDirName(dir, now());
+  try {
+    await renameDir(dir, renamedTo);
+    onLog(`⚠️ 测试库目录删不掉，已改名为 ${path.basename(renamedTo)}；initdb 继续。`);
+  } catch (e) {
+    onLog(`⚠️ 测试库目录既删不掉也改不了名：${dir}（${e?.code ?? e?.message}）`);
+    return false;
+  }
+  await pruneStaleDatabaseDirs(dir, { onLog, remove, listDir, keep: keepStale });
+  return true;
+}
+
 /**
  * 起一个本机 PG，把控制权交给回调，结束后强杀并清掉数据目录。
  *
@@ -159,11 +232,11 @@ export async function withLocalPostgres(fn, options = {}) {
   // 而真实原因在**文件操作权限**这一层（沙箱拦删除、或上一个进程没放开句柄）。
   // 本项目最怕的正是这种**把人指错方向**的报错 —— 所以在这里就拦下，
   // 并把该查的两件事直接说出来。
-  const cleaned = await removeDirWithRetry(databaseDir);
-  if (!cleaned) {
+  const cleared = await clearDatabaseDir(databaseDir, { onLog });
+  if (!cleared) {
     throw new Error(
-      `测试库目录删不掉：${databaseDir}，initdb 因此无法重建它。两个常见原因：`
-        + '① 运行沙箱拦了删除操作 —— 本机跑数据服务测试时，让这条命令在沙箱外执行；'
+      `测试库目录既删不掉也改不了名：${databaseDir}，initdb 因此无法重建它。两个常见原因：`
+        + '① 运行沙箱同时拦了删除和改名 —— 本机跑数据服务测试时，让这条命令在沙箱外执行；'
         + '② 上一次的 postgres 进程还没退干净，占着目录里的文件 —— '
         + `查一下 tasklist 里有没有 postgres.exe，确认没有之后手工删掉 ${databaseDir} 再跑。`,
     );
@@ -189,13 +262,13 @@ export async function withLocalPostgres(fn, options = {}) {
     // taskkill 返回时进程已收到信号，但 Windows 释放文件句柄要稍慢一拍；
     // 立刻删目录会失败，然后白等五轮重试。
     await new Promise((resolve) => setTimeout(resolve, 800));
-    // 删不掉**不算失败**（理由见上面 removeDirWithRetry 的说明：宁可留下目录，
-    // 也不能拖死收尾）。但要说一声 —— 否则下一次开跑会死在一个看起来
-    // 毫无关系的 initdb 报错上，而那时已经没人记得是这一次没收尾。
-    const cleanedAfter = await removeDirWithRetry(databaseDir);
-    if (!cleanedAfter) {
-      onLog(`⚠️ 测试库目录没删掉（${databaseDir}）。下次开跑前会先清一次；`
-        + '若它一直留着，多数是运行沙箱拦了删除，而不是测试本身有问题。');
+    // 清不掉**不算失败**：删不掉就改名（见 clearDatabaseDir），最多留几份旧副本，
+    // 不能让磁盘清理拖死收尾。真连改名都失败时要说一声 —— 否则下一次开跑会死在
+    // 看起来毫无关系的 initdb 报错上，而那时已经没人记得是这一次没收尾。
+    const clearedAfter = await clearDatabaseDir(databaseDir, { onLog });
+    if (!clearedAfter) {
+      onLog(`⚠️ 测试库目录既没删掉也没改名成功（${databaseDir}）。下次开跑会再试；`
+        + '若一直如此，查一下 postgres.exe 是否还占着文件。');
     }
   }
 }

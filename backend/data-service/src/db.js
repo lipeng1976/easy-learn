@@ -2,7 +2,11 @@ import pg from 'pg';
 
 import { UserRoles } from '../../shared/token.js';
 import { dbUnavailable, internal } from '../../shared/errors.js';
-import { RELATIONSHIP_ACTIVE } from './vocab.js';
+import {
+  CLASSROOM_MEMBER_ACTIVE,
+  CLASSROOM_TEACHER_ACTIVE,
+  RELATIONSHIP_ACTIVE,
+} from './vocab.js';
 
 /**
  * 连接池与「请求上下文」。
@@ -326,6 +330,20 @@ export async function withRequestContext(pool, identity, fn) {
       visibleStudents.join(','),
     ]);
 
+    // 第三步：班级归属集合（迁移 036）。
+    //
+    // 这两个集合**只**供班级那四张表的 RLS policy 使用，不进 app.visible_students。
+    // 老师因此不会意外获得全班作业 / 错题 / 照片的读权限——见 036 文件头。
+    // 计算本身受 RLS 约束：此刻 app.user_id 与 app.visible_students 都已设好，
+    // classroom / classroom_member 的 policy 恰好放行这两种查询。
+    const classScopes = await resolveClassroomScopes(client, userId, role, visibleStudents);
+    await client.query('select set_config($1, $2, true)', [
+      'app.member_class_ids', classScopes.member.join(','),
+    ]);
+    await client.query('select set_config($1, $2, true)', [
+      'app.owned_class_ids', classScopes.owned.join(','),
+    ]);
+
     // ctx 必须带上 userId / role，而不只是 visibleStudents ——
     // 「谁在写」本身就是业务数据（如 point_ledger.created_by）。
     // 漏掉的症状不是查询出错，而是写入时撞上 NOT NULL：
@@ -376,10 +394,55 @@ export async function resolveVisibleStudents(client, userId, role) {
     return r.rows.map((x) => x.student_id);
   }
   if (role === UserRoles.teacher) {
-    // 预留：将来这里查 classroom_member（owner 是自己班的）。
+    // 刻意**不**把全班学生并进来：并进来会让现有 22 张表的 policy 立刻对老师
+    // 打开全班的作业、错题与照片。老师看作业走 037 迁移里的
+    // classroom_homework_progress() —— 只交出按班级/科目/日期剪过的行。
+    // 老师的班级范围单独由 resolveClassroomScopes 算出，只供班级表使用。
     return [];
   }
   return [];
+}
+
+/**
+ * 班级归属集合：我所在的班（学生/家长的孩子）与我创建的班（老师）。
+ *
+ * 两个集合分开，是因为权限形状不同：
+ *   · `member` = active 成员关系推出的班 → 能看班级发布的作业分享；
+ *   · `owned`  = classroom.owner_user_id = 我 → 能看成员列表与建班。
+ *
+ * ⚠️ 这里查表时 RLS 已经开着。能查到，是因为两张表的 policy 分别放行
+ * `student_id = ANY(visible_students)` 与 `owner_user_id = app.user_id`。
+ * 把这两个 GUC 的计算挪到 withRequestContext 更早的位置（visible_students
+ * 还没设时）会让集合静默变空——症状是「班级页面空空的」，不报错。
+ */
+export async function resolveClassroomScopes(client, userId, role, visibleStudents) {
+  if (role === UserRoles.teacher) {
+    const owned = await client.query(
+      'select id from classroom where owner_user_id = $1 order by id',
+      [userId],
+    );
+    // 老师可以加入多个班：active 的任课关系也要进 member_class_ids，
+    // 否则 classroom 的 policy 不让他看见自己加入的班（症状：班级列表少一班）。
+    // 此刻 app.user_id 已设好，classroom_teacher 的 policy 放行"自己的行"。
+    const joined = await client.query(
+      `select classroom_id from classroom_teacher
+        where teacher_id = $1 and status = $2 order by classroom_id`,
+      [userId, CLASSROOM_TEACHER_ACTIVE],
+    );
+    return {
+      member: joined.rows.map((x) => x.classroom_id),
+      owned: owned.rows.map((x) => x.id),
+    };
+  }
+  if (visibleStudents.length === 0) return { member: [], owned: [] };
+  const member = await client.query(
+    `select distinct classroom_id
+       from classroom_member
+      where student_id = any($1::text[]) and status = $2
+      order by classroom_id`,
+    [visibleStudents, CLASSROOM_MEMBER_ACTIVE],
+  );
+  return { member: member.rows.map((x) => x.classroom_id), owned: [] };
 }
 
 /**

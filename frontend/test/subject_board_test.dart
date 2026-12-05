@@ -702,6 +702,129 @@ void main() {
         reason: '词表配置不能被教材配置吞掉');
   });
 
+  // ===== 数学「随机出题」：当场自选范围（概念打卡「再出一组」同款）=====
+  testWidgets('数学色块有「随机出题」；自选范围出题，参数不取配置', (tester) async {
+    DatabaseService.useCloudRuntime(
+      CloudRuntime(config: const DataConfig(baseUrl: 'http://127.0.0.1:8788')),
+    );
+    addTearDown(() {
+      DatabaseService.useCloudRuntime(null);
+      Get.reset();
+    });
+
+    final checkinRepo = _FakeCheckinRepo();
+    final controller = SubjectBoardController(
+      // 配置里是 3 题/提高/一元二次方程，必须被自选参数盖掉。
+      subjectRepo: _FakeSubjectRepo(rows: <SubjectScope>[
+        scopeOf('数学', count: 3, points: <String>['一元二次方程']),
+      ]),
+      checkinRepo: checkinRepo,
+      studentId: 's1',
+    );
+    Get.put(controller);
+    await controller.load();
+
+    Object? setupArgs;
+    final chosen = CheckinSetup(
+      subject: '语文',
+      count: 8,
+      knowledgePoints: const <String>['古诗背诵', '文言虚词'],
+      difficulty: '基础',
+    );
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        home: const Scaffold(body: SingleChildScrollView(child: SubjectBoard())),
+        getPages: <GetPage>[
+          GetPage(
+            name: '/checkin-setup',
+            page: () {
+              setupArgs = Get.arguments;
+              return Scaffold(
+                body: TextButton(
+                  onPressed: () => Get.back(result: chosen),
+                  child: const Text('SUBMIT_SETUP'),
+                ),
+              );
+            },
+          ),
+          GetPage(name: '/checkin', page: () => const Scaffold(body: Text('CHECKIN_PAGE'))),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final random = find.text('随机出题 ›');
+    expect(random, findsOneWidget, reason: '数学色块必须有「随机出题」入口');
+    await tester.tap(random);
+    await tester.pumpAndSettle();
+
+    expect(find.text('SUBMIT_SETUP'), findsOneWidget,
+        reason: '「随机出题」必须进概念打卡「再出一组」同一张设置页');
+    expect(setupArgs, 's1', reason: '设置页要拿到当前孩子 id 去读候选知识点');
+
+    await tester.tap(find.text('SUBMIT_SETUP'));
+    await tester.pumpAndSettle();
+
+    expect(checkinRepo.lastGenerate, isNotNull,
+        reason: '选完范围必须真的出题，不能只关掉设置页');
+    expect(checkinRepo.lastGenerate!['subject'], '语文',
+        reason: '科目以设置页当场选的为准，不锁死在数学');
+    expect(checkinRepo.lastGenerate!['count'], 8,
+        reason: '题量要用自选的 8，不是配置里的 3');
+    expect(checkinRepo.lastGenerate!['knowledgePoints'],
+        <String>['古诗背诵', '文言虚词'],
+        reason: '知识点要用自选的，不是配置里的一元二次方程');
+    expect(checkinRepo.lastGenerate!['difficulty'], '基础');
+    expect(find.text('CHECKIN_PAGE'), findsOneWidget,
+        reason: '出完进打卡列表，让家长看见刚出的那份');
+  });
+
+  testWidgets('数学「随机出题」：放弃设置页不出题', (tester) async {
+    DatabaseService.useCloudRuntime(
+      CloudRuntime(config: const DataConfig(baseUrl: 'http://127.0.0.1:8788')),
+    );
+    addTearDown(() {
+      DatabaseService.useCloudRuntime(null);
+      Get.reset();
+    });
+
+    final checkinRepo = _FakeCheckinRepo();
+    final controller = SubjectBoardController(
+      subjectRepo: _FakeSubjectRepo(rows: <SubjectScope>[scopeOf('数学')]),
+      checkinRepo: checkinRepo,
+      studentId: 's1',
+    );
+    Get.put(controller);
+    await controller.load();
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        home: const Scaffold(body: SingleChildScrollView(child: SubjectBoard())),
+        getPages: <GetPage>[
+          GetPage(
+            name: '/checkin-setup',
+            page: () => Scaffold(
+              body: TextButton(
+                onPressed: () => Get.back(),
+                child: const Text('CANCEL_SETUP'),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('随机出题 ›'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('CANCEL_SETUP'));
+    await tester.pumpAndSettle();
+
+    expect(checkinRepo.lastGenerate, isNull,
+        reason: '家长放弃选择时不能偷偷按配置出题');
+  });
+
 }
 
 /// 英语看板判据的公共泵：云模式 + 可注入的三套假仓库 + 指定路由。

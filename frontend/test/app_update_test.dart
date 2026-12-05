@@ -149,6 +149,50 @@ void main() {
     );
     expect(sends, 0);
   });
+
+  test('端点路径单点定义：正式 / 测试四条路径互不混用', () {
+    expect(updateCheckPath(UpdateChannel.stable), '/app/update');
+    expect(updateCheckPath(UpdateChannel.beta), '/app/beta/update');
+    expect(updateDownloadPath(UpdateChannel.stable), '/app/download');
+    expect(updateDownloadPath(UpdateChannel.beta), '/app/beta/download');
+  });
+
+  test('★ 默认只查正式端点；指定 beta 才查测试端点', () async {
+    final paths = <String>[];
+    final body = utf8.encode(jsonEncode({
+      'ok': true,
+      'data': {'available': false},
+    }));
+    final client = _FakeClient((req) async {
+      paths.add(req.url.path);
+      return _stream(200, body);
+    });
+    final service = AppUpdateService(httpClient: client, updatesDir: () async => dir.path);
+    await service.check(const ['http://primary']);
+    await service.check(const ['http://primary'], channel: UpdateChannel.beta);
+    expect(paths, ['/app/update', '/app/beta/update']);
+  });
+
+  test('★ 下载的端点也按通道分开（正式包不会从测试端点下）', () async {
+    final paths = <String>[];
+    final client = _FakeClient((req) async {
+      paths.add(req.url.path);
+      return _stream(200, apk);
+    });
+    final service = AppUpdateService(httpClient: client, updatesDir: () async => dir.path);
+    final latest = (_manifest(sha: _shaHex(apk), size: apk.length)['data'] as Map)['latest'];
+    final stable = UpdateInfo.fromJson(latest as Map<String, dynamic>);
+    final betaLatest = (_manifest(
+      sha: _shaHex(apk),
+      size: apk.length,
+      fileName: 'beta.apk',
+    )['data'] as Map)['latest'];
+    final beta = UpdateInfo.fromJson(betaLatest as Map<String, dynamic>);
+
+    await service.download(const ['http://primary'], stable);
+    await service.download(const ['http://primary'], beta, channel: UpdateChannel.beta);
+    expect(paths, ['/app/download', '/app/beta/download']);
+  });
 }
 
 String _shaHex(List<int> bytes) => sha256.convert(bytes).toString();

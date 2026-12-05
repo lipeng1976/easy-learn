@@ -245,11 +245,12 @@ test('业务事务：借连接抖一下之后，事务该走的步骤一步不�
   assert.equal(sqls.at(-1), 'release', '借了必须还');
   assert.equal(sqls.at(-2), 'commit', '处理函数跑完之后才提交');
   assert.equal(sqls.at(-3), 'select 1', '处理函数真的跑了');
-  // 身份要写三句：user_id、visible_students（先清空再算）、算完的可见集合。
-  // 漏掉最后一句的症状是「家长看得到孩子的账号但看不到任何数据」。
+  // 身份要写五句：user_id、visible_students（先清空再算）、算完的可见集合，
+  // 以及班级归属的两个 GUC（member_class_ids / owned_class_ids，迁移 036）。
+  // 漏掉任何一句的症状都是"功能安静地不对"：家长看不到孩子、或班级页面空空的。
   assert.equal(
     sqls.filter((s) => s.startsWith('select set_config')).length,
-    3,
+    5,
     '重试不能把事务跳过，也不能把它做两遍',
   );
 });

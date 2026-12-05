@@ -101,6 +101,14 @@ class _LoginPageState extends State<LoginPage> {
                             onTap: () =>
                                 setState(() => selectedRole = 'parent'),
                           ),
+                          const SizedBox(width: 12),
+                          _RoleOption(
+                            label: '教师',
+                            value: 'teacher',
+                            selected: selectedRole == 'teacher',
+                            onTap: () =>
+                                setState(() => selectedRole = 'teacher'),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 20),

@@ -282,12 +282,18 @@ class AuthController extends GetxController {
     );
   }
 
-  Future<void> register(String phone, String password, String role) async {
+  Future<void> register(
+    String phone,
+    String password,
+    String role, {
+    String? subject,
+  }) async {
     await _runAuth(
       () => _authService.register(
         phone: phone.trim(),
         password: password,
         role: role,
+        subject: subject,
       ),
       failureTitle: '注册失败',
     );
@@ -299,8 +305,13 @@ class AuthController extends GetxController {
   /// **冷启动带着已恢复的会话启动时**的首屏（见 `app.dart` 的 `_firstScreen`）。
   /// 各写一遍的话，漏改一处的结果是「登录进去是学生首页，刷新一下变成家长首页」——
   /// 而它只在特定的角色上出现，很容易被当成偶发。
-  static String homeRouteFor(String? role) =>
-      role == 'student' ? '/student-home' : '/parent-home';
+  static String homeRouteFor(String? role) {
+    if (role == 'student') return '/student-home';
+    // 老师不是"家长的一种"：他的首页只有建班与成员列表，没有孩子的作业/错题。
+    // 早先返回 parent-home 会让老师看到一整屏他没有权限的数据（全是空的）。
+    if (role == 'teacher') return '/teacher-home';
+    return '/parent-home';
+  }
 
   /// 当前登录态该落在哪个首页。
   String get homeRoute => homeRouteFor(currentUser.value?.role);

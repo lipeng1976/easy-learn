@@ -15,9 +15,16 @@ enum UpdatePhase { idle, checking, downloading, ready, failed }
 class UpdateController extends GetxController {
   // 用 this._service 会把私有字段暴露成命名参数，破坏「只能由工厂注入」的约束。
   // ignore: prefer_initializing_formals
-  UpdateController({AppUpdateService? service, ApkInstaller? installer})
-      : _service = service, // ignore: prefer_initializing_formals
+  UpdateController({
+    AppUpdateService? service,
+    ApkInstaller? installer,
+    this.channel = UpdateChannel.stable,
+  })  : _service = service, // ignore: prefer_initializing_formals
         _installer = installer; // ignore: prefer_initializing_formals
+
+  /// 本控制器负责的通道。「测试版本验证」用 tag='beta' 的独立实例，
+  /// 避免两个通道各查一次、把对方的 info 覆盖掉。
+  final UpdateChannel channel;
 
   AppUpdateService? _service;
   ApkInstaller? _installer;
@@ -32,6 +39,14 @@ class UpdateController extends GetxController {
       int.fromEnvironment('APP_VERSION_CODE', defaultValue: 1);
   static const String currentVersionName =
       String.fromEnvironment('APP_VERSION_NAME', defaultValue: '1.0.0');
+
+  /// 这个包是哪个通道的。构建脚本给本机包烧 `beta`；没烧（云版 / 老包）
+  /// 一律按正式版处理，行为与改动前一致。
+  static const String currentChannelName =
+      String.fromEnvironment('APP_UPDATE_CHANNEL', defaultValue: 'stable');
+  static UpdateChannel get currentChannel => currentChannelName.toLowerCase() == 'beta'
+      ? UpdateChannel.beta
+      : UpdateChannel.stable;
 
   AppUpdateService get _effectiveService => _service ??= AppUpdateService(
         httpClient: null,
@@ -57,7 +72,7 @@ class UpdateController extends GetxController {
     if (showSpinner) phase.value = UpdatePhase.checking;
     message.value = '';
     try {
-      final result = await _effectiveService.check(bases);
+      final result = await _effectiveService.check(bases, channel: channel);
       // 必须清空旧 info：服务端从「有新版」回退到「无更新」时，
       // 留着旧对象会让卡片的按钮继续可点，点开却下载不到东西。
       // hasUpdate 从 info 派生，所以这里一赋值，卡片按钮立刻跟着变。
@@ -78,6 +93,28 @@ class UpdateController extends GetxController {
     return latest != null && latest.versionCode > currentVersionCode && latest.hasSafeFileName;
   }
 
+  /// 启动自动提示的**唯一**判据（只作用于正式通道）。纯函数，便于直接证伪。
+  ///
+  /// 规则：
+  /// 1. 正式清单版本更高 → 提示（所有客户端的常规升级）；
+  /// 2. 版本更低 → 不提示（Android 会拒绝降级覆盖安装）；
+  /// 3. 版本相同 → 只有「装的是测试包 **且** 清单指向另一份包」才提示装回正式版。
+  ///
+  /// ⚠️ 第 3 条用 `versionName` 排掉「清单指向的就是我手上这个包」：
+  /// 正常流程下正式包是重新构建的、versionCode 必然更大（走第 1 条），
+  /// 这条只在清单被手工改过 / 版本码撞车时兜底，避免**每次启动都弹**。
+  static bool shouldPromptStable(
+    UpdateInfo latest, {
+    required int currentCode,
+    required String currentName,
+    required UpdateChannel installedChannel,
+  }) {
+    if (!latest.hasSafeFileName) return false;
+    if (latest.versionCode > currentCode) return true;
+    if (latest.versionCode < currentCode) return false;
+    return installedChannel == UpdateChannel.beta && latest.versionName != currentName;
+  }
+
   Future<DownloadedApk?> downloadAndInstall() async {
     final latest = info.value;
     if (latest == null || !hasUpdate) return null;
@@ -88,6 +125,7 @@ class UpdateController extends GetxController {
       final apk = await _effectiveService.download(
         _baseUrls,
         latest,
+        channel: channel,
         onProgress: (received, total) {
           progress.value = total > 0 ? (received / total).clamp(0.0, 1.0) : 0;
         },

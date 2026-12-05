@@ -1,5 +1,6 @@
 import { ApiError, ErrorCodes, badRequest, unauthorized } from '../../../shared/errors.js';
 import { UserRoles, issueSessionToken } from '../../../shared/token.js';
+import { SUBJECT_SET } from '../subjects.js';
 import { newId, rowToApi, rowsToApi } from '../mapper.js';
 import {
   PASSWORD_MAX_LENGTH,
@@ -48,11 +49,18 @@ const PHONE_PATTERN = /^1\d{10}$/;
 /**
  * 允许自助注册的角色。
  *
- * `teacher` **不在里面**：老师角色是班级功能的完整前置依赖（迁移计划 §10.5），
- * 与建班、审批、权限一道落地。现在开放注册一个还没有任何意义的老师账号，
- * 只会让「这个账号能干什么」变成一句没人答得上来的问题。
+ * `teacher` 在 2026-12-02 随班级功能一起开放（迁移 036）：
+ * 建班端点授权 = `role === 'teacher'`，没有老师账号就没有班级号，
+ * 「学生凭班级号申请加入」这条链路没有服务对象。
+ *
+ * ⚠️ 老师账号**只有建班与看成员**两个能力。visible_students 仍不含他的学生，
+ * 所以现有 22 张表的作业 / 错题 / 照片对老师不可见（`db.js` 有说明）。
  */
-export const REGISTERABLE_ROLES = [UserRoles.student, UserRoles.parent];
+export const REGISTERABLE_ROLES = [
+  UserRoles.student,
+  UserRoles.parent,
+  UserRoles.teacher,
+];
 
 /**
  * 返回给客户端的用户列。**这份清单是安全边界，不是便利函数。**
@@ -68,7 +76,7 @@ export const REGISTERABLE_ROLES = [UserRoles.student, UserRoles.parent];
  * 是「这个人不存在」。少一个字符，语义从「缺一列」变成「缺一行」。
  */
 const USER_COLUMNS = `u.id, u.name, u.phone, u.role, u.avatar, u.wechat_open_id,
-                      u.gender, u.grade, u.hobbies, u.bio,
+                      u.gender, u.grade, u.hobbies, u.bio, u.subject,
                       c.password_hash, c.password_updated_at`;
 
 /** 兜底：万一有人写了 `select *`，这一层把哈希摘掉。 */
@@ -200,7 +208,21 @@ export async function register(ctx, body) {
   const phone = normalizePhone(body?.phone);
   const password = requirePassword(body?.password);
   const role = requireRegisterableRole(body?.role);
-  const name = String(body?.name ?? '').trim() || (role === UserRoles.student ? '新学生' : '新家长');
+  const defaultName = {
+    [UserRoles.student]: '新学生',
+    [UserRoles.parent]: '新家长',
+    [UserRoles.teacher]: '新老师',
+  }[role];
+  const name = String(body?.name ?? '').trim() || defaultName;
+  // 老师账号必须确定"本科目是哪一科"：进度查询在服务端按它过滤，
+  // 客户端传的 subject 只是显示参数。缺省/乱写会让老师查到一个空集合，
+  // 却看不出是"没科目"还是"班里真没作业"——所以注册时就要挡住。
+  const subject = role === UserRoles.teacher
+    ? String(body?.subject ?? '').trim()
+    : '';
+  if (role === UserRoles.teacher && !SUBJECT_SET.has(subject)) {
+    throw badRequest(`老师必须选择任教学科（${[...SUBJECT_SET].join('/')}）`);
+  }
   const now = ctx.now();
 
   const id = newId();
@@ -211,11 +233,11 @@ export async function register(ctx, body) {
     // 中间失败留下一个「有账号、没密码」的用户，而他既登不进去、也无法重新注册
     // （手机号已被自己占用）。这类半截状态是注册路径上最值钱的一次回滚。
     await ctx.client.query(
-      `insert into app_user (id, name, phone, role, avatar)
-       values ($1, $2, $3, $4, $5)`,
+      `insert into app_user (id, name, phone, role, avatar, subject)
+       values ($1, $2, $3, $4, $5, $6)`,
       // avatar 现在存的是 'student' / 'parent' 这种身份串，不是图片 URL。
       // 将来接自定义头像要加 avatar_url 列，不要塞进这一列（迁移计划 §3.4④）。
-      [id, name, phone, role, role],
+      [id, name, phone, role, role, subject],
     );
     await ctx.client.query(
       `insert into app_user_credential (user_id, password_hash, password_updated_at)

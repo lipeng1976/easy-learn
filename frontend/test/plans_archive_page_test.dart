@@ -66,7 +66,7 @@ void main() {
       );
 
   Future<void> pumpTab(WidgetTester tester) async {
-    // 出题卡 + 两张卡 + 小框：默认 800×600 装不下，ListView 懒构建会
+    // 出题卡 + 两张卡 + 小框：默认视口 800×600 装不下，ListView 懒构建会
     // 把底部小框判成「不存在」（与 parent_plans_tab_test 同族坑）。
     tester.view.physicalSize = const Size(1080, 2600);
     tester.view.devicePixelRatio = 1.0;

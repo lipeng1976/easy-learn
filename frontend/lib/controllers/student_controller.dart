@@ -155,6 +155,7 @@ class StudentController extends GetxController {
     homeworkList.value = (await LocalSeedService.studentHomework())
         .where((item) => isOwn(item.studentId))
         .toList();
+    await _recoverStuckChecking();
     await _loadHomeworkImages(myId);
     workoutPlans.value = (await LocalSeedService.studentWorkoutPlans())
         .where((plan) => isOwn(plan.studentId))
@@ -196,6 +197,43 @@ class StudentController extends GetxController {
       // 账本读不出来不该拦住整个首页 —— 余额显示 0，其余功能照常。
     }
     _checkWishReminders();
+  }
+
+  /// 批改是**前台同步链路**：`await ai.checkHomework()` 返回后才写回结果。
+  /// App 在此期间被切后台 / 杀进程 / 网络断，`await` 不会走完，作业就永久
+  /// 停在 `checking` —— 而 `canSubmit` 只放行 pending / needFix，用户自己也
+  /// 救不回来（2026-12-01「完成小试卷」就是这样卡了一夜）。
+  ///
+  /// 每次加载时把**提交超过 [stuckCheckingGrace] 仍未出结果**的作业拉回
+  /// pending，让它重新可交。阈值取 10 分钟：最长批改是 2 次 × 30s 超时 +
+  /// 图片准备，远小于它；而 `loadData()` 会被下拉刷新反复调用，没有时间闸门
+  /// 就会把**正在批改**的作业误拉回 pending，导致同一作业两次并发批改。
+  ///
+  /// 只动状态，不碰照片/提交时间/旧结果：`pending` 可重交，照片本来就该复用，
+  /// 而旧结果字段此刻本就是空的（提交时已 clearResult）。
+  static const Duration stuckCheckingGrace = Duration(minutes: 10);
+
+  Future<void> _recoverStuckChecking() async {
+    final now = _clock();
+    var changed = false;
+    for (var i = 0; i < homeworkList.length; i++) {
+      final item = homeworkList[i];
+      if (item.status != HomeworkStatus.checking) continue;
+      // 没有 submittedAt 的 checking 是脏数据（正常提交一定写它）。不猜，
+      // 但也不能让它永久卡死 —— 一并拉回。
+      final submitted = item.submittedAt;
+      if (submitted != null && now.difference(submitted) < stuckCheckingGrace) {
+        continue;
+      }
+      homeworkList[i] = item.copyWith(status: HomeworkStatus.pending);
+      changed = true;
+      await _safePersist(
+        () => _homework.updateHomework(
+          HomeworkPatch(id: item.id)..status = HomeworkStatus.pending,
+        ),
+      );
+    }
+    if (changed) homeworkList.refresh();
   }
 
   /// 检查心愿预期时间，发送提醒通知

@@ -57,12 +57,14 @@ class HttpAuthApi {
     required String password,
     required String role,
     String? name,
+    String? subject,
   }) async {
     final data = await _api.postJson('/auth/register', body: {
       'phone': phone,
       'password': password,
       'role': role,
       if (name != null && name.isNotEmpty) 'name': name,
+      if (subject != null && subject.isNotEmpty) 'subject': subject,
     });
     return _adopt(data);
   }

@@ -228,16 +228,19 @@ const badEnvLines = envExample.split(/\r?\n/)
 if (badEnvLines.length) failures.push(`.env.example 含非占位值：${badEnvLines.join(' | ')}`);
 else passes.push('.env.example 全部为占位符');
 
-// ── 8. 迁移文件序列 001~035 齐全 ─────────────────────────────────────────
+// ── 8. 迁移文件序列 001~043 齐全 ─────────────────────────────────────────
 // 031 行为扣分配置表、032 朗读打卡记录、033 朗读素材、034 录音播放类型、
-// 035 撤掉「同一天同一篇只能一条」的唯一约束。
+// 035 撤掉「同一天同一篇只能一条」的唯一约束、036 教师班级与作业分享、
+// 037 8 位班级号/任课老师/当天作业完成情况、038 班级公告、039 班级内学号、
+// 040 班级入班认证开关与待审名单受控函数、041 公告有效期、
+// 042 一条班级分享带多份作业项、043 花名册受控函数多放行 gender。
 // 上限必须跟着最新迁移走；只盯 001~029 的话，漏掉新迁移也全绿。
 const migrationNames = fs.readdirSync(path.join(ROOT, 'db/migrations'))
   .filter((f) => f.endsWith('.sql')).sort().map((f) => f.slice(0, 3));
-const expected = Array.from({ length: 35 }, (_, i) => String(i + 1).padStart(3, '0'));
+const expected = Array.from({ length: 43 }, (_, i) => String(i + 1).padStart(3, '0'));
 const missingSeq = expected.filter((n) => !migrationNames.includes(n));
 if (missingSeq.length) failures.push(`增量迁移缺号：${missingSeq.join(', ')}`);
-else passes.push('db/migrations 001~035 序列完整');
+else passes.push('db/migrations 001~043 序列完整');
 
 // ── 9. 凭据字面量：禁止任何「可用的」口令 / 密钥硬编码 ───────────────────
 // 11-21 已收敛：SQL 口令由运行期 set_config 注入；开发栈凭据随机生成并持久化；
@@ -280,6 +283,305 @@ if (fs.existsSync(path.join(ROOT, '.git'))) {
   else passes.push('全部交付文件可被 git 跟踪（无 .gitignore 误伤）');
 } else {
   passes.push('git 可入库检查（尚未 git init，跳过）');
+}
+
+// ── 11. 班级页 UI 契约（改版后入口不能悄悄退回旧位置） ───────────────────
+// 这些是「按钮点了才发现没有」的那类问题：代码能编译、测试能过，
+// 但入口藏在别处/筛选档位没了，用户只会说「没地方看」。
+const teacherPageSrc = read(path.join(ROOT, 'frontend/lib/pages/teacher/teacher_home_page.dart'));
+const profilePageSrc = read(path.join(ROOT, 'frontend/lib/pages/shared/profile_page.dart'));
+const studentClassSrc = read(path.join(ROOT, 'frontend/lib/pages/student/classroom_tab.dart'));
+const rosterTableSrc = read(path.join(ROOT, 'frontend/lib/widgets/roster_table.dart'));
+const bindingPageSrc = read(path.join(ROOT, 'frontend/lib/pages/shared/binding_page.dart'));
+const classJoinCardSrc = read(path.join(ROOT, 'frontend/lib/widgets/class_join_card.dart'));
+const uiContracts = [
+  [!teacherPageSrc.includes("const Text('加入其他班级'"), '教师班级主页不常驻「加入其他班级」'],
+  // 2026-12-03：学生入口搬到「伴学结伴」，老师仍留在个人信息页。
+  // 两条分开断言 —— 合成一条的话，学生入口跑回个人信息页也能全绿。
+  [profilePageSrc.includes("ClassJoinCard(role: 'teacher')")
+    && !profilePageSrc.includes("ClassJoinCard(role: 'student')"),
+    '老师加入班级入口在个人信息设置页，学生入口已从这里移走'],
+  [bindingPageSrc.includes("ClassJoinCard(role: 'student')")
+    && bindingPageSrc.includes('isStudent'),
+    '学生在伴学结伴页按班级号入班'],
+  [!studentClassSrc.includes("const _SectionTitle('加入班级')"), '学生班级页不常驻「加入班级」'],
+  [studentClassSrc.includes("'去伴学结伴加入'"), '班级空态有去「伴学结伴」入班的跳转'],
+  [studentClassSrc.includes('_openClass(controller.classrooms.first.id)'), '学生进班级 tab 自动加载公告与花名册'],
+  [teacherPageSrc.includes('const _planPageBg = Color(0xFFF3F5FD)')
+    && teacherPageSrc.includes('_PlanStatCard(')
+    && teacherPageSrc.includes('_PlanSectionHeader('),
+    '教师班级页沿用计划页浅蓝底 / 分组面板 / 彩色卡'],
+  [teacherPageSrc.includes("label: '花名册'"), '教师端有班级花名册菜单'],
+  [teacherPageSrc.includes('_PlanPageHeader(')
+    && (teacherPageSrc.match(/_classSelector\(\)/g)?.length ?? 0) >= 4,
+    '作业检查 / 公告 / 花名册与班级页共用大标题与班级面板'],
+  [studentClassSrc.includes('_RosterBox('), '学生端能看到班级花名册'],
+  [studentClassSrc.includes('_AnnouncementBox('), '班级公告用有色线条方框只列最新'],
+  // 断「方框里同时有发布和接收」，不断某一行怎么排版 —— 格式化会把
+  // `Text('当日作业'` 拆成多行，按单行文本匹配会误报成「功能丢了」。
+  [studentClassSrc.includes("'当日作业'")
+    && studentClassSrc.includes("'发布我的作业'")
+    && studentClassSrc.includes("'接受'"),
+    '当日作业方框含发布与接收两个动作'],
+  [teacherPageSrc.includes('WeekStrip('), '作业检查页有周历选日期'],
+  [teacherPageSrc.includes('final isHead = controller.progressIsHead.value')
+    && teacherPageSrc.includes("subjects: isHead ? _selectedSubjects : const <String>{}")
+    // ⚠️ 文件里还有别的 `if (isHead)`，必须钉到「科目面板」那一处，
+    // 否则把这里改成 if(true) 仍全绿——2026-12-04 证伪时真踩到。
+    && /只有班主任能改科目范围[\s\S]{0,120}if \(isHead\) \.\.\.\[/.test(teacherPageSrc)
+    && teacherPageSrc.includes('_SubjectMultiPicker('),
+    '科目范围只有班主任可选；任课老师不显示选择框也不做二次过滤'],
+  [teacherPageSrc.includes('Wrap(')
+    && teacherPageSrc.includes('mainAxisSize: MainAxisSize.min')
+    && !teacherPageSrc.includes('ExpansionTile(')
+    && !teacherPageSrc.includes('crossAxisCount: 3'),
+    '班主任科目面板压成自适应 chip，不再四组展开占大屏'],
+  [teacherPageSrc.includes('ClassProgressCompletion.unfinished'), '作业检查页有「有未完成」过滤'],
+  // 🔴 2026-12-03：needFix 已交却被 !isFinished 挂红牌写「未完成」，用户明确否决；
+  // 李雨霏现场还有「已批改出分数但状态字段停在 pending」的行，也要显示完成待修改。
+  [(() => {
+    const modelSrc = read(path.join(ROOT, 'frontend/lib/models/classroom_model.dart'));
+    return modelSrc.includes('if (!item.isSubmitted && seen.add(item.subject)) item.subject')
+      && modelSrc.includes('return group.hasUnfinished;')
+      && modelSrc.includes('submittedAt != null && score != null')
+      && modelSrc.includes("if (isNeedsUpdate) return '完成待修改';")
+      && modelSrc.includes("if (allFinished) return '完成';");
+  })(),
+    '未完成只认真没交；已批改待修改也算待更新，状态词是「完成待修改」'],
+  [teacherPageSrc.includes('pending.isNotEmpty ? _planCardRedBg : _planCardTanBg')
+    && teacherPageSrc.includes('group.completionLabel')
+    && teacherPageSrc.includes("'完成，共 ${group.items.length} 科'"),
+    '完成情况卡片：真没交才红牌，状态由 group.completionLabel 一处出'],
+  [rosterTableSrc.includes('sortRosterByStudentNo(')
+    && rosterTableSrc.includes('rosterColumns(')
+    && rosterTableSrc.includes('final columnCount = constraints.maxWidth >= 330 ? 3 : 2;')
+    && rosterTableSrc.includes('rosterCellBackground(member.gender)')
+    && rosterTableSrc.includes("'${member.studentNo} ${member.name}'")
+    && rosterTableSrc.includes("'— ${member.name}'")
+    && rosterTableSrc.includes('height: 30')
+    && teacherPageSrc.includes('RosterTable(')
+    && studentClassSrc.includes('RosterTable(members: members)')
+    && !rosterTableSrc.includes('_rosterBgs')
+    && !rosterTableSrc.includes('colorIndex')
+    && !rosterTableSrc.includes('Widget _rosterRow('),
+    '花名册表格抽成共享 widget：师生两端共用，学号在名前、男生浅绿女生粉色、未填中性灰'],
+  [teacherPageSrc.includes("export '../../widgets/roster_table.dart';")
+    && !teacherPageSrc.includes('List<ClassroomMemberModel> sortRosterByStudentNo(')
+    && !studentClassSrc.includes('CircleAvatar(')
+    && !studentClassSrc.includes('for (final member in members)'),
+    '花名册排序/分列/底色只在共享文件定义一次，学生端不再逐人头像列表'],
+  [(() => {
+    const sql = read(path.join(ROOT, 'db/migrations/043_classroom_roster_gender.sql'));
+    const route = read(path.join(ROOT, 'backend/data-service/src/routes/classroom.js'));
+    const model = read(path.join(ROOT, 'frontend/lib/models/classroom_model.dart'));
+    return sql.includes('RETURNS TABLE (id text, name text, student_no text, gender text)')
+      && sql.includes("coalesce(u.gender, '')")
+      && route.includes('select id, name, student_no, gender from classroom_peer_names($1)')
+      && route.includes("gender: x.gender ?? ''")
+      && model.includes("gender: textOf(row['gender'])");
+  })(),
+    '花名册只多放行 gender：受控函数、接口、模型三处对齐，不带手机号'],
+  [studentClassSrc.includes('RosterTable(members: members)')
+    && rosterTableSrc.includes("'${member.studentNo} ${member.name}'")
+    && !rosterTableSrc.includes("'学号 ${member.studentNo}'"),
+    '学生花名册与老师同款表格：学号与姓名同行'],
+  [!teacherPageSrc.includes('subtitle: Text(member.studentId)'),
+    '班级成员列表不把内部 id 显示给人看'],
+  [teacherPageSrc.includes("'加入班级需要认证'"),
+    '班主任可在班级页设置入班认证'],
+  [teacherPageSrc.includes("title: '待确认的学生申请'"),
+    '班主任能看到待确认的学生申请'],
+  [classJoinCardSrc.includes('是否要班主任确认由该班设置'),
+    '学生入班文案不再写死「申请即加入」'],
+];
+for (const [ok, label] of uiContracts) {
+  if (ok) passes.push(label);
+  else failures.push(`班级页 UI 契约缺失：${label}`);
+}
+
+// ── 12. 家长端「选孩子」与结伴列表（2026-12-03） ─────────────────────────
+// 真机：① 首页正文摆着一张「选择孩子」卡，而顶栏本来就有下拉；
+//      ② 「已结伴」里出现同一孩子两条，第二条是**另一位家长**的关系行
+//         （`student_id = any(可见学生)` 把别人家的关系捞进了家长的列表），
+//         且没有账号信息，看不出哪条不对。
+// 这两条都不会报错，只会「看起来只是有点怪」，所以用静态契约把修好的形状钉住。
+const overviewTabSrc = read(
+  path.join(ROOT, 'frontend/lib/pages/parent/tabs/overview_tab.dart'),
+);
+const childSelectorSrc = read(
+  path.join(ROOT, 'frontend/lib/pages/parent/widgets/child_selector.dart'),
+);
+const relationshipRouteSrc = read(
+  path.join(ROOT, 'backend/data-service/src/routes/relationship.js'),
+);
+const homeContracts = [
+  [!overviewTabSrc.includes('ChildSelectorCard'),
+    '家长首页正文不再有「选择孩子」方框（顶栏下拉是唯一入口）'],
+  [childSelectorSrc.includes('fontSize: 13')
+    && childSelectorSrc.includes('isExpanded: true'),
+    '顶栏孩子下拉是 13 号粗体小字，且仍 isExpanded（长名字靠省略而不是撑破）'],
+  [relationshipRouteSrc.includes('r.parent_id = $1')
+    && relationshipRouteSrc.includes('r.student_id = any($1::text[])'),
+    '结伴列表按角色限定：家长只看自己发起的，学生只看自己那一行'],
+  [relationshipRouteSrc.includes('as student_phone'),
+    '结伴列表带账号信息（同名孩子才分得清）'],
+];
+for (const [ok, label] of homeContracts) {
+  if (ok) passes.push(label);
+  else failures.push(`家长端契约缺失：${label}`);
+}
+
+// ── 13. 公告有效期与测试包升级入口（2026-12-03）─────────────────────────
+// ① 公告过期后必须从学生的班级公共区消失，但历史还查得到；
+// ② 测试包在个人页的错误入口：`main.dart` 的启动检查只查正式清单，
+//    而正式清单比测试包旧 —— 测试卡没挂回来，测试包就再也没有升级入口，
+//    且全程不报错（2026-12-03 实际发生过）。
+const announceRouteSrc = read(
+  path.join(ROOT, 'backend/data-service/src/routes/classroom.js'),
+);
+const expireContracts = [
+  [profilePageSrc.includes('BetaUpdateCard()')
+    && profilePageSrc.includes('UpdateChannel.beta'),
+    '个人页按构建通道挂「测试版本验证」（测试包的唯一升级入口）'],
+  [announceRouteSrc.includes("and (expires_at is null or expires_at > now())"),
+    '公告默认列表只回未过期的（NULL = 历史行长期有效）'],
+  [announceRouteSrc.includes('includeExpired'),
+    '公告支持 includeExpired 查历史'],
+  [studentClassSrc.includes('announcementHistory'),
+    '学生公告详情里有「历史」一页'],
+];
+for (const [ok, label] of expireContracts) {
+  if (ok) passes.push(label);
+  else failures.push(`公告/更新契约缺失：${label}`);
+}
+
+// ── 14. APK 签名方案（2026-12-03）──────────────────────────────────────
+// 一台手机报「该安装包未包含任何证书」，其他手机能装 —— 包没坏，
+// 是 AGP 在 minSdk>=24 时默认只签 v2，而卓易通/部分国产 ROM 的安装器
+// 仍只读 v1 的 META-INF/*.RSA。编译与单测对此全绿，只能钉静态契约 + 验产物。
+const gradleSigningSrc = read(
+  path.join(ROOT, 'frontend/android/app/build.gradle.kts'),
+);
+const buildApkSrc = read(
+  path.join(ROOT, 'scripts/tools/build-local-apk.mjs'),
+);
+const signingContracts = [
+  [gradleSigningSrc.includes('isV1SigningEnabled = true'),
+    'release 签名显式打开 v1（AGP 默认关，缺它则卓易通报「未包含任何证书」）'],
+  [gradleSigningSrc.includes('getByName("debug")')
+    && gradleSigningSrc.includes('isV1SigningEnabled = true'),
+    'debug 回退签名同样补 v1（换构建机不能改变「装不装得上」）'],
+  [buildApkSrc.includes('v1Entries.length === 0')
+    && buildApkSrc.includes('APK Sig Block 42'),
+    '打包后自检 v1+v2 都在产物里（缺则构建直接失败，不带病发布）'],
+];
+for (const [ok, label] of signingContracts) {
+  if (ok) passes.push(label);
+  else failures.push(`APK 签名契约缺失：${label}`);
+}
+
+// ── 15. 一次发布多份作业、一次接受全部（2026-12-03）──────────────────
+// 「默认全选」和「点一次全收」都是 UI 行为，编译和单测都可能全绿却整块丢掉
+// （比如有人把多选弹窗改回单选）。这里钉住前后端两侧的形状。
+const shareRouteSrc = read(
+  path.join(ROOT, 'backend/data-service/src/routes/classroom.js'),
+);
+const shareRepoSrc = read(
+  path.join(ROOT, 'frontend/lib/services/http_classroom_repository.dart'),
+);
+const classroomCtrlSrc = read(
+  path.join(ROOT, 'frontend/lib/controllers/classroom_controller.dart'),
+);
+const batchContracts = [
+  [shareRouteSrc.includes('homeworkIds')
+    && shareRouteSrc.includes('class_homework_share_item'),
+    '服务端一次发布收作业 id 数组，逐份落到分享项表'],
+  [shareRouteSrc.includes('homeworks: created.map(rowToApi)'),
+    '服务端接受时回传全部新作业（不只第一份）'],
+  [shareRepoSrc.includes("'homeworkIds': homeworkIds")
+    && shareRepoSrc.includes("'homeworkId': homeworkIds.isEmpty"),
+    '客户端发批量数组，同时捎上旧字段给没升级的服务端'],
+  [studentClassSrc.includes('final selected = <String>{')
+    && studentClassSrc.includes('CheckboxListTile'),
+    '学生发布弹窗默认全选，且勾选可改'],
+  [studentClassSrc.includes('全部接受')
+    && studentClassSrc.includes('共 ${item.homeworkItems.length} 项'),
+    '收件箱展示项数，多份时按钮是「全部接受」'],
+  [studentClassSrc.includes("item.homeworkItems.first.inboxLabel")
+    && studentClassSrc.includes("'· ${hw.inboxLabel}'"),
+    '收件箱单项标题与多项逐项都走「科目：作业内容」，不许只显示标题'],
+  [read(path.join(ROOT, 'frontend/lib/models/classroom_model.dart')).includes("return '$subjectText：$titleText';")
+    && read(path.join(ROOT, 'frontend/lib/models/classroom_model.dart')).includes("subject.trim().isEmpty ? '未分科'"),
+    '科目/内容显示格式一处定义，空值有兜底'],
+  // 🔴 2026-12-03：批里有一份已发过就整批吞掉，HTTP 200 让所有旧判据全绿。
+  [shareRouteSrc.includes('const freshIds = ids.filter')
+    && shareRouteSrc.includes('skippedCount: ids.length - freshIds.length'),
+    '服务端按「作业项」跳过已发过的份，只发布剩余份并如实报数'],
+  [studentClassSrc.includes('final publishedIds = <String>{')
+    && studentClassSrc.includes('where((x) => !publishedIds.contains(x.id))'),
+    '发布弹窗把已发过的项排除在默认全选之外'],
+  [shareRepoSrc.includes('ClassPublishResult.fromMap')
+    && (() => {
+      const body = classroomCtrlSrc.slice(
+        classroomCtrlSrc.indexOf('Future<bool> publish({'),
+        classroomCtrlSrc.indexOf('Future<List<String>> respond('),
+      );
+      return body.includes('await loadFor(\'student\')')
+        && body.indexOf('await loadFor(\'student\')') < body.indexOf('result.publishedCount');
+    })(),
+    '发布提示按真实份数写，且写在 loadFor 之后不被清空'],
+];
+for (const [ok, label] of batchContracts) {
+  if (ok) passes.push(label);
+  else failures.push(`批量作业契约缺失：${label}`);
+}
+
+// ── 16. 数学「随机出题」= 概念打卡「再出一组」同一张设置页 ──────────
+// 家长要能在计划页当场自选范围，而不用先去改长期配置。
+// 出题参数必须来自设置页返回的 CheckinSetup，不是配置页范围。
+const boardWidgetSrc = read(
+  path.join(ROOT, 'frontend/lib/widgets/subject_board.dart'),
+);
+const boardCtrlSrc = read(
+  path.join(ROOT, 'frontend/lib/controllers/subject_board_controller.dart'),
+);
+const randomDrillContracts = [
+  [boardWidgetSrc.includes('else if (subject == \'数学\')')
+    && boardWidgetSrc.includes("Text('随机出题 ›', style: actionStyle)"),
+    '计划页数学色块有「随机出题」入口，与英语第二动作同样用 Wrap 防溢出'],
+  [boardWidgetSrc.includes("Get.toNamed(\n      '/checkin-setup',\n      arguments: controller.studentId,")
+    && boardWidgetSrc.includes('result is CheckinSetup ? result : null'),
+    '「随机出题」进概念打卡同一张设置页，并带上当前孩子 id；返回值自己判类型'],
+  [boardCtrlSrc.includes('Future<bool> generateFromSetup(CheckinSetup setup)')
+    && boardCtrlSrc.includes('knowledgePoints: setup.knowledgePoints')
+    && boardCtrlSrc.includes('difficulty: setup.difficulty'),
+    '自选范围出题参数全部来自设置页，科目也以 setup 为准'],
+];
+for (const [ok, label] of randomDrillContracts) {
+  if (ok) passes.push(label);
+  else failures.push(`随机出题契约缺失：${label}`);
+}
+
+// ── 17. 三视角使用帮助（2026-12-04）───────────────────────────────────
+const helpSrc = read(path.join(ROOT, 'frontend/lib/pages/shared/help_page.dart'));
+const helpContracts = [
+  [helpSrc.includes("'teacher' => _kTeacherView")
+    && helpSrc.includes("label: '老师视角'"),
+    '老师登录默认进老师视角，不再被 role != parent 判成学生'],
+  [helpSrc.includes('这份手册给谁 · 什么时候用')
+    && helpSrc.includes('这份手册给谁 · 什么场景下用'),
+    '学生/家长/老师三份手册都以「使用场景」开头'],
+  [helpSrc.includes('今天练什么：配一次，每天点一下')
+    && helpSrc.includes('③ 发公告（只有班主任能发）')
+    && helpSrc.includes('④ 花名册：名单、学号、性别底色'),
+    '家长使用过程与老师四个菜单章节都在'],
+  [teacherPageSrc.includes('Icons.help_outline')
+    && teacherPageSrc.includes("Get.toNamed('/help')"),
+    '老师顶栏有使用帮助入口，老师视角手册能打开'],
+];
+for (const [ok, label] of helpContracts) {
+  if (ok) passes.push(label);
+  else failures.push(`使用帮助契约缺失：${label}`);
 }
 
 // ── 输出 ────────────────────────────────────────────────────────────────

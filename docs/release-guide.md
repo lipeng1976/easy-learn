@@ -198,6 +198,36 @@ BT=/c/dev/android-sdk/build-tools/36.0.0
 #       application-label:'伴学'
 ```
 
+### 🔴 签名方案：v1 + v2 都要签，缺 v1 会「有的手机装不上」
+
+AGP 在 `minSdk >= 24` 时**默认只签 v2**（`isV1SigningEnabled = false`）。
+标准 Android 7.0+ 的安装器认 v2，所以多数手机能装；但**卓易通（鸿蒙容器）**
+和部分国产 ROM 的「应用安装」走的仍是老路径，只读 `META-INF/*.RSA` ——
+读不到就报 **「该安装包未包含任何证书」**。这不是包坏了、也不是下载损坏，
+而是**签名方案不匹配**：同一份包 A 手机能装、B 手机不能装。
+
+`android/app/build.gradle.kts` 的 `signingConfigs` 已显式打开：
+`isV1SigningEnabled = true` / `isV2SigningEnabled = true`
+（release 和 debug 回退都打开 —— 换构建机不能改变「装不装得上」）。
+⚠️ 本项目是 **AGP 9.1**：这两个属性虽标 deprecated，却是 `signingConfigs` DSL 上唯一可用的
+开关；**别写 `isV3SigningEnabled`** —— 该属性不存在，Gradle 直接 `Unresolved reference` 编译失败。
+
+**发布前必查**（编译和单测都发现不了，只能验产物）：
+
+```bash
+java -jar "$BT/lib/apksigner.jar" verify --verbose --min-sdk-version 19 app-release.apk
+# 期望两行都是 true：
+#   Verified using v1 scheme (JAR signing): true
+#   Verified using v2 scheme (APK Signature Scheme v2): true
+#
+# ⚠️ 必须带 --min-sdk-version 19：本包 minSdk>=24 时 apksigner 默认**跳过 v1 验证**，
+#    会把已经签好的包报成 `v1: false` —— 看着像没签，实际是没验。别据此误判回归。
+```
+
+`build-local-apk.mjs` 已在产物阶段自检 v1 的 `META-INF/*.RSA` 与 v2 的
+`APK Sig Block 42` 魔数，缺任一套**直接构建失败**，不会带病发布。
+`scripts/verify.mjs` 第 14 段另有静态契约盯住 gradle 配置。
+
 > ### 🔴 keystore 与口令必须离线备份（这条没有替代方案）
 >
 > 上架之后，**换了签名商店会拒收更新，丢了签名就再也无法更新那个应用**。

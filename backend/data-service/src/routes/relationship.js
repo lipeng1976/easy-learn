@@ -62,16 +62,40 @@ function aliasColumns(alias) {
 /**
  * 我参与的全部关系（含 pending）。
  *
- * 查询里 `or parent_id = $2` 那半句不能省：家长**待确认**的邀请里
- * 孩子还不在 `visible_students` 里（那是关系成立、`vocab.js` 的 `active` 才算的），
- * 只按可见集合查会让家长看不到自己刚发出的邀请。
+ * ## 「我参与的」必须是**我这一侧**，不能用可见集合代劳
  *
- * 副作用是 `studentId` 筛选对家长不完全生效（家长永远看得到自己的全部关系行）。
- * 这不是越权 —— `parent_id = 我` 那半句限定了范围，漏掉的只是「再筛一个孩子」。
- * 反过来说，若为了让它生效而把条件写严，代价是家长看不到待确认的邀请。
- * 两害相权，取看得全。
+ * 这里原来写的是 `student_id = any($1) or parent_id = $2`。对学生没问题
+ * （他的可见集合就是自己），对家长却是**一个安静的错误**：家长的
+ * `visible_students` 是他已结伴的孩子，于是**另一个家长与自己孩子的那一行
+ * 也会被捞出来**。
+ *
+ * 真机上的样子（2026-12-03，家长 18684960521）：
+ * 「已结伴」里三条 —— 憨憨、李雨霏、李雨霏。第二条其实是
+ * 「李雨霏 ↔ 另一位家长」的关系行，RLS 又不许读到那位家长的姓名
+ * （`008_relationship_peer_name.sql` 只放行 `active` 的对端，而这位家长
+ * 不是我的对端），于是它渲染成一个**同名、没有任何账号信息、也看不出是谁**
+ * 的孩子；顶栏下拉里只有两个孩子，两边对不上。
+ *
+ * 更糟的是那张卡片上的按钮：点「发消息」会拿别人的 relationshipId 去开会话，
+ * 点「解除」必然 403 —— 一次注定失败的点击，而界面看起来完全正常。
+ *
+ * 所以按角色分开写：家长只看 `parent_id = 我`，学生只看 `student_id = 我`。
+ *
+ * ⚠️ 家长那一支仍然要显式用 `parent_id = 我`（而不是「可见集合里那些孩子的
+ * 全部关系行」），因为**待确认**的邀请里孩子还不在 `visible_students`
+ * （`vocab.js` 的 `active` 才算），只用可见集合会让家长看不到自己刚发出的邀请。
  */
 export async function listRelationships(client, ctx) {
+  const isParent = ctx.role === UserRoles.parent;
+  // 两种身份的 `where` 各用一条 SQL，**参数个数也不同**。
+  //
+  // ⚠️ 不要写成「一条 SQL 两个条件、把两个参数都传进去」：家长那一支用不到
+  //    `$1` 时，PostgreSQL 无法推断它的类型，直接报
+  //    `could not determine data type of parameter $1`（42P18）——
+  //    线上表现是**整个结伴页 500**，而不是少几条。
+  const scope = isParent ? 'r.parent_id = $1' : 'r.student_id = any($1::text[])';
+  const params = isParent ? [ctx.userId] : [ctx.students];
+
   const r = await client.query(
     // 两个名字是**顺带 join 出来的**，不是客户端再查一次 ——
     // 客户端手里只有 id，它要显示「对方是谁」就必须回头读 `app_user`，
@@ -82,15 +106,20 @@ export async function listRelationships(client, ctx) {
     // （`resolveVisibleStudents` 只算 `active` 的），INNER JOIN 会把
     // 「刚发出、等对方确认」的邀请整行从列表里删掉 —— 而列表最该显示的就是它。
     // 取不到名字时回 null，`rowToApi` 原样带出去，客户端映射成空串。
+    //
+    // 手机号只在 `active` 时才给（与名字同一条口径）：同意之前不把对方的
+    // 账号露给还没答应的人。界面用它来区分「同名但不是同一个人」。
     `select ${aliasColumns('r')},
             stu.name as student_name,
-            par.name as parent_name
+            par.name as parent_name,
+            case when r.status = $2::text then stu.phone end as student_phone,
+            case when r.status = $2::text then par.phone end as parent_phone
        from relationship r
        left join app_user stu on stu.id = r.student_id
        left join app_user par on par.id = r.parent_id
-      where r.student_id = any($1::text[]) or r.parent_id = $2
+      where ${scope}
       order by r.created_at desc, r.id`,
-    [ctx.students, ctx.userId],
+    [...params, RELATIONSHIP_STATUS.active],
   );
   return { items: rowsToApi(r.rows) };
 }

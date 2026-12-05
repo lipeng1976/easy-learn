@@ -16,6 +16,7 @@ import '../../services/database_service.dart';
 import '../../services/image_storage_service.dart';
 import '../../widgets/ai_degraded_banner.dart';
 import '../../widgets/offline_data_banner.dart';
+import 'classroom_tab.dart';
 import 'tabs/homework_tab.dart';
 import 'tabs/plan_tab.dart';
 import 'tabs/review_tab.dart';
@@ -68,6 +69,7 @@ class _StudentHomePageState extends State<StudentHomePage>
     ReviewTab(),
     PlanTab(),
     WishTab(),
+    ClassroomTab(),
   ];
 
   @override
@@ -247,7 +249,7 @@ class _StudentHomePageState extends State<StudentHomePage>
           IconButton(
             onPressed: () => Get.toNamed('/binding'),
             icon: const Icon(Icons.group_add_outlined),
-            tooltip: '绑定管理',
+            tooltip: '伴学结伴',
           ),
           IconButton(
             onPressed: () => Get.toNamed('/profile'),
@@ -304,6 +306,10 @@ class _StudentHomePageState extends State<StudentHomePage>
           BottomNavigationBarItem(
             icon: Icon(Icons.favorite_border),
             label: '心愿',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.school_outlined),
+            label: '班级',
           ),
         ],
       ),

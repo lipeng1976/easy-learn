@@ -121,5 +121,11 @@ cd frontend && flutter test    # Windows 需先 unset *_proxy，且要 USERPROFI
 4. id 只有服务端说了算：写接口返回的那行必须被采纳。
 5. 状态词 / 端点 / 错误码保持「一个语义一处定义」，改词要四处同步。
 6. 每修复必须**能证伪**（还原后恰好那几条变红）；「全绿」本身不是判据。详见 `docs/DETAIL.md`。
+7. **打包与发布纪律（2026-11-29 定，不许默认打破）**：后续凡为收集验证而打的包，
+   **一律是测试包** —— `versionName = 1.0.0-beta+时间戳`、只写 `manifest-beta.json`、
+   烧 `APP_UPDATE_CHANNEL=beta`；**绝不写 `manifest.json`、不触发客户端自动升级提示**。
+   只有明确要求「打正式版本 APK」时才发正式版：同一条构建命令加 `--stable`
+   （`versionName = 1.0.0+时间戳`、写 `manifest.json`），那时客户端才自动收到升级提示。
+   双通道实现与验收见 [`docs/local-deployment.md`](docs/local-deployment.md) §8。
 
 完整迁移背景见 [`docs/migration.md`](docs/migration.md)，文档索引见 [`docs/README.md`](docs/README.md)。

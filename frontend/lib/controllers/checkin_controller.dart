@@ -171,16 +171,23 @@ class CheckinController extends GetxController {
   /// 静态可测的日期格式。真值在 `checkinDateKey`，别在页面里再拼一次。
   static String formatDate(DateTime at) => checkinDateKey(at);
 
-  /// 这份打卡挂在谁名下：学生是自己，家长是第一个结伴孩子。
+  /// 这份打卡挂在谁名下：学生是自己，家长是**当前选中的孩子**。
   ///
   /// ⚠️ 两个端点（`GET /data/checkin/quiz` 与 `POST /data/checkin/quiz`）
   /// 都靠 `requireVisibleStudent` 校验 studentId，**空值直接 400**。
   /// 所以这里必须给出具体 id，不能「不传让服务端自己猜」。
   ///
+  /// 🔴 2026-12-04 修：原来家长固定取 `boundStudents.first`。关系列表按
+  /// `created_at desc` + `/data/users` 按 `name` 排序，多孩家庭里 first 是
+  /// 名字靠前/最早结伴的那个，与家长当前选中的孩子无关。症状：家长选中
+  /// 李雨霏出题（题正确落在李雨霏名下），但概念打卡/历史页查的是憨憨，
+  /// 只看到别人的 1 份 —— 数据没丢，是**查错了孩子**，还不报错。
+  /// 出题入口 `SubjectBoard.generate` 一直用的是 `selectedStudentId`，
+  /// 查询必须与它同源，否则「出给 A、查看 B」。
+  ///
   /// 收成**静态单点**是因为它有多处消费者（打卡页、入口卡
-  /// `CheckinEntryState`）：各写一份的话，哪天家长端改成「选中的孩子」，
-  /// 只改一处就会出现「卡查的是 A、交卷记在 B 名下」—— 两边都不报错。
-  /// 多孩子切换 UI 落地时，只改这一个方法。
+  /// `CheckinEntryState`、阅读记录）：各写一份的话，改一处就会出现
+  /// 「卡查的是 A、交卷记在 B 名下」—— 两边都不报错。
   static String? targetStudentId() {
     // 未登录（AuthController 还没注册）谈不上「挂在谁名下」——入口卡在
     // 启动早期就会调这里，不能在这里抛。
@@ -190,7 +197,14 @@ class CheckinController extends GetxController {
     if (user.role != 'parent') return user.id;
     final parent =
         Get.isRegistered<ParentController>() ? Get.find<ParentController>() : null;
-    final bound = parent?.boundStudents ?? const [];
+    if (parent == null) return null;
+    // 选中优先。`ParentController.loadData()` 拉完关系会填 selectedStudentId；
+    // 它会随家长切换孩子而变，bound.first 不会。
+    final selected = parent.selectedStudentId.value;
+    if (selected.isNotEmpty) return selected;
+    // 兜底：孩子列表刚到、选中还没写的那一帧（见 reading_logs_flow_test
+    // 「家长的孩子列表晚到」时序）。此时退回 first，等 ever 补拉。
+    final bound = parent.boundStudents;
     return bound.isEmpty ? null : bound.first.id;
   }
 

@@ -29,6 +29,7 @@ import 'pages/student/reading_page.dart';
 import 'pages/student/daily_drill_page.dart';
 import 'pages/student/word_drill_page.dart';
 import 'pages/student/student_home_page.dart';
+import 'pages/teacher/teacher_home_page.dart';
 import 'services/database_service.dart';
 import 'services/sms_gateway.dart';
 import 'utils/auth_guard.dart';
@@ -110,6 +111,12 @@ class EasyLearnApp extends StatelessWidget {
         GetPage(
           name: '/parent-home',
           page: () => const ParentHomePage(),
+          middlewares: [AuthGuard()],
+        ),
+        // 老师首页只有建班与成员列表；不复用家长首页（老师没有可见学生）。
+        GetPage(
+          name: '/teacher-home',
+          page: () => const TeacherHomePage(),
           middlewares: [AuthGuard()],
         ),
         GetPage(
@@ -258,9 +265,15 @@ class EasyLearnApp extends StatelessWidget {
   /// 它和登录成功之后那一次跳转必须是同一个答案。
   static Widget _firstScreen(UserModel? restored) {
     if (restored == null) return const LoginPage();
-    return AuthController.homeRouteFor(restored.role) == '/student-home'
-        ? const StudentHomePage()
-        : const ParentHomePage();
+    // 三角色三首页：老师落到 parent-home 会看见一整屏空卡片（他没有可见学生）。
+    switch (AuthController.homeRouteFor(restored.role)) {
+      case '/student-home':
+        return const StudentHomePage();
+      case '/teacher-home':
+        return const TeacherHomePage();
+      default:
+        return const ParentHomePage();
+    }
   }
 
   /// 冷启动时从落盘的会话里取回当前用户。纯本地模式下永远是 null。

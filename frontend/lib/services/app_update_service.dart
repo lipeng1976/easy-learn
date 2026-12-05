@@ -9,6 +9,20 @@ import 'package:path_provider/path_provider.dart';
 
 import 'data_config.dart';
 
+/// 更新通道。
+///
+/// 正式（`stable`）是**唯一**允许在启动时自动提示的通道；测试（`beta`）只有
+/// 用户手工点「测试版本验证」才会被请求。两条通道在服务端各读各的清单，
+/// 这里也各拼各的端点 —— 不允许「测试通道没配就回落到正式端点」那种兜底。
+enum UpdateChannel { stable, beta }
+
+/// 端点路径单点定义。改路径时只改这里，客户端与服务端路由表靠判据对齐。
+String updateCheckPath(UpdateChannel channel) =>
+    channel == UpdateChannel.beta ? '/app/beta/update' : '/app/update';
+
+String updateDownloadPath(UpdateChannel channel) =>
+    channel == UpdateChannel.beta ? '/app/beta/download' : '/app/download';
+
 /// 前台更新检查的结果。
 ///
 /// `available: false` 是**正常**状态，不是错误：未部署更新包、云版没有这台
@@ -108,9 +122,12 @@ class AppUpdateService {
   /// 主地址失效时用的备选列表（与数据服务同一套 FRP 备用地址）。
   List<String> fallbackBaseUrls = const [];
 
-  Future<UpdateCheckResult> check(Iterable<String> baseUrls) async {
+  Future<UpdateCheckResult> check(
+    Iterable<String> baseUrls, {
+    UpdateChannel channel = UpdateChannel.stable,
+  }) async {
     for (final base in _unique(baseUrls)) {
-      final uri = Uri.parse(joinUrlPath(base, '/app/update'));
+      final uri = Uri.parse(joinUrlPath(base, updateCheckPath(channel)));
       try {
         final res = await _http.get(uri).timeout(const Duration(seconds: 8));
         if (res.statusCode != 200) continue;
@@ -136,6 +153,7 @@ class AppUpdateService {
   Future<DownloadedApk> download(
     Iterable<String> baseUrls,
     UpdateInfo info, {
+    UpdateChannel channel = UpdateChannel.stable,
     void Function(int received, int total)? onProgress,
   }) async {
     final report = onProgress ?? this.onProgress;
@@ -152,7 +170,7 @@ class AppUpdateService {
       http.StreamedResponse? response;
       String? lastError;
       for (final base in _unique(baseUrls)) {
-        final request = http.Request('GET', Uri.parse(joinUrlPath(base, '/app/download')));
+        final request = http.Request('GET', Uri.parse(joinUrlPath(base, updateDownloadPath(channel))));
         request.headers['accept'] = 'application/vnd.android.package-archive';
         try {
           final candidate = await _http.send(request).timeout(const Duration(minutes: 10));

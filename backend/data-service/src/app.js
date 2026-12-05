@@ -10,6 +10,7 @@ import * as appUpdate from './routes/app_update.js';
 import * as auth from './routes/auth.js';
 import * as bootstrap from './routes/bootstrap.js';
 import * as calendar from './routes/calendar.js';
+import * as classroom from './routes/classroom.js';
 import * as chat from './routes/chat.js';
 import * as focus from './routes/focus.js';
 import * as homework from './routes/homework.js';
@@ -79,6 +80,10 @@ export function buildRoutes(updateRoutes) {
   { method: 'GET', path: '/app/update', public: true, handler: updateRoutes.checkUpdate },
   // `raw: true`：APK 74MB，不能包进 JSON 信封（那会多一次编码且解码端要拆层）。
   { method: 'GET', path: '/app/download', public: true, raw: true, handler: updateRoutes.downloadApk },
+  // 测试通道：**只有用户手工点「测试版本验证」才会请求**，启动检查不碰它。
+  // 与正式通道各读各的清单，见 routes/app_update.js 的文件头。
+  { method: 'GET', path: '/app/beta/update', public: true, handler: updateRoutes.checkBetaUpdate },
+  { method: 'GET', path: '/app/beta/download', public: true, raw: true, handler: updateRoutes.downloadBetaApk },
 
   // ===== 受保护：会话管理（S2）=====
   { method: 'GET', path: '/auth/me', handler: auth.me },
@@ -127,6 +132,31 @@ export function buildRoutes(updateRoutes) {
   // 前置状态（active vs pending）、权限（仅家长 vs 被邀请方）、
   // 语义（撤销已成立的关系 vs 回应一个邀请）三样都不同。
   { method: 'POST', path: '/data/relationship/revoke', handler: relationship.revoke },
+
+  // ===== 受保护：班级与班级作业分享（2026-12-02，迁移 036）=====
+  // 老师建班 → 学生凭号申请（申请即加入）→ 学生发作业 → 同学接收/忽略。
+  // 老师的 visible_students 刻意不含全班学生，见 db.js / 036 文件头。
+  { method: 'POST', path: '/data/classroom', handler: classroom.createClassroom },
+  { method: 'GET', path: '/data/classroom', handler: classroom.listClassrooms },
+  { method: 'POST', path: '/data/classroom/apply', handler: classroom.applyToClassroom },
+  { method: 'POST', path: '/data/classroom/approval', handler: classroom.setClassroomApproval },
+  { method: 'GET', path: '/data/classroom/students/pending', handler: classroom.listPendingStudents },
+  { method: 'POST', path: '/data/classroom/student/decide', handler: classroom.decideStudent },
+  { method: 'GET', path: '/data/classroom/members', handler: classroom.listClassroomMembers },
+  { method: 'POST', path: '/data/classroom/member/student-no', handler: classroom.setMemberStudentNo },
+  { method: 'POST', path: '/data/classroom/share', handler: classroom.publishHomework },
+  { method: 'GET', path: '/data/classroom/share/sent', handler: classroom.listSentShares },
+  { method: 'GET', path: '/data/classroom/inbox', handler: classroom.listInbox },
+  { method: 'POST', path: '/data/classroom/inbox/respond', handler: classroom.respondToShare },
+  { method: 'POST', path: '/data/classroom/teacher/apply', handler: classroom.applyTeacher },
+  { method: 'GET', path: '/data/classroom/teacher', handler: classroom.listTeachers },
+  { method: 'POST', path: '/data/classroom/teacher/decide', handler: classroom.decideTeacher },
+  { method: 'POST', path: '/data/classroom/teacher/transfer', handler: classroom.transferHead },
+  { method: 'GET', path: '/data/classroom/progress', handler: classroom.classroomProgress },
+  // 班级公告（迁移 038）：班主任发、本班成员读；只有作者能撤回。
+  { method: 'GET', path: '/data/classroom/announcement', handler: classroom.listAnnouncements },
+  { method: 'POST', path: '/data/classroom/announcement', handler: classroom.publishAnnouncement },
+  { method: 'POST', path: '/data/classroom/announcement/retract', handler: classroom.deleteAnnouncement },
 
   // ===== 受保护：聊天（结伴双方的一对一对话）=====
   //

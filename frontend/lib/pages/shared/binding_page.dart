@@ -7,9 +7,14 @@ import '../../controllers/notification_controller.dart';
 import '../../controllers/parent_controller.dart';
 import '../../controllers/profile_controller.dart';
 import '../../models/relationship_model.dart';
+import '../../models/user_model.dart';
+import '../../widgets/class_join_card.dart';
 
 class BindingPage extends StatefulWidget {
-  const BindingPage({super.key});
+  const BindingPage({super.key, this.controller});
+
+  /// 判据用：注入假档案/关系数据，避免页面直连本地库。
+  final ProfileController? controller;
 
   @override
   State<BindingPage> createState() => _BindingPageState();
@@ -17,11 +22,12 @@ class BindingPage extends StatefulWidget {
 
 class _BindingPageState extends State<BindingPage> {
   final phoneController = TextEditingController();
-  final profileController = Get.put(ProfileController());
+  late final ProfileController profileController;
 
   @override
   void initState() {
     super.initState();
+    profileController = widget.controller ?? Get.put(ProfileController());
     final user = Get.find<AuthController>().currentUser.value;
     if (user != null) profileController.load(user.id);
   }
@@ -36,6 +42,7 @@ class _BindingPageState extends State<BindingPage> {
   Widget build(BuildContext context) {
     final user = Get.find<AuthController>().currentUser.value;
     final isParent = user?.role == 'parent';
+    final isStudent = user?.role == 'student';
     final myId = user?.id ?? '';
 
     return Scaffold(
@@ -48,22 +55,33 @@ class _BindingPageState extends State<BindingPage> {
           }
 
           final all = profileController.relationships;
-          final pendingReceived = all
+          // 只认**我这一侧**的关系行。
+          //
+          // 服务端 2026-12-03 起已经按 `parent_id = 我` / `student_id = 我` 剪过
+          // （见 `routes/relationship.js`），这里再挡一道是因为**客户端与服务的
+          // 发布节奏不同步**：旧服务端会把「孩子 ↔ 另一位家长」那一行也返回，
+          // 而它在界面上是一张**同名、没有账号、点解除必然失败**的假卡片
+          // （真机反馈：3 条记录、2 个孩子，看不出哪条不对）。
+          // 过滤不制造新错误，只是把「我」以外的行当作不存在。
+          final mine = all
+              .where((r) => isParent ? r.parentId == myId : r.studentId == myId)
+              .toList();
+          final pendingReceived = mine
               .where(
                 (r) =>
                     r.status == RelationshipStatus.pending && !r.isSentBy(myId),
               )
               .toList();
-          final pendingSent = all
+          final pendingSent = mine
               .where(
                 (r) =>
                     r.status == RelationshipStatus.pending && r.isSentBy(myId),
               )
               .toList();
-          final active = all
+          final active = mine
               .where((r) => r.status == RelationshipStatus.active)
               .toList();
-          final others = all
+          final others = mine
               .where(
                 (r) =>
                     r.status == RelationshipStatus.rejected ||
@@ -74,6 +92,12 @@ class _BindingPageState extends State<BindingPage> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              // 学生在这里入班：班级和结伴一样，都是「我和谁有关系」。
+              // 只给学生看 —— 家长没有班级，老师走个人信息页。
+              if (isStudent) ...[
+                const ClassJoinCard(role: 'student'),
+                const SizedBox(height: 16),
+              ],
               _buildInviteCard(isParent),
               const SizedBox(height: 20),
               if (pendingReceived.isNotEmpty) ...[
@@ -113,7 +137,7 @@ class _BindingPageState extends State<BindingPage> {
                 const SizedBox(height: 8),
                 ...others.map((r) => _buildOtherCard(r, isParent, myId)),
               ],
-              if (all.isEmpty)
+              if (mine.isEmpty)
                 const Padding(
                   padding: EdgeInsets.only(top: 40),
                   child: Center(
@@ -354,6 +378,11 @@ class _BindingPageState extends State<BindingPage> {
 
   Widget _buildActiveCard(RelationshipModel item, bool isParent) {
     final otherName = isParent ? item.studentName : item.parentName;
+    // 同名孩子光看名字分不出是谁（真机反馈 2026-12-03：家长端「已结伴」里
+    // 两条「李雨霏」，一条其实是别人家的）。有账号就把账号带上，
+    // 打中间四位 —— 够区分，又不至于在别人瞄一眼屏幕时把号码全暴露。
+    final account = isParent ? item.studentPhone : item.parentPhone;
+    final accountLabel = isParent ? '学生' : '家长';
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(16),
@@ -382,10 +411,13 @@ class _BindingPageState extends State<BindingPage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  isParent ? '学生：${item.studentName}' : '家长：${item.parentName}',
+                  account.isEmpty
+                      ? '$accountLabel：${isParent ? item.studentName : item.parentName}'
+                      : '$accountLabel账号 ${UserModel.maskPhone(account)}',
                   style: const TextStyle(
                     color: AppColors.textMuted,
-                    fontSize: 13,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -545,7 +577,10 @@ class _BindingPageState extends State<BindingPage> {
 
     final myId = Get.find<AuthController>().currentUser.value?.id ?? '';
     try {
-      await profileController.revokeRelationship(id: item.id, requesterId: myId);
+      await profileController.revokeRelationship(
+        id: item.id,
+        requesterId: myId,
+      );
       if (Get.isRegistered<ParentController>()) {
         await Get.find<ParentController>().loadData();
       }

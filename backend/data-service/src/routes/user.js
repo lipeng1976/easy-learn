@@ -1,5 +1,6 @@
 import { badRequest, forbidden } from '../../../shared/errors.js';
 import { requireText, toText } from '../coerce.js';
+import { SUBJECT_SET } from '../subjects.js';
 import { pick, rowToApi, rowsToApi } from '../mapper.js';
 import { buildUpdate } from '../patch.js';
 
@@ -36,7 +37,7 @@ import { buildUpdate } from '../patch.js';
  * 代价是调用方拿不到「为什么改不了」—— `rowCount = 0` 后面跟着一个
  * `forbidden`，文案里两个原因都提一句（见下）。
  */
-const PROFILE_COLUMNS = 'id, name, phone, role, avatar, gender, grade, term, hobbies, bio';
+const PROFILE_COLUMNS = 'id, name, phone, role, avatar, gender, grade, term, hobbies, bio, subject';
 
 /** 一次最多取几行。家长端解析孩子姓名用不到更多，而这是给枚举面加闸。 */
 const MAX_IDS = 100;
@@ -56,6 +57,14 @@ const PROFILE_SPEC = {
   term: (v) => toText(v) ?? '',
   hobbies: (v) => toText(v) ?? '',
   bio: (v) => toText(v) ?? '',
+  // 老师改任教学科：只允许词表内的十科，空串等于"没选"——
+  // 进度查询会因此查不到自己的作业，profile 不该留这个坑。
+  subject: (v) => {
+    const subject = toText(v) ?? '';
+    if (subject === '') return '';
+    if (!SUBJECT_SET.has(subject)) throw badRequest(`学科只能是 ${[...SUBJECT_SET].join('/')}`);
+    return subject;
+  },
 };
 
 /**

@@ -100,21 +100,31 @@ class _UpdateCardState extends State<UpdateCard> {
 }
 
 /// 更新确认弹窗：把「是否升级」的选择权留给用户，绝不自动下载或安装。
-void showUpdateDialog(BuildContext context, UpdateController controller) {
+void showUpdateDialog(
+  BuildContext context,
+  UpdateController controller, {
+  bool isBeta = false,
+}) {
   final info = controller.info.value;
   if (info == null) return;
   showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (dialogContext) => UpdateDialog(controller: controller, info: info),
+    builder: (dialogContext) => UpdateDialog(controller: controller, info: info, isBeta: isBeta),
   );
 }
 
 class UpdateDialog extends StatefulWidget {
-  const UpdateDialog({super.key, required this.controller, required this.info});
+  const UpdateDialog({
+    super.key,
+    required this.controller,
+    required this.info,
+    this.isBeta = false,
+  });
 
   final UpdateController controller;
   final UpdateInfo info;
+  final bool isBeta;
 
   @override
   State<UpdateDialog> createState() => _UpdateDialogState();
@@ -141,13 +151,23 @@ class _UpdateDialogState extends State<UpdateDialog> {
   Widget build(BuildContext context) {
     final c = widget.controller;
     return AlertDialog(
-      title: Text('发现新版本 ${widget.info.versionName}'),
+      title: Text(widget.isBeta
+          ? '测试版本 ${widget.info.versionName}'
+          : '发现新版本 ${widget.info.versionName}'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(widget.info.changelog.isEmpty ? '修复了一些问题，优化了体验。' : widget.info.changelog),
+            if (widget.isBeta)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text(
+                  '这是测试版本，仅用于验证，不会自动提示其他客户端升级。',
+                  style: TextStyle(fontSize: 12, color: Colors.orange),
+                ),
+              ),
             const SizedBox(height: 10),
             Text(
               '大小 ${(widget.info.size / 1024 / 1024).toStringAsFixed(1)} MB · 下载后可以自己决定是否安装。',
@@ -203,6 +223,114 @@ class _UpdateDialogState extends State<UpdateDialog> {
           );
         }),
       ],
+    );
+  }
+}
+
+/// 个人页的「测试版本验证」入口。
+///
+/// 🔴 与 [UpdateCard] 的硬区别：**initState 一个请求都不发**。
+/// 启动时 `main.dart` 只查正式通道；测试通道只有用户手工点这里才会被请求，
+/// 也绝不弹启动提醒。这条由 `update_card_test.dart` 的调用计数判据盯着。
+class BetaUpdateCard extends StatefulWidget {
+  const BetaUpdateCard({super.key, this.controller});
+
+  /// 测试注入用；为空时注册一个 tag='beta' 的独立实例。
+  final UpdateController? controller;
+
+  @override
+  State<BetaUpdateCard> createState() => _BetaUpdateCardState();
+}
+
+class _BetaUpdateCardState extends State<BetaUpdateCard> {
+  late final UpdateController controller;
+  bool _checked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.controller != null) {
+      controller = widget.controller!;
+    } else if (Get.isRegistered<UpdateController>(tag: 'beta')) {
+      controller = Get.find<UpdateController>(tag: 'beta');
+    } else {
+      controller = Get.put(UpdateController(channel: UpdateChannel.beta), tag: 'beta');
+    }
+    // 刻意不 check()：测试版本不提示、不预检。
+  }
+
+  Future<void> _check() async {
+    final result = await controller.check();
+    if (!mounted) return;
+    setState(() => _checked = true);
+    if (result.hasNewerThan(UpdateController.currentVersionCode)) {
+      showUpdateDialog(context, controller, isBeta: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.science_outlined, size: 22),
+                const SizedBox(width: 8),
+                const Text('测试版本验证',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                const Spacer(),
+                Text(
+                  UpdateController.currentVersionName,
+                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Obx(() {
+              final phase = controller.phase.value;
+              final hasUpdate = controller.hasUpdate;
+              final latest = controller.info.value;
+              final busy =
+                  phase == UpdatePhase.checking || phase == UpdatePhase.downloading;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    !_checked
+                        ? '测试版本不会自动提示。点下面的按钮才会检查。'
+                        : hasUpdate
+                            ? '发现测试版本 ${latest?.versionName ?? ''}，可手工升级。'
+                            : '暂无测试版本（或当前已是最新测试版）。',
+                    style: TextStyle(
+                      color: _checked && hasUpdate ? Colors.green : Colors.grey,
+                    ),
+                  ),
+                  if (controller.message.value.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(controller.message.value,
+                          style: const TextStyle(color: Colors.red, fontSize: 12)),
+                    ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: busy ? null : _check,
+                      child: Text(
+                          phase == UpdatePhase.checking ? '正在检查…' : '检查测试版本'),
+                    ),
+                  ),
+                ],
+              );
+            }),
+          ],
+        ),
+      ),
     );
   }
 }

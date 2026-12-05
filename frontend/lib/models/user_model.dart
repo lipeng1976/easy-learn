@@ -14,6 +14,10 @@ class UserModel {
   /// 与 [grade] 分开：升学期只改这一个字段，历史错题里存的年级学期快照
   /// 不会被连带改掉。
   final String term;
+
+  /// 老师任教学科（迁移 037）。账号级固定一科，进度查询的服务端过滤依据。
+  /// 空串 = 未设置（只有非老师账号才是正常状态）。
+  final String subject;
   final List<String> hobbies;
   final String bio;
 
@@ -46,6 +50,7 @@ class UserModel {
     this.gender = '',
     this.grade = '',
     this.term = '',
+    this.subject = '',
     this.hobbies = const [],
     this.bio = '',
     this.hasPassword = false,
@@ -62,6 +67,7 @@ class UserModel {
       gender: json['gender'] ?? '',
       grade: json['grade'] ?? '',
       term: json['term'] ?? '',
+      subject: json['subject'] ?? '',
       hobbies: parseHobbies(json['hobbies']),
       bio: json['bio'] ?? '',
       // 「设没设过密码」有两个判据，**缺一不可**：

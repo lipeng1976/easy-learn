@@ -36,10 +36,12 @@
 // node scripts/tools/build-local-apk.mjs --host 100.88.1.23            # 组网（Tailscale 等）
 // node scripts/tools/build-local-apk.mjs --host 192.168.3.80 --dry-run # 只校验，不构建
 // node scripts/tools/build-local-apk.mjs --host 192.168.3.80 --out     # 另拷一份到 D:\easy_learn_home\dist
+// node scripts/tools/build-local-apk.mjs --host 192.168.3.80 --stable  # 打**正式版**（客户端会弹升级）
 // ```
 //
 // 可选开关：`--icon none`（不换图标/应用名）· `--same-app`（沿用云版包名）·
-//           `--label 伴学·本机`（自定义应用名）· `--no-probe`（跳过探活）
+//           `--label 伴学·本机`（自定义应用名）· `--no-probe`（跳过探活）·
+//           `--stable`（发正式通道；**默认一律发测试通道**）
 //
 // ⚠️ 手机连不连得到，与「包有没有烧对」是两件事：
 //    本脚本只能保证**地址烧对了、明文放行了**；网络可达性由 `--probe` 那一步先探。
@@ -90,17 +92,26 @@ const noProbe = hasFlag('--no-probe');
 const copyOut = hasFlag('--out');
 const outDir = opt('--out-dir') ?? 'D:/easy_learn_home/dist';
 
-// ── 更新包发布（前台提醒升级用）────────────────────────────────
+// ── 更新包发布（默认**测试通道**，`--stable` 才发正式）─────────────
 // `versionCode` 用 epoch 秒：旧包是 1，任何新构建都严格大于它；2038 年前不会溢出 int32。
-// 版本名从 pubspec 的 base version 取，附加构建时间戳，用户能看出是哪次编译的。
+// 版本名从 pubspec 的 base version 取，附加构建时间戳：
+//   测试包 `1.0.0-beta+202611291200`（一眼可辨）；正式包 `1.0.0+202611291200`。
+//
+// ⚠️ 默认只写 `manifest-beta.json`：客户端启动只查正式清单，所以**不会弹升级**，
+//    要验证必须手工点个人页的「测试版本验证」。
+//    只有明确要求「打正式版本 APK」时才加 `--stable` —— 写 `manifest.json`，
+//    已装客户端下次启动才收到升级提示。
 const updateDir = opt('--update-dir') ?? 'D:/easy_learn_home/app-updates';
 const changelog = opt('--changelog') ?? '修复已知问题，优化使用体验';
 const publishUpdate = !hasFlag('--no-publish');
+// 「打正式版」必须是显式动作：没这个开关，一切构建都只是测试包。
+const stableChannel = hasFlag('--stable');
 const buildNumber = Math.floor(Date.now() / 1000);
 const pubspecText = readFileSync(join(repoRoot, 'pubspec.yaml'), 'utf8');
 const baseVersion = pubspecText.match(/^version:\s*([0-9]+\.[0-9]+\.[0-9]+)/m)?.[1] ?? '1.0.0';
 const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
-const buildName = `${baseVersion}+${stamp}`;
+const buildName = stableChannel ? `${baseVersion}+${stamp}` : `${baseVersion}-beta+${stamp}`;
+const channelTag = stableChannel ? 'stable' : 'beta';
 
 // 图标/标识：默认换成「本机版」那一套（绿图标 + 伴学·本机 + 独立包名）
 const iconMode = opt('--icon') ?? 'local'; // local | none
@@ -380,8 +391,12 @@ if (dryRun) {
       `--dart-define=AI_FALLBACK_URLS=${fallbackAiUrls.join(',')} ` +
       `--dart-define=SERVER_INSTANCE_ID=${instanceId} ` +
       `--build-number=${buildNumber} --build-name=${buildName} ` +
-      `--dart-define=APP_VERSION_CODE=${buildNumber} --dart-define=APP_VERSION_NAME=${buildName}`,
+      `--dart-define=APP_VERSION_CODE=${buildNumber} --dart-define=APP_VERSION_NAME=${buildName} ` +
+      `--dart-define=APP_UPDATE_CHANNEL=${channelTag}`,
   );
+  say(stableChannel
+    ? '  发布通道：正式（manifest.json，已装客户端会收到升级提示）'
+    : '  发布通道：测试（manifest-beta.json，不写正式清单）');
   say(`  应用标识：${JSON.stringify(identity)}`);
   restoreAll();
   say('\n✓ 校验通过（未构建）');
@@ -429,6 +444,9 @@ const args = [
   '--build-name=' + buildName,
   '--dart-define=APP_VERSION_CODE=' + buildNumber,
   '--dart-define=APP_VERSION_NAME=' + buildName,
+  // 通道标记编译期烧入：客户端靠它区分「我装的是测试包还是正式包」。
+  // 测试包必须带 beta，否则正式清单发布后它会被误当成正式包、收不到提示。
+  '--dart-define=APP_UPDATE_CHANNEL=' + channelTag,
 ];
 
 say('');
@@ -447,6 +465,21 @@ if (!existsSync(apk)) die('构建报成功但没找到 ' + apk);
 const bytes = statSync(apk).size;
 const apkBuf = readFileSync(apk);
 const sha = createHash('sha256').update(apkBuf).digest('hex');
+
+// ── 判据：v1 + v2 签名都要在产物里 ──────────────────────────────
+// AGP 在 minSdk >= 24 时**默认只签 v2**。标准 Android 7.0+ 的安装器认 v2，
+// 但卓易通（鸿蒙容器）和部分国产 ROM 的「应用安装」仍读 v1 的 META-INF/*.RSA ——
+// 读不到就报「该安装包未包含任何证书」。现象是**有的手机能装、有的不能**，
+// 编译和单测都发现不了，只能验产物。
+const v1Entries = zipNames(apkBuf).filter((n) => /^META-INF\/.*\.(RSA|DSA|EC)$/i.test(n));
+const hasV2Block = apkBuf.includes(Buffer.from('APK Sig Block 42'));
+if (v1Entries.length === 0 || !hasV2Block) {
+  die(
+    `APK 签名不全（v1=${v1Entries.length ? '有' : '缺 ' + v1Entries.join()}，v2=${hasV2Block ? '有' : '缺'}）。\n` +
+      '    缺 v1 会让卓易通/部分国产 ROM 报「该安装包未包含任何证书」，标准 Android 反而能装。\n' +
+      '    检查 android/app/build.gradle.kts 里 signingConfigs 的 isV1SigningEnabled = true。',
+  );
+}
 
 // 判据：**包里**那张图标得是绿的。
 // 只验仓库里的 PNG 不够 —— 资源合并/缓存都可能让 APK 沿用上一版的图标，
@@ -497,12 +530,16 @@ if (copyOut) {
   say('  已另存：' + dest);
 }
 
-// ── ⑦ 发布更新包 ────────────────────────────────────────────────
+// ── ⑦ 发布更新包（默认测试通道，`--stable` 才写正式清单）───────────
 // 清单先写临时文件，再一次性 copyFileSync 覆盖：服务端 readFileSync 是整读，
 // 直接 writeFileSync 同一个文件会先截断再写，恰在那一瞬检查的客户端会拿到半截 JSON。
+const manifestFile = stableChannel ? 'manifest.json' : 'manifest-beta.json';
 if (publishUpdate) {
   mkdirSync(updateDir, { recursive: true });
-  const fileName = `easy-learn-local-${host}-${stamp}.apk`;
+  // 正式包加 -stable 后缀：同一分钟内测试/正式各构建一次时不会互相覆盖。
+  const fileName = stableChannel
+    ? `easy-learn-local-${host}-${stamp}-stable.apk`
+    : `easy-learn-local-${host}-${stamp}.apk`;
   copyFileSync(apk, join(updateDir, fileName));
   const manifest = {
     versionCode: buildNumber,
@@ -512,14 +549,22 @@ if (publishUpdate) {
     size: bytes,
     sha256: sha,
     publishedAt: new Date().toISOString(),
+    channel: channelTag,
   };
-  const manifestPath = join(updateDir, 'manifest.json');
-  const tmpManifest = join(updateDir, `manifest.json.tmp-${process.pid}`);
+  const manifestPath = join(updateDir, manifestFile);
+  const tmpManifest = join(updateDir, `${manifestFile}.tmp-${process.pid}`);
   writeFileSync(tmpManifest, JSON.stringify(manifest, null, 2));
   // Windows 上 copyFileSync 覆盖已存在的目标是支持的（不加 COPYFILE_EXCL）。
   try { copyFileSync(tmpManifest, manifestPath); } finally { unlinkSync(tmpManifest); }
-  say(`  更新包已发布：${join(updateDir, fileName)}`);
-  say(`  更新清单：${manifestPath}（versionCode=${buildNumber}）`);
+  const label = stableChannel ? '正式' : '测试';
+  say(`  ${label}包已发布：${join(updateDir, fileName)}`);
+  say(`  ${label}清单：${manifestPath}（versionName=${buildName}）`);
+  if (stableChannel) {
+    say('  已装客户端下次启动会收到升级提示。');
+  } else {
+    say('  正式清单未改动；客户端不会自动提示升级，需手工点「测试版本验证」。');
+    say('  验证通过要发正式版：同一条命令加 --stable 重新打正式包。');
+  }
 }
 
 say('\n⚠️ 装到手机后：手机必须和这台电脑在同一个可达网络里（同一 WiFi，或组网工具已连接）。');
@@ -528,6 +573,31 @@ say('\n⚠️ 装到手机后：手机必须和这台电脑在同一个可达网
 //
 // 为什么不用 `unzip` / `aapt`：这个脚本要在 PowerShell 与 Git Bash 下都能跑，
 // 而 APK 就是个 zip —— 自己读中央目录反而更可靠（项目里 apk-contains.mjs 同思路）。
+/** 只取 zip 中央目录里的文件名（签名判据用，不解压）。 */
+function zipNames(zip) {
+  let eocd = -1;
+  const floor = Math.max(0, zip.length - 22 - 0xffff);
+  for (let i = zip.length - 22; i >= floor; i -= 1) {
+    if (zip.readUInt32LE(i) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) throw new Error('这不是一个 zip（找不到 EOCD）');
+  const count = zip.readUInt16LE(eocd + 10);
+  let p = zip.readUInt32LE(eocd + 16);
+  const names = [];
+  for (let n = 0; n < count; n += 1) {
+    if (zip.readUInt32LE(p) !== 0x02014b50) throw new Error('中央目录损坏');
+    const nameLen = zip.readUInt16LE(p + 28);
+    const extraLen = zip.readUInt16LE(p + 30);
+    const commentLen = zip.readUInt16LE(p + 32);
+    names.push(zip.toString('utf8', p + 46, p + 46 + nameLen));
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  return names;
+}
+
 function zipPngs(zip) {
   let eocd = -1;
   const floor = Math.max(0, zip.length - 22 - 0xffff);

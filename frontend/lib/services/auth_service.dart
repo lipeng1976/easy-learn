@@ -51,6 +51,7 @@ class AuthService {
     required String phone,
     required String password,
     required String role,
+    String? subject,
   }) async {
     final normalizedPhone = phone.trim();
     if (!_phonePattern.hasMatch(normalizedPhone)) {
@@ -59,8 +60,11 @@ class AuthService {
     if (!_passwordPattern.hasMatch(password)) {
       throw const AuthException('密码需为6-16位数字和字母组合');
     }
-    if (role != 'student' && role != 'parent') {
-      throw const AuthException('请选择学生或家长身份');
+    if (role != 'student' && role != 'parent' && role != 'teacher') {
+      throw const AuthException('请选择学生、家长或教师身份');
+    }
+    if (role == 'teacher' && (subject == null || subject.isEmpty)) {
+      throw const AuthException('请选择任教学科');
     }
 
     // 云端：校验交给服务端（同一套规则），客户端这几次校验留着是为了
@@ -71,6 +75,7 @@ class AuthService {
           phone: normalizedPhone,
           password: password,
           role: role,
+          subject: subject,
         ),
         fallback: '注册失败，请稍后重试',
       );
@@ -83,10 +88,13 @@ class AuthService {
 
     final user = <String, dynamic>{
       'id': 'user_${DateTime.now().millisecondsSinceEpoch}',
-      'name': role == 'student' ? '新学生' : '新家长',
+      'name': role == 'student'
+          ? '新学生'
+          : (role == 'teacher' ? '新老师' : '新家长'),
       'phone': normalizedPhone,
       'role': role,
-      'avatar': role == 'student' ? 'student' : 'parent',
+      'subject': subject ?? '',
+      'avatar': role,
       'password': password,
       'wechatOpenId': null,
       // 「密码什么时候设的」在注册这一刻就成立，现在就写。

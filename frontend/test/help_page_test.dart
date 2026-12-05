@@ -6,7 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
 void main() {
-  Future<void> pumpHelp(WidgetTester tester) async {
+  Future<void> pumpHelp(WidgetTester tester, {String role = 'student'}) async {
+    // 🔴 Get.put 遇到已注册的同类型会**复用旧实例**：不先清掉的话，
+    // 第二条用例传 role='teacher' 拿到的还是第一条的 student，视角判据全错。
+    Get.reset();
     // 帮助页会根据当前角色选默认视角，所以要先注册一个 AuthController。
     Get.put(
       AuthController(
@@ -14,7 +17,7 @@ void main() {
           id: 'u1',
           name: '小明',
           phone: '13800000000',
-          role: 'student',
+          role: role,
           avatar: '',
         ),
       ),
@@ -26,11 +29,18 @@ void main() {
 
   /// 帮助页是 ListView（懒构建），视口外的条目根本没 build。
   /// 「内容存在」的判据必须边滚边找。
+  ///
+  /// 🔴 双向滚：前面的循环可能已经滚到底，此时再找靠前的章节（如状态图、
+  /// 权限边界）就永远找不到。先往下、再往上，两遍覆盖整页。
   Future<bool> scrollUntilFound(WidgetTester tester, Finder finder) async {
-    for (var i = 0; i < 20; i++) {
-      if (finder.evaluate().isNotEmpty) return true;
-      await tester.drag(find.byType(ListView).first, const Offset(0, -320));
-      await tester.pump(const Duration(milliseconds: 120));
+    final list = find.byType(ListView).first;
+    for (var dir = 0; dir < 2; dir++) {
+      final offset = dir == 0 ? const Offset(0, -320) : const Offset(0, 320);
+      for (var i = 0; i < 45; i++) {
+        if (finder.evaluate().isNotEmpty) return true;
+        await tester.drag(list, offset);
+        await tester.pump(const Duration(milliseconds: 120));
+      }
     }
     return finder.evaluate().isNotEmpty;
   }
@@ -98,5 +108,61 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('它们进了「复习中」'), findsOneWidget);
+  });
+
+  testWidgets('学生和家长手册都有「使用场景 / 使用过程」总览', (tester) async {
+    await pumpHelp(tester);
+    // 学生视角首屏就是场景总览。
+    expect(find.text('这份手册给谁 · 什么时候用'), findsOneWidget);
+    expect(find.textContaining('每天放学'), findsWidgets);
+
+    await tester.tap(find.text('家长视角'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('这份手册给谁 · 什么时候用'), findsOneWidget);
+    // 家长视角补了「今天练什么」的完整流程。
+    final drill = await scrollUntilFound(
+      tester,
+      find.text('今天练什么：配一次，每天点一下'),
+    );
+    expect(drill, isTrue, reason: '家长手册缺「今天练什么」使用过程');
+    final random = await scrollUntilFound(tester, find.textContaining('随机出题'));
+    expect(random, isTrue, reason: '家长手册没讲数学色块的「随机出题」');
+  });
+
+  testWidgets('老师登录默认进老师视角，四个菜单与权限边界都写清', (tester) async {
+    await pumpHelp(tester, role: 'teacher');
+
+    // 默认就是老师视角，不是被旧写法 role != 'parent' 判成学生。
+    expect(find.text('这份手册给谁 · 什么场景下用'), findsOneWidget);
+    expect(find.text('第一步：和家长结伴'), findsNothing);
+
+    final titles = <String>[
+      '① 建班与进班',
+      '② 每天看作业完成情况',
+      '③ 发公告（只有班主任能发）',
+      '④ 花名册：名单、学号、性别底色',
+    ];
+    for (final title in titles) {
+      expect(await scrollUntilFound(tester, find.text(title)), isTrue,
+          reason: '老师视角缺章节：$title');
+    }
+    // 权限边界与三态口径是最容易被写漏的两条。
+    expect(await scrollUntilFound(tester, find.textContaining('完成待修改')), isTrue,
+        reason: '老师手册没讲清「完成待修改算完成」');
+    expect(await scrollUntilFound(tester, find.textContaining('看不到班里孩子的分数')), isTrue,
+        reason: '老师手册漏了权限边界');
+  });
+
+  testWidgets('顶部三视角可互相切换', (tester) async {
+    await pumpHelp(tester, role: 'teacher');
+    expect(find.text('老师视角'), findsOneWidget);
+
+    await tester.tap(find.text('学生手册'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('第一步：和家长结伴'), findsOneWidget);
+
+    await tester.tap(find.text('老师视角'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('① 建班与进班'), findsOneWidget);
   });
 }

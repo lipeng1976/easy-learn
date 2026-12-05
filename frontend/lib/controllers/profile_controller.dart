@@ -71,6 +71,11 @@ class ProfileController extends GetxController {
       senderId: current.senderId,
       studentName: current.studentName,
       parentName: current.parentName,
+      // 账号信息照抄：`pending` 时服务端不给，改成 `active` 后要等下一次
+      // `load()` 才带回来 —— 但**不能在这里丢掉已有值**，否则刚结伴时
+      // 卡片上那条「学生账号 185****6120」会莫名消失到下次刷新。
+      studentPhone: current.studentPhone,
+      parentPhone: current.parentPhone,
       status: status,
     );
   }

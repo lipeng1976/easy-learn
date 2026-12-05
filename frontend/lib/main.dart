@@ -52,8 +52,9 @@ Future<void> main() async {
 
   runApp(const EasyLearnApp());
 
-  // 启动提醒：只查一次、只在有更新时弹，且**绝不自动下载/安装**。
+  // 启动提醒：**只查正式通道**、只查一次、只在有更新时弹，且**绝不自动下载/安装**。
   //
+  // 测试通道（/app/beta/*）永不在这里出现：它由个人页「测试版本验证」手工触发。
   // 放在 runApp 之后的第一帧回调里，而不是 await 在这里 —— 更新检查失败
   // （没配更新包 / 公网不通）不能拖住首屏 8 秒。Get.context 此时已可用，
   // 弹窗才有 Material 上下文；没有 context 时安静跳过，不抛错。
@@ -63,7 +64,16 @@ Future<void> main() async {
     final controller = Get.put(UpdateController());
     if (controller.hasUpdate) return;
     controller.check(showSpinner: false).then((result) {
-      if (!result.hasNewerThan(UpdateController.currentVersionCode)) return;
+      final latest = result.latest;
+      if (latest == null) return;
+      if (!UpdateController.shouldPromptStable(
+        latest,
+        currentCode: UpdateController.currentVersionCode,
+        currentName: UpdateController.currentVersionName,
+        installedChannel: UpdateController.currentChannel,
+      )) {
+        return;
+      }
       final ctx = Get.context;
       if (ctx == null || !ctx.mounted) return;
       showUpdateDialog(ctx, controller);

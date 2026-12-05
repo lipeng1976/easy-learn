@@ -11,7 +11,6 @@ import '../../../services/database_service.dart';
 import '../../../widgets/day_calendar.dart';
 import '../../../widgets/homework_status.dart';
 import '../homework_detail_page.dart';
-import '../widgets/child_selector.dart';
 
 class OverviewTab extends StatefulWidget {
   const OverviewTab({super.key});
@@ -83,14 +82,6 @@ class _OverviewTabState extends State<OverviewTab> {
                 ],
               ),
             ),
-          if (controller.boundStudents.length > 1) ...[
-            ChildSelectorCard(
-              students: controller.boundStudents.toList(),
-              selectedId: controller.selectedStudentId.value,
-              onSelect: (id) => controller.selectedStudentId.value = id,
-            ),
-            const SizedBox(height: 18),
-          ],
           const _ObserveEntry(),
           const SizedBox(height: 18),
           if (controller.latestSubmittedHomework != null) ...[

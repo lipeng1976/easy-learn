@@ -1217,6 +1217,14 @@ CREATE POLICY own_rows ON homework
 
 ### 10.5 老师角色是班级功能的**完整前置依赖**（2026-09-18 修正）
 
+> ✅ **2026-12-02 已实现**：老师自助注册、建班、成员列表落地（迁移 `036_classroom.sql`，
+> `src/routes/classroom.js`）。下面"本期不做"的文字是当时的决定记录，**保留不改**，
+> 但状态以本节首行和 `docs/需求规格说明书.md` 为准。
+> 一处有意收窄：**老师的班级学生不并入 `app.visible_students`** —— 并进去会让现有 22 张表
+> 对老师打开全班数据（迁移 036 文件头有完整理由）。
+> 2026-12-02 的 037 增加了"看当天作业完成情况"，但走的是受控函数而非放开可见集合；
+> 看分数明细/错题/照片**仍未做**，见 §10.7。
+
 **决定**：班级**由老师创建**（班级号 = 老师建班时生成）→
 所以**本期既没有建班角色、也没有班级号，这是正常的，不是缺口**。
 
@@ -1333,6 +1341,14 @@ seed 造出来的班**没有 owner**。老师上线后只有两条路：**清掉
 
 ### 10.6 入班流程：设计已定，与老师角色一起实现（2026-09-18 修正）
 
+> ✅ **2026-12-02 已实现**：`classroom` / `classroom_member` / `class_homework_share` /
+> `class_homework_receipt` 四表（迁移 036），端点见 `routes/classroom.js`。
+> 学生凭班级号申请 → `member.status` 显式写 `active`（申请即加入，未做审批）；
+> 发布作业给每个同学一条 `pending` 回执 → 接受才新建作业、忽略只改状态。
+> 方法名按设计叫 `applyToClassroom`（不是 `join`），将来加审批只改插入处一行。
+> **学生仍是申请即加入**；2026-12-02 的 037 给**老师**另做了申请+班主任确认流程
+> （`classroom_teacher`），两条流程刻意不共用状态机，见 §10.7。
+
 **决定**：和**结伴逻辑类似** —— 每个班有班级号，**申请加入即可**，暂时不做限制；
 后续加上班主任后，**班主任通过才能正式加入**。这部分**不影响目前的功能**。
 
@@ -1432,3 +1448,87 @@ CREATE TABLE classroom_member (
 行为在代码里先不变（本期零风险）。**"先建两张空表"不是预留，那是把将来的决定提前冻结成妥协。**
 
 
+
+### 10.7 班级号 8 位 / 任课老师 / 作业完成情况（2026-12-02 落地）
+
+> 迁移 `037_classroom_teachers.sql`，端点在 `src/routes/classroom.js`，
+> 判据 `test/classroom.test.js` 末尾四组（含越权反面）。
+
+**口径（用户确认）**
+
+1. 班级号 8 位：`2 位学校简称 + 6 位班号`（如 `CS240601`）。
+   班主任建班时填两个片段，服务端拼装、大写归一、查重；客户端自报的 `code` 不采纳（R2）。
+2. 建班的人就是**班主任**：`classroom.owner_user_id` 是唯一真相，不另建 `is_head`。
+   转让只改这一列；原班主任在转让那一刻补一行 `classroom_teacher(active)`，
+   于是自然变成任课老师，不会瞬间失去班级访问权。
+3. 其他任课老师凭班级号申请，`classroom_teacher.status = 'pending'`，
+   **班主任确认后**才 `active`；拒绝写 `removed`，可重新申请。
+4. 老师账号有且只有一门科目（`app_user.subject`，注册必填、资料页可改）。
+   进度查询的服务端过滤只认这一列，客户端传的 `subject` 不进 SQL。
+5. 查询必须带 `classroomId`：老师可加入多个班，`app.member_class_ids` 按 active 关系算，
+   跨班查作业明确 403。班主任看全班所有科目；任课老师只看自己科目。
+6. 「当天」按 `due_at AT TIME ZONE 'Asia/Shanghai'` 的日期切，与 `calendar.js` 同口径。
+   统计班里所有 active 学生的作业，不只班级分享领来的那份（`fromClass` 标记来源）。
+
+**权限形状：仍然不给老师 `visible_students`**
+
+老师看作业走 `classroom_homework_progress()` / `classroom_teacher_people()` 两个
+`SECURITY DEFINER` 函数：函数内部校验调用者在该班，只回按班级/科目/日期剪过的列，
+不含手机号、照片或其它班的行。若把全班学生并入 `visible_students`，
+现有 22 张表的 policy 会立刻打开全班作业、错题、照片与积分 —— 那是另一个决定。
+
+**静默失败判据**
+
+- 转让后端点自己 `select classroom`：事务开始时的 GUC 快照还没有新关系，
+  RLS 静默挡成 0 行 ⇒ 接口 200 但 `data.classroom = null`。改由数据库函数回读。
+- 任课老师的 `member_class_ids` 若漏算，班级列表会少一班，不报错。
+- 客户端 `AuthService.register` 曾只放行 student/parent：教师注册页看着能点，
+  实际上在 **本地校验就被拦掉**，根本到不了服务端。现在与服务端一起放行 teacher。
+
+### 10.8 教师端菜单与班级公告（2026-12-02 落地）
+
+> 迁移 `038_class_announcement.sql`；端点 `GET/POST /data/classroom/announcement`
+> 与 `POST /data/classroom/announcement/retract`；判据 `test/classroom.test.js`
+> 末尾一组（含学生/任课老师/跨班三个反面）。
+
+**口径（用户确认 2026-12-02）**
+
+1. 教师端三个菜单：**班级 / 作业检查 / 公告**。作业发布**暂不做**——
+   现有发布链路是学生发自己的作业，老师没有自己的作业项，不为菜单凭空造一套。
+2. 「作业检查」是独立菜单：选班后看当天完成情况，再按「全部科目 / 单科」做
+   **显示层**筛选；服务端仍按班主任/任课老师的角色剪裁，客户端筛不出本来无权看的数据。
+3. 「班级公告」只有 `classroom.owner_user_id`（班主任）能发和撤回；任课老师只读。
+   班主任转让后发布权跟着 owner 走，不需要同步任何状态。
+4. 公告正文服务端 `trim`，1～500 字；作者取 `ctx.userId`，不认请求体。
+5. 本班学生、任课老师、班主任都能读；跨班 `assertClassroom` 403。
+
+**权限形状**
+
+`class_announcement` 的 RLS 拆成三条 policy：`SELECT` 认 `member/owned_class_ids`，
+`INSERT` 认 `owned_class_ids + author_id = app.user_id`，
+`DELETE` 只认 `author_id = app.user_id`。
+一条 policy 同时管读写会让「能看本班公告」的学生顺带获得删除权 —— 静默越权。
+
+**静默失败判据**
+
+- `listSentShares` 里 `SHARE_COLUMNS` 的裸 `id` 在 `join classroom` 后 42702，
+  症状是「加入班级时班级信息加载失败：服务端内部错误」。已加 `s.` 前缀版本；
+  判据是 `已发布列表` 那条测试（还原即红，日志里也曾有真机 500）。
+- 新迁移只跑测试库、没跑本机 `5433` ⇒ 服务端加载新查询后登录直接 500
+  （`column u.subject does not exist`）。判据：`schema_migrations` 最新一行必须是 040。
+
+### 10.7.4 入班认证（迁移 040）
+
+`classroom.require_approval` 默认 **false**：036 上线时学生「申请即加入」，默认 true
+会让所有老班的申请突然排队，孩子看着像功能坏了。班主任主动打开才改行为。
+
+- 036 已在 `classroom_member.status` 预留 `pending` / `removed`，本次不改状态词，
+  只按开关决定插入哪个值；花名册与 037 的作业进度函数都只认 `active`，
+  待审学生不会提前看到班级内容。
+- 待审名单走 `classroom_pending_students()` SECURITY DEFINER，只回成员 id / 学生 id /
+  姓名 / 申请时间；老师 `visible_students` 恒空，不能为了一个名单放开 `app_user` 整行。
+- 审批接口字段叫 `memberId` 不叫 `studentId`：`app.js` 会收窄任何 `body.studentId` 到
+  `visibleStudents`，老师必然 403。判据里专门留了「用 studentId 发必须 403」。
+- `joined` 保持原义＝这次是否新建申请行；`inClass` / `pending` 才是当前状态。
+  把 `joined` 改成「我现在在班里」会一次弄红 7 条既有判据（重复申请幂等等）。
+- 关闭认证时把该班 pending 一并转 active，否则开关关了学生还得再点一次申请。

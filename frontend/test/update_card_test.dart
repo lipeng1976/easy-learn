@@ -43,6 +43,39 @@ FilledButton _button(WidgetTester tester) => tester.widget<FilledButton>(
       find.widgetWithText(FilledButton, '检查更新'),
     );
 
+/// 测试通道用的假控制器：数着 check 被调用了几次。
+/// 「一次都没自动调用」是这次功能的**核心反面判据**。
+class _FakeBetaController extends UpdateController {
+  _FakeBetaController({required this.withUpdate}) : super(channel: UpdateChannel.beta);
+
+  final bool withUpdate;
+  int checkCalls = 0;
+
+  @override
+  Future<UpdateCheckResult> check({bool showSpinner = true}) async {
+    checkCalls += 1;
+    final latest = withUpdate
+        ? const UpdateInfo(
+            versionCode: 9999,
+            versionName: '9.9.9-beta',
+            changelog: '测试更新',
+            fileName: 'beta.apk',
+            size: 1024,
+            sha256: 'abc',
+            publishedAt: '2026-11-29T00:00:00+08:00',
+          )
+        : null;
+    info.value = latest;
+    return UpdateCheckResult(available: withUpdate, latest: latest);
+  }
+}
+
+Widget _betaHarness(UpdateController controller) => MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(child: BetaUpdateCard(controller: controller)),
+      ),
+    );
+
 void main() {
   tearDown(() => Get.reset());
 
@@ -78,5 +111,53 @@ void main() {
 
     expect(find.text('版本更新'), findsOneWidget);
     expect(_button(tester).onPressed, isNull, reason: '服务端撤包后按钮不能继续亮着');
+  });
+
+  testWidgets('真实 app 路径：不注入 controller 时自动注册 beta 通道独立实例', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: SingleChildScrollView(child: BetaUpdateCard())),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(Get.isRegistered<UpdateController>(tag: 'beta'), isTrue);
+    expect(Get.find<UpdateController>(tag: 'beta').channel, UpdateChannel.beta);
+    expect(find.text('测试版本验证'), findsOneWidget);
+  });
+
+  testWidgets('★ 测试版本验证：卡片在，但完全不自动检查、不弹窗', (tester) async {
+    final controller = _FakeBetaController(withUpdate: true);
+    await tester.pumpWidget(_betaHarness(controller));
+    await tester.pumpAndSettle();
+
+    expect(find.text('测试版本验证'), findsOneWidget);
+    expect(controller.checkCalls, 0, reason: '测试通道一个启动请求都不能发');
+    expect(find.byType(AlertDialog), findsNothing, reason: '测试版本绝不自动提示');
+    expect(find.textContaining('不会自动提示'), findsOneWidget);
+  });
+
+  testWidgets('★ 手工点「检查测试版本」→ 才检查一次；有测试包才弹窗', (tester) async {
+    final controller = _FakeBetaController(withUpdate: true);
+    await tester.pumpWidget(_betaHarness(controller));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, '检查测试版本'));
+    await tester.pumpAndSettle();
+
+    expect(controller.checkCalls, 1);
+    expect(find.text('测试版本 9.9.9-beta'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget);
+  });
+
+  testWidgets('手工检查但没有测试包 → 不弹窗，如实说明', (tester) async {
+    final controller = _FakeBetaController(withUpdate: false);
+    await tester.pumpWidget(_betaHarness(controller));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, '检查测试版本'));
+    await tester.pumpAndSettle();
+
+    expect(controller.checkCalls, 1);
+    expect(find.textContaining('暂无测试版本'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
   });
 }

@@ -71,6 +71,7 @@ class HttpUserRepository implements UserRepository {
       gender: textOf(row['gender']),
       grade: textOf(row['grade']),
       term: textOf(row['term']),
+      subject: textOf(row['subject']),
       hobbies: hobbies,
       bio: textOf(row['bio']),
     );

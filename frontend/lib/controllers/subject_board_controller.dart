@@ -83,6 +83,10 @@ class SubjectBoardController extends GetxController {
           ? Get.find<ParentController>().selectedStudentId.value
           : '');
 
+  /// 当前孩子 id。设置页 `/checkin-setup` 要拿它去读该孩子的错题候选，
+  /// 页面自己不猜（与概念打卡页 `_openSetup` 同源）。
+  String get studentId => _studentId;
+
   /// 某科的范围；没配过时返回带默认值的「未配置」对象，调用方不必判空。
   ///
   /// ⚠️ 英语有**两套真值**：`subject_scope` 里可能没有英语这一行（它的范围
@@ -221,6 +225,44 @@ class SubjectBoardController extends GetxController {
         count: scope.dailyCount,
         knowledgePoints: scope.points,
         difficulty: scope.configured ? scope.difficulty : '',
+      );
+      hint.value = '已出 ${quiz.questions.length} 道$subject题，孩子打开就能做。';
+      await _loadPending(studentId, _generation);
+      return true;
+    } catch (e) {
+      hint.value = _describe(e, subject);
+      return false;
+    } finally {
+      generating.remove(subject);
+    }
+  }
+
+  /// 按家长**当场自选**的范围出一组题（计划页「随机出题」入口）。
+  ///
+  /// 与 [generate] 的区别：参数来自设置页返回的 [CheckinSetup]，不读
+  /// `SubjectScope` 配置。科目也以设置页为准 —— 家长从数学入口进去后
+  /// 改选语文是允许的，出的题就记在语文名下，不多做一层「锁科目」。
+  ///
+  /// 发起仍走**同一个** `_checkinRepo.generate`，与配置出题、概念打卡
+  /// 「再出一组」共用出题/提示口径 —— 只在这里换参数来源。
+  Future<bool> generateFromSetup(CheckinSetup setup) async {
+    final studentId = _studentId;
+    if (studentId.isEmpty) {
+      hint.value = '还没选孩子，先在上方切换学生';
+      return false;
+    }
+    final subject = setup.subject.isEmpty ? '数学' : setup.subject;
+    if (generating.contains(subject)) return false;
+    generating.add(subject);
+    hint.value = null;
+    try {
+      final quiz = await _checkinRepo.generate(
+        studentId: studentId,
+        quizDate: dateKeyOf(_now()),
+        subject: subject,
+        count: setup.count,
+        knowledgePoints: setup.knowledgePoints,
+        difficulty: setup.difficulty,
       );
       hint.value = '已出 ${quiz.questions.length} 道$subject题，孩子打开就能做。';
       await _loadPending(studentId, _generation);

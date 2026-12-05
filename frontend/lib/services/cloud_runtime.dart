@@ -6,6 +6,7 @@ import 'data_api_client.dart';
 import 'data_config.dart';
 import 'endpoint_resolver.dart';
 import 'http_auth_api.dart';
+import 'http_classroom_repository.dart';
 import 'http_focus_repository.dart';
 import 'http_homework_repository.dart';
 import 'http_checkin_repository.dart';
@@ -68,6 +69,7 @@ class CloudRuntime {
     required this.api,
   }) {
     auth = HttpAuthApi(api);
+    classrooms = HttpClassroomRepository(api);
     focus = HttpFocusRepository(api);
     homework = HttpHomeworkRepository(api);
     ima = HttpImaRepository(api);
@@ -100,6 +102,9 @@ class CloudRuntime {
   final ReadCache? readCache;
 
   late final HttpAuthApi auth;
+
+  /// 班级（2026-12-02）：跨用户功能，没有本地实现。
+  late final HttpClassroomRepository classrooms;
   late final HttpFocusRepository focus;
   late final HttpHomeworkRepository homework;
   late final HttpImaRepository ima;

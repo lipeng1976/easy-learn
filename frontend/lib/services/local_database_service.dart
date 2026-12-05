@@ -3753,6 +3753,8 @@ class LocalDatabaseService
           row,
           student['name'] as String,
           parent['name'] as String,
+          studentPhone: '${student['phone'] ?? ''}',
+          parentPhone: '${parent['phone'] ?? ''}',
         ),
       );
     }
@@ -3762,8 +3764,10 @@ class LocalDatabaseService
   RelationshipModel _relationshipFromRow(
     Map<String, dynamic> row,
     String studentName,
-    String parentName,
-  ) {
+    String parentName, {
+    String studentPhone = '',
+    String parentPhone = '',
+  }) {
     return RelationshipModel(
       id: row['id'] as String,
       studentId: row['studentId'] as String,
@@ -3771,6 +3775,8 @@ class LocalDatabaseService
       senderId: (row['senderId'] as String?) ?? '',
       studentName: studentName,
       parentName: parentName,
+      studentPhone: studentPhone,
+      parentPhone: parentPhone,
       status: RelationshipStatus.values.firstWhere(
         (item) => item.name == row['status'],
       ),

@@ -5,6 +5,7 @@ import '../constants/app_colors.dart';
 import '../constants/subject_colors.dart';
 import '../controllers/parent_controller.dart';
 import '../controllers/subject_board_controller.dart';
+import '../models/checkin_models.dart';
 import '../models/subject_scope.dart';
 import '../services/database_service.dart';
 
@@ -92,6 +93,27 @@ class _SubjectBoardState extends State<SubjectBoard> {
     final ok = await controller.generate(subject);
     if (ok) {
       // 出完直接进列表：家长能看见刚出的那份，也知道孩子要做的是什么。
+      await Get.toNamed('/checkin');
+      await controller.load();
+    }
+  }
+
+  /// 「随机出题」：进概念打卡「再出一组」同一张设置页，家长当场选题目范围。
+  ///
+  /// 与 [_drill] 的区别：那边按配置页定好的范围直接出，这边给孩子一次性
+  /// 自选的机会。设置页只收参数、不发起 —— 出题仍回到控制器，
+  /// 提示/失败口径与另外两条出题路径完全一致。
+  Future<void> _openSetup() async {
+    // 不能带类型参数（GetPageRoute<dynamic> 无法 as 成具体类型），
+    // 与概念打卡页 `_openSetup` 同一条坑，返回值在外面自己判类型。
+    final result = await Get.toNamed(
+      '/checkin-setup',
+      arguments: controller.studentId,
+    );
+    final setup = result is CheckinSetup ? result : null;
+    if (setup == null || !mounted) return;
+    final ok = await controller.generateFromSetup(setup);
+    if (ok) {
       await Get.toNamed('/checkin');
       await controller.load();
     }
@@ -382,6 +404,26 @@ class _SubjectBoardState extends State<SubjectBoard> {
                     behavior: HitTestBehavior.opaque,
                     onTap: tappable ? () => _drill(subject) : null,
                     child: Text('出一组教材题 ›', style: actionStyle),
+                  ),
+                ],
+              )
+            else if (subject == '数学')
+              // 数学多一个「随机出题」：进概念打卡的「再出一组」设置页，
+              // 家长当场自己选题目范围，不必先去配置页改长期配置。
+              // 与英语同样用 Wrap —— 360dp 窄屏下两个动作并排会溢出。
+              Wrap(
+                spacing: 10,
+                runSpacing: 2,
+                children: <Widget>[
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: tappable ? () => _onTileTap(subject) : null,
+                    child: Text(action, style: actionStyle),
+                  ),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: tappable ? _openSetup : null,
+                    child: Text('随机出题 ›', style: actionStyle),
                   ),
                 ],
               )

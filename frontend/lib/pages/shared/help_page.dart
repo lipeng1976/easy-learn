@@ -9,8 +9,9 @@ import '../../controllers/auth_controller.dart';
 /// 纯静态内容页：不查库、不联网 —— 帮助页自己挂了就会变成第二个「卡住
 /// 等数据」的地方，那就讽刺了。内容改这里就行。
 ///
-/// 默认按当前登录角色展示：学生看「学生手册」（从结对讲起，按一天的使用
-/// 顺序串下来），家长看「家长视角」。顶部可切到另一份。
+/// 三份视角：学生手册 / 家长视角 / 老师视角，默认按当前登录角色进入。
+/// 每份都按「这份手册给谁、什么场景下用 → 使用过程一步步走」两段写，
+/// 而不是一堆功能罗列 —— 家长最常问的是「我明天早上起来先点哪」。
 ///
 /// 学生手册的重点章节是错题本：它的状态流转（待复习 → 复习中 → 待批改 →
 /// 已掌握）是全 App 唯一一个「不解释就一定有人卡住」的机制 —— 卷子导出后
@@ -22,15 +23,26 @@ class HelpPage extends StatefulWidget {
   State<HelpPage> createState() => _HelpPageState();
 }
 
+/// 0=学生 1=家长 2=老师。用 int 不用 bool：三种视角以后还可能加。
+const _kStudentView = 0;
+const _kParentView = 1;
+const _kTeacherView = 2;
+
 class _HelpPageState extends State<HelpPage> {
-  late bool _studentView;
+  late int _view;
 
   @override
   void initState() {
     super.initState();
     final role =
         Get.find<AuthController>().currentUser.value?.role ?? 'student';
-    _studentView = role != 'parent';
+    // 🔴 老师必须落自己的视角：旧写法 `role != 'parent'` 会把老师判成学生，
+    // 老师点帮助看到的是「怎么交作业」—— 那是他根本用不到的功能。
+    _view = switch (role) {
+      'parent' => _kParentView,
+      'teacher' => _kTeacherView,
+      _ => _kStudentView,
+    };
   }
 
   @override
@@ -46,14 +58,20 @@ class _HelpPageState extends State<HelpPage> {
               children: [
                 _RoleTab(
                   label: '学生手册',
-                  selected: _studentView,
-                  onTap: () => setState(() => _studentView = true),
+                  selected: _view == _kStudentView,
+                  onTap: () => setState(() => _view = _kStudentView),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 _RoleTab(
                   label: '家长视角',
-                  selected: !_studentView,
-                  onTap: () => setState(() => _studentView = false),
+                  selected: _view == _kParentView,
+                  onTap: () => setState(() => _view = _kParentView),
+                ),
+                const SizedBox(width: 8),
+                _RoleTab(
+                  label: '老师视角',
+                  selected: _view == _kTeacherView,
+                  onTap: () => setState(() => _view = _kTeacherView),
                 ),
               ],
             ),
@@ -62,7 +80,11 @@ class _HelpPageState extends State<HelpPage> {
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
-        children: _studentView ? _studentSections() : _parentSections(),
+        children: switch (_view) {
+          _kStudentView => _studentSections(),
+          _kParentView => _parentSections(),
+          _ => _teacherSections(),
+        },
       ),
     );
   }
@@ -70,6 +92,35 @@ class _HelpPageState extends State<HelpPage> {
   // ===== 学生手册 =====
 
   List<Widget> _studentSections() => const [
+        _Section(
+          title: '这份手册给谁 · 什么时候用',
+          children: [
+            _Paragraph(
+              '这本手册给学生自己看：从「刚装好 App，还没和家长连上」讲起，'
+                  '一直到你每天放学、写作业、复习错题的完整一天。',
+            ),
+            _Bullet(
+              label: '刚装好',
+              text: '先看「第一步：和家长结伴」——没连上家长，后面布置计划、'
+                  '看出错本这些功能都没有对象。',
+            ),
+            _Bullet(
+              label: '每天放学',
+              text: '照「把作业录进来 → 开专注计时写作业 → 提交」这个顺序走；'
+                  '家长另外出的题在「计划」页里，做完就点提交。',
+            ),
+            _Bullet(
+              label: '考前 / 想巩固',
+              text: '去「复习」页看错题本。题从「待复习」消失不代表丢了，'
+                  '「复习：错题本的完整闭环」那一节讲清楚了它去了哪。',
+            ),
+            _Bullet(
+              label: '攒了积分',
+              text: '到「心愿」页许愿、申请兑现；家长确认那一刻才真的扣分。',
+            ),
+          ],
+        ),
+        SizedBox(height: 14),
         _Section(
           title: '第一步：和家长结伴',
           children: [
@@ -222,6 +273,60 @@ class _HelpPageState extends State<HelpPage> {
         ),
         SizedBox(height: 14),
         _Section(
+          title: '班级：同学之间互发作业、看公告',
+          children: [
+            _Paragraph(
+              '班级是「同学之间」那条线，和家长布置的作业、计划是两回事。'
+                  '要不要进班级由老师决定，不是每个孩子都有班级。',
+            ),
+            _Bullet(
+              label: '怎么进',
+              text: '到「伴学结伴 → 按班级号加入班级」输入老师给的 8 位班级号。'
+                  '有的班开了「加入需要认证」，提交后是「等班主任通过」，'
+                  '通过后才能看班级公告和同学作业。',
+            ),
+            _Bullet(
+              label: '发作业给同学',
+              text: '在「班级」页点「发布我的作业」，从当天自己录的作业里挑，'
+                  '默认全选、可以取消勾选，一次发完。发的是文字快照，照片不跟着发；'
+                  '自己不会收到自己发的。',
+            ),
+            _Bullet(
+              label: '收同学的作业',
+              text: '同学发的作业按科目逐条列出来，点「全部接受」会一次新建全部条目'
+                  '（标题带「（班级）」）；不想要就点「忽略」，只从待办里清掉。',
+            ),
+            _Bullet(
+              label: '公告与花名册',
+              text: '班级公告只显示最新一条，点「详情」看全部；过期的在详情里切「历史」'
+                  '才看得到。花名册是本班同学名单，班主任才能改班级内学号。'
+                  '你看不到同学的手机号、分数或错题。',
+            ),
+          ],
+        ),
+        SizedBox(height: 14),
+        _Section(
+          title: '今天要做的题：概念打卡从哪来',
+          children: [
+            _Paragraph(
+              '「计划」页里的三件小练是每天要做的：每日概念打卡、今日概念训练、'
+                  '英语单词打卡。家长在手机那头出好题，就直接挂在「每日概念打卡」下面，'
+                  '不用先进打卡页找。',
+            ),
+            _Bullet(
+              label: '做题',
+              text: '点开那一份，按题作答、交卷当场出分。做错的会进错题本，'
+                  '和拍照作业的错题走同一套复习闭环。',
+            ),
+            _Bullet(
+              label: '看不到题',
+              text: '让家长确认出题时选的是不是你的名字 —— 家里有两个孩子时，'
+                  '题只会挂在被选中的那个孩子名下。',
+            ),
+          ],
+        ),
+        SizedBox(height: 14),
+        _Section(
           title: '心愿与积分',
           children: [
             _Paragraph(
@@ -244,6 +349,37 @@ class _HelpPageState extends State<HelpPage> {
   // ===== 家长视角 =====
 
   List<Widget> _parentSections() => const [
+        _Section(
+          title: '这份手册给谁 · 什么时候用',
+          children: [
+            _Paragraph(
+              '这本手册给家长看：你能「看得清」孩子的作业和复习进度，'
+                  '也能出题、布置计划、兑现心愿 —— 但作业是孩子的产出，你看得到、'
+                  '改不了。',
+            ),
+            _Bullet(
+              label: '第一次用',
+              text: '先和孩子结伴，再进「计划 → 今天练什么」配一次学科范围。'
+                  '范围配一次长期有效，不用每天重填。',
+            ),
+            _Bullet(
+              label: '每天早上',
+              text: '到「计划 → 今天练什么」点学科色块出题；想临时换范围就用数学那块的'
+                  '「随机出题」，当场自己选学科、知识点、题量和难度。'
+                  '出完直接进打卡记录，能看到刚出的那份。',
+            ),
+            _Bullet(
+              label: '孩子交作业后',
+              text: '在首页看AI批改结果和错题；想追问细节就看「看懂错题本」那一节。',
+            ),
+            _Bullet(
+              label: '有多个孩子',
+              text: '先在顶栏切到要操作的那个孩子，再出题、看记录。'
+                  '题只会挂在当前选中的孩子名下。',
+            ),
+          ],
+        ),
+        SizedBox(height: 14),
         _Section(
           title: '和孩子结伴',
           children: [
@@ -282,6 +418,41 @@ class _HelpPageState extends State<HelpPage> {
             _Bullet(
               label: '每日点评',
               text: '顶栏的笔图标，给孩子写一句当天的话。',
+            ),
+          ],
+        ),
+        SizedBox(height: 14),
+        _Section(
+          title: '今天练什么：配一次，每天点一下',
+          children: [
+            _Paragraph(
+              '「计划」页上半是「学科范围」（一年改几次），下半是「今天出什么」'
+                  '（每天点一下）。把这两件事分开，是因为它们的使用频率完全不同。',
+            ),
+            _Bullet(
+              label: '① 先配学科范围',
+              text: '点「先配数学」或某科那一行，选教材章节或自己填知识点，'
+                  '定好题量和难度。配好后这一科每天点色块就按这份配置出。',
+            ),
+            _Bullet(
+              label: '② 每天出题',
+              text: '点「今天出什么」里的学科色块直接出一组；色块上写着「待完成 N 份」'
+                  '时点它仍然是再出一组新的，之前那份和成绩都原样保留。',
+            ),
+            _Bullet(
+              label: '③ 临时换范围',
+              text: '数学色块上还有「随机出题」——点它进的是概念打卡那张设置页，'
+                  '当场自选学科、知识点、题量和难度，不改长期配置。'
+                  '十科都能出题，题型只有选择题和判断题。',
+            ),
+            _Bullet(
+              label: '④ 看结果',
+              text: '出完直接进打卡记录，能看到刚出的题和答案；孩子做完后这边也能看到'
+                  '分数。做错的自动进错题本。',
+            ),
+            _Paragraph(
+              '还没配范围也能点色块：服务端会按这一科错题本里错得最多的知识点自动出。'
+                  '配置页写得越准，出的题越贴合孩子现在学到哪。',
             ),
           ],
         ),
@@ -333,6 +504,161 @@ class _HelpPageState extends State<HelpPage> {
               q: '同一道题能录两次吗？',
               a: '不能。同样的题干 5 分钟内再次保存会提示「刚加过」，不会插入重复。'
                   '隔了很久再录是允许的——那说明真的又错了一次。',
+            ),
+          ],
+        ),
+        SizedBox(height: 24),
+      ];
+
+  // ===== 老师视角 =====
+
+  List<Widget> _teacherSections() => const [
+        _Section(
+          title: '这份手册给谁 · 什么场景下用',
+          children: [
+            _Paragraph(
+              '这本手册给老师看。老师端是一个独立首页，底部四个菜单：'
+                  '班级 / 作业检查 / 公告 / 花名册 —— 只做班级管理这一件事，'
+                  '不做家长端的出题、积分、心愿。',
+            ),
+            _Bullet(
+              label: '班主任',
+              text: '建班、审批进班申请、发布公告、维护班级内学号、看全班所有科目的'
+                  '作业完成情况，还能把班主任转给本班已通过的任课老师。',
+            ),
+            _Bullet(
+              label: '任课老师',
+              text: '凭班级号申请加入别人的班，通过后只看自己负责那一科的作业。'
+                  '客户端怎么勾科目都不影响这个范围 —— 服务端按账号科目剪裁。',
+            ),
+            _Bullet(
+              label: '一个重要边界',
+              text: '老师看不到班里孩子的分数、错题、照片或手机号。'
+                  '这不是没做出来，是刻意留的权限边界。',
+            ),
+          ],
+        ),
+        SizedBox(height: 14),
+        _Section(
+          title: '① 建班与进班',
+          children: [
+            _Paragraph(
+              '班级号固定 8 位：2 位学校简称 + 6 位班号，比如 CS240601。'
+                  '建班时分别填这两段，服务端拼装、大写归一、自动查重 —— '
+                  '自己输入的班级号客户端不当数。',
+            ),
+            _Bullet(
+              label: '班主任建班',
+              text: '在「班级」页点右下角「+」，填学校简称和班号。'
+                  '建班的那个人自动就是班主任。',
+            ),
+            _Bullet(
+              label: '学生怎么进',
+              text: '学生到「伴学结伴 → 按班级号加入班级」输 8 位号。'
+                  '默认申请即加入；你在班级详情里打开「加入班级需要认证」后，'
+                  '申请会排队到「待确认的学生申请」，由你通过或拒绝。'
+                  '关掉开关时，排队的学生会一次性自动转为正式成员。',
+            ),
+            _Bullet(
+              label: '任课老师怎么进',
+              text: '入口在「个人信息设置 → 加入其他班级」（不在班级主页，'
+                  '这是低频动作）。你在「待确认老师」里通过后，'
+                  '他才能看本班作业；拒绝后可以重新申请。',
+            ),
+          ],
+        ),
+        SizedBox(height: 14),
+        _Section(
+          title: '② 每天看作业完成情况',
+          children: [
+            _Paragraph(
+              '进「作业检查」页，先选班级，再用顶部周历或右边的日历图标选日期。'
+                  '日期按 YYYY-MM-DD 筛的是「截止日」，不是当天随手交的时间。',
+            ),
+            _Bullet(
+              label: '科目怎么选',
+              text: '班主任能看所有科目：科目按主科/理科/文科/其他分组，'
+                  '可多选；一个都不勾等于全部科目。'
+                  '任课老师这里没有科目选择框 —— 默认就只显示自己负责那一科。',
+            ),
+            _Bullet(
+              label: '状态怎么读',
+              text: '完成状态可切「全部 / 全部完成 / 有未完成」。'
+                  '多科里只要一科没完成，该学生勾选科目的作业都会列出来，'
+                  '并按学生分组显示「已完成数/总数」，一眼看出哪科欠着。',
+            ),
+            _Bullet(
+              label: '「完成待修改」算完成',
+              text: '孩子已经交了、AI 也批了，只是还在等你或孩子更正的，'
+                  '状态标「完成待修改」，不写进「未完成」那一栏。'
+                  '真没交的才是红牌。点某个学生看逐题详情。',
+            ),
+          ],
+        ),
+        SizedBox(height: 14),
+        _Section(
+          title: '③ 发公告（只有班主任能发）',
+          children: [
+            _Paragraph(
+              '到「公告」页选班后发布，正文 1～500 字。发布时**必须选有效期**：'
+                  '1 / 3 / 7 / 30 天，默认 7 天。',
+            ),
+            _Bullet(
+              label: '到期会怎样',
+              text: '到期后公告自动从学生的班级公共区消失，但不会被删。'
+                  '老师页的「历史公告」里还看得到（标「已过期」，仍可撤回）；'
+                  '孩子在公告详情里切「历史」也能翻到。',
+            ),
+            _Bullet(
+              label: '老公告',
+              text: '这次加有效期之前发的公告没有期限，按「长期有效」处理，'
+                  '不会因为升级集体消失。',
+            ),
+            _Bullet(
+              label: '期限按服务器时间算',
+              text: '手机时间不准也不会提前或延后下架。',
+            ),
+          ],
+        ),
+        SizedBox(height: 14),
+        _Section(
+          title: '④ 花名册：名单、学号、性别底色',
+          children: [
+            _Paragraph(
+              '「花名册」页是本班同学名单，紧凑表格：一行 2～3 人，'
+                  '按学号竖排（数字学号按数值比，没填的排最后）。'
+                  '每格写「学号 姓名」，男生浅绿底、女生粉色底，性别来自学生档案。',
+            ),
+            _Bullet(
+              label: '只有班主任能改学号',
+              text: '点格子就能改班级内学号；任课老师的表格是只读的，点不动。'
+                  '这个学号只在班级内用，不写进学生档案。',
+            ),
+            _Bullet(
+              label: '看不到什么',
+              text: '名单只显示姓名、学号和性别底色 —— 不显示内部 id，'
+                  '更没有手机号。',
+            ),
+          ],
+        ),
+        SizedBox(height: 14),
+        _Section(
+          title: '常见疑问',
+          children: [
+            _Faq(
+              q: '为什么我勾了别的科，作业检查里还是没有？',
+              a: '任课老师只能看账号绑定的那一科，服务端会剪掉其他科，'
+                  '客户端勾选不参与过滤。要看全部科目请用班主任账号。',
+            ),
+            _Faq(
+              q: '学生申请进班后，花名册里怎么没有他？',
+              a: '开了「加入需要认证」时，申请先排队，要通过才成为正式成员。'
+                  '通过前他不会进花名册，也看不到班级作业。',
+            ),
+            _Faq(
+              q: '公告过期了是不是就没了？',
+              a: '没有。它只是不在学生的班级公共区显示，老师页「历史公告」里'
+                  '还看得到，仍可撤回；学生在公告详情切「历史」也能翻到。',
             ),
           ],
         ),

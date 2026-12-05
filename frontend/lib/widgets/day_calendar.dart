@@ -63,7 +63,10 @@ class DayUtil {
   /// 服务端那几条断言盯着「右开」这件事（见 `test/calendar.test.js`）。
   static ({DateTime from, DateTime to}) localDayWindow(DateTime day) {
     final start = dayOnly(day);
-    return (from: start.toUtc(), to: start.add(const Duration(days: 1)).toUtc());
+    return (
+      from: start.toUtc(),
+      to: start.add(const Duration(days: 1)).toUtc(),
+    );
   }
 
   /// 这个月的第一天（本地）。
@@ -118,7 +121,11 @@ class DayMarks {
       return 0;
     }
 
-    return DayMarks(homework: pick('homework'), workout: pick('workout'), checkin: pick('checkin'));
+    return DayMarks(
+      homework: pick('homework'),
+      workout: pick('workout'),
+      checkin: pick('checkin'),
+    );
   }
 }
 
@@ -154,6 +161,9 @@ class WeekStrip extends StatelessWidget {
   /// （同「它是加速手段，不是数据通路」的处置）。
   final Map<String, DayMarks>? marks;
 
+  /// 圆角。默认 18 保持既有页面不变；老师端班级页沿用计划页的 12。
+  final double radius;
+
   const WeekStrip({
     super.key,
     required this.selectedDate,
@@ -161,6 +171,7 @@ class WeekStrip extends StatelessWidget {
     required this.onDateSelected,
     this.onPickMonth,
     this.marks,
+    this.radius = 18,
   });
 
   @override
@@ -182,7 +193,7 @@ class WeekStrip extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -211,7 +222,9 @@ class WeekStrip extends StatelessWidget {
                       Text(
                         labels[index],
                         style: TextStyle(
-                          color: isSelected ? Colors.white : AppColors.textMuted,
+                          color: isSelected
+                              ? Colors.white
+                              : AppColors.textMuted,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -228,7 +241,11 @@ class WeekStrip extends StatelessWidget {
                       // SizedBox，选中今天时又去掉 —— 周历会在点「今天」时抖一下。
                       SizedBox(
                         height: 16,
-                        child: _FootNote(isToday: isToday, isSelected: isSelected, marks: dayMarks),
+                        child: _FootNote(
+                          isToday: isToday,
+                          isSelected: isSelected,
+                          marks: dayMarks,
+                        ),
                       ),
                     ],
                   ),
@@ -265,7 +282,11 @@ class _FootNote extends StatelessWidget {
   final bool isSelected;
   final DayMarks? marks;
 
-  const _FootNote({required this.isToday, required this.isSelected, this.marks});
+  const _FootNote({
+    required this.isToday,
+    required this.isSelected,
+    this.marks,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -376,17 +397,19 @@ class MonthPickerSheet extends StatefulWidget {
       backgroundColor: Colors.transparent,
       builder: (_) => ValueListenableBuilder<bool>(
         valueListenable: loading ?? ValueNotifier<bool>(false),
-        builder: (_, isLoading, child) => ValueListenableBuilder<Map<String, DayMarks>>(
-          valueListenable: marksNotifier ?? ValueNotifier<Map<String, DayMarks>>(marks),
-          builder: (_, liveMarks, child) => MonthPickerSheet(
-            selectedDate: selectedDate,
-            today: today,
-            earliestDate: earliestDate,
-            marks: liveMarks,
-            onMonthChanged: onMonthChanged,
-            loading: isLoading,
-          ),
-        ),
+        builder: (_, isLoading, child) =>
+            ValueListenableBuilder<Map<String, DayMarks>>(
+              valueListenable:
+                  marksNotifier ?? ValueNotifier<Map<String, DayMarks>>(marks),
+              builder: (_, liveMarks, child) => MonthPickerSheet(
+                selectedDate: selectedDate,
+                today: today,
+                earliestDate: earliestDate,
+                marks: liveMarks,
+                onMonthChanged: onMonthChanged,
+                loading: isLoading,
+              ),
+            ),
       ),
     );
   }
@@ -478,7 +501,10 @@ class _MonthPickerSheetState extends State<MonthPickerSheet> {
                 child: Text(
                   '${_month.year} 年 ${_month.month} 月',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               IconButton(
@@ -508,7 +534,10 @@ class _MonthPickerSheetState extends State<MonthPickerSheet> {
                     child: Text(
                       label,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                   ),
                 ),
@@ -521,9 +550,7 @@ class _MonthPickerSheetState extends State<MonthPickerSheet> {
             Row(
               children: [
                 for (var col = 0; col < 7; col++)
-                  Expanded(
-                    child: _dayCell(row * 7 + col - leading + 1, days),
-                  ),
+                  Expanded(child: _dayCell(row * 7 + col - leading + 1, days)),
               ],
             ),
 
@@ -540,13 +567,13 @@ class _MonthPickerSheetState extends State<MonthPickerSheet> {
                   widget.marks.isEmpty && !widget.loading
                       ? '这个月没有记录'
                       : '有记录的日期会显示小圆点',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textMuted,
+                  ),
                 ),
               ),
-              TextButton(
-                onPressed: _backToToday,
-                child: const Text('回到今天'),
-              ),
+              TextButton(onPressed: _backToToday, child: const Text('回到今天')),
               const SizedBox(width: 4),
               FilledButton(
                 // 取消：不返回日期（`pop()` 无参 → Future 完成值是 null）。
@@ -586,7 +613,9 @@ class _MonthPickerSheetState extends State<MonthPickerSheet> {
               ? AppColors.primary
               : (isToday ? AppColors.background : Colors.transparent),
           borderRadius: BorderRadius.circular(10),
-          border: isToday && !isSelected ? Border.all(color: AppColors.primary) : null,
+          border: isToday && !isSelected
+              ? Border.all(color: AppColors.primary)
+              : null,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -595,7 +624,9 @@ class _MonthPickerSheetState extends State<MonthPickerSheet> {
               '$dayNumber',
               style: TextStyle(
                 fontSize: 15,
-                fontWeight: isSelected || isToday ? FontWeight.w700 : FontWeight.w400,
+                fontWeight: isSelected || isToday
+                    ? FontWeight.w700
+                    : FontWeight.w400,
                 // 不可选：未来、或早于「第一条数据那天」。
                 color: !selectable
                     ? AppColors.border
@@ -614,7 +645,9 @@ class _MonthPickerSheetState extends State<MonthPickerSheet> {
                           height: 4,
                           margin: const EdgeInsets.symmetric(horizontal: 1),
                           decoration: BoxDecoration(
-                            color: isSelected ? Colors.white : AppColors.primary,
+                            color: isSelected
+                                ? Colors.white
+                                : AppColors.primary,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -667,7 +700,9 @@ class _MonthPickerSheetState extends State<MonthPickerSheet> {
 /// 但静态初始化顺序会变得不可预期（某一边的顶层常量变成 null），
 /// 而那种故障只在启动时出现、还依赖 import 顺序 —— 属于最难查的一类。
 /// 传函数就断开了这个环，顺带让测试不必构造真服务。
-typedef DayMarksFetcher = Future<Map<String, DayMarks>> Function(DateTime month);
+typedef DayMarksFetcher = Future<Map<String, DayMarks>> Function(
+  DateTime month,
+);
 
 class MonthPickerLauncher {
   const MonthPickerLauncher._();
@@ -683,7 +718,9 @@ class MonthPickerLauncher {
     DayMarksFetcher? fetchSummary,
     Map<String, DayMarks>? localMarks,
   }) async {
-    final marksNotifier = ValueNotifier<Map<String, DayMarks>>(localMarks ?? const {});
+    final marksNotifier = ValueNotifier<Map<String, DayMarks>>(
+      localMarks ?? const {},
+    );
     final loading = ValueNotifier<bool>(false);
     var disposed = false;
 

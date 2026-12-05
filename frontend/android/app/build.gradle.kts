@@ -76,7 +76,26 @@ android {
                 // 绝对路径换台机器就指向别人家去了，而这种错**不会报错，只会签错**。
                 storeFile = file(keystoreProperties["storeFile"] as String)
                 storePassword = keystoreProperties["storePassword"] as String
+                // 🔴 v1 必须显式打开：AGP 在 minSdk >= 24 时**默认关掉 v1**，
+                // 只签 v2。标准 Android 7.0+ 的安装器认 v2，但卓易通（鸿蒙容器）、
+                // 部分国产 ROM 的「应用安装」走的仍是老路径，只读 META-INF/*.RSA ——
+                // 读不到就报「该安装包未包含任何证书」。现象是**有的手机能装、有的不能**，
+                // 而不是「包坏了」。v1+v2 都签才能通吃；v1 不会削弱 v2 的安全性。
+                // ⚠️ AGP 9 里这两个属性标了 deprecated，但仍然是 signingConfigs DSL
+                // 上唯一可用的开关（v3 属性根本不存在，写了编译就报 Unresolved reference）。
+                @Suppress("DEPRECATION")
+                isV1SigningEnabled = true
+                @Suppress("DEPRECATION")
+                isV2SigningEnabled = true
             }
+        }
+        // 没有 key.properties 的机器走 debug key 时同样要补 v1，
+        // 否则同一份代码在不同构建机上产出的包「能不能装」不一样。
+        getByName("debug") {
+            @Suppress("DEPRECATION")
+            isV1SigningEnabled = true
+            @Suppress("DEPRECATION")
+            isV2SigningEnabled = true
         }
     }
 

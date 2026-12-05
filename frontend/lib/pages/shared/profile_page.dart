@@ -9,11 +9,15 @@ import '../../controllers/auth_controller.dart';
 import '../../controllers/parent_controller.dart';
 import '../../controllers/point_controller.dart';
 import '../../controllers/profile_controller.dart';
+import '../../controllers/update_controller.dart';
+import '../../models/subject_scope.dart';
 import '../../models/user_model.dart';
 import '../../models/user_profile_model.dart';
 import '../../repositories/ima_repository.dart';
+import '../../services/app_update_service.dart';
 import '../../services/database_service.dart';
 import '../../services/data_api_client.dart';
+import '../../widgets/class_join_card.dart';
 import '../../widgets/point_widgets.dart';
 import '../../widgets/update_widgets.dart';
 import '../student/widgets/tts_settings_sheet.dart';
@@ -32,6 +36,7 @@ class _ProfilePageState extends State<ProfilePage> {
   String gender = '未填写';
   String grade = '未填写';
   String term = '未填写';
+  String subject = '数学';
   final selectedHobbies = <String>{};
   final hobbies = const ['阅读', '运动', '音乐', '绘画', '编程', '旅行'];
   final profileController = Get.put(ProfileController());
@@ -58,6 +63,10 @@ class _ProfilePageState extends State<ProfilePage> {
           term = kTermOptions.contains(profile.term.trim())
               ? profile.term.trim()
               : kGradeUnset;
+          final subjectRaw = profile.subject.isNotEmpty
+              ? profile.subject
+              : (user.subject.isNotEmpty ? user.subject : '数学');
+          subject = kSubjectNames.contains(subjectRaw) ? subjectRaw : '数学';
           selectedHobbies
             ..clear()
             ..addAll(profile.hobbies);
@@ -123,6 +132,22 @@ class _ProfilePageState extends State<ProfilePage> {
             onChanged: (value) => setState(() => gender = value ?? '未填写'),
           ),
           const SizedBox(height: 14),
+          if (user?.role == 'teacher')
+            DropdownButtonFormField<String>(
+              initialValue: subject,
+              decoration: const InputDecoration(
+                labelText: '任教学科',
+                border: OutlineInputBorder(),
+              ),
+              items: [
+                for (final s in kSubjectNames)
+                  DropdownMenuItem<String>(value: s, child: Text(s)),
+              ],
+              onChanged: (value) {
+                if (value != null) setState(() => subject = value);
+              },
+            ),
+          if (user?.role == 'teacher') const SizedBox(height: 14),
           if (isStudent)
             DropdownButtonFormField<String>(
               initialValue: grade,
@@ -214,6 +239,14 @@ class _ProfilePageState extends State<ProfilePage> {
             // 设一次就该一直用，不该每听一道题都要重新挑一遍。
             const TtsSettingsTile(),
             const SizedBox(height: 12),
+            // 老师凭号加入别的班是很低频的动作，从班级主页挪到这里，
+            // 班级主页只留「我的班级 / 作业检查 / 公告」这条主线。
+            // 学生入口 2026-12-03 搬去「伴学结伴」：那里才是「和谁有关系」的
+            // 地方，个人信息页只留老师这一个低频入口。
+            if (user.role == 'teacher') ...[
+              const ClassJoinCard(role: 'teacher'),
+              const SizedBox(height: 12),
+            ],
             _AccountSecurityCard(
               phone: user.phone,
               hasPhone: user.hasPhone,
@@ -231,6 +264,15 @@ class _ProfilePageState extends State<ProfilePage> {
             // 更新卡片自己判断「服务端有没有更新包」：没有就渲染成空，
             // 不显示一个点了没反应的按钮。
             const UpdateCard(),
+            // 🔴 测试包**只能**从这张卡升级：启动检查永远只查正式清单
+            // （`main.dart` 那条硬规矩），而正式清单停在 11-29 那版，
+            // 比测试包旧 —— 所以上面那张卡对测试包永远显示「已是最新」，
+            // 按钮也是灰的。少了这一张，测试包就彻底没有升级入口，
+            // 而且不报任何错（2026-12-03 就是这样整晚收不到新包）。
+            if (UpdateController.currentChannel == UpdateChannel.beta) ...[
+              const SizedBox(height: 16),
+              const BetaUpdateCard(),
+            ],
             const SizedBox(height: 16),
             _SignOutCard(name: user.name, phone: user.phone, role: user.role),
           ],
@@ -251,6 +293,9 @@ class _ProfilePageState extends State<ProfilePage> {
         gender: gender == '未填写' ? '' : gender,
         grade: grade == '未填写' ? '' : grade,
         term: term == '未填写' ? '' : term,
+        subject: Get.find<AuthController>().currentUser.value?.role == 'teacher'
+            ? subject
+            : '',
         hobbies: selectedHobbies.toList(),
         bio: bioController.text.trim(),
       ),

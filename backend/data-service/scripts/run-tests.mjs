@@ -47,6 +47,7 @@ try {
           // 也就是说这条约束是靠**各文件自己干净**满足的，不是靠顺序。
           // 真要控顺序就得改文件名，别指望数组下标。
           'test/db-pool.test.js', // 不碰数据库，顺序上无所谓
+          'test/pg-local-cleanup.test.js', // 清场判据：删不掉就改名（也不碰库）
           'test/ops-scripts.test.js', // 运维脚本取址（cloudHost 单点）；不碰库、不联网
           'test/deploy-entry.test.js', // 线上入口：配置自检 + 事件归一化（也不碰库）
           // 迁移用哪个身份连库（也不碰库）。守的是「PGUSER 一个名字挂两个值」那个矛盾：
@@ -66,6 +67,9 @@ try {
           //    的实例：**没跑过的判据与没有判据等价，而且更危险 —— 它看着是绿的**。
           'test/attachments.test.js',
           'test/contract.test.js',
+          // 班级：老师建班 → 申请加入 → 发作业 → 接受/忽略（含越权反面与幂等）。
+          // 在 auth 之后跑：auth 的 before 会清空 app_user，级联带走班级行。
+          'test/classroom.test.js',
           'test/auth.test.js',
           'test/data.test.js',
           'test/images.test.js', // 照片字节链路（上传 / 落盘 / 按 id 读回）
@@ -180,7 +184,7 @@ try {
     // 「演示栈还开着」会表现成「起库失败、测试环境坏了」。
     //
     // `onLog` 接上 `log`：起库/收尾阶段本来就有几句话必须能传出来 ——
-    // 尤其是「测试库目录没删掉」那条警告（见 pg-local.js 的 removeDirWithRetry）。
+    // 尤其是「测试库目录删不掉，已改名」那条提示（见 pg-local.js 的 clearDatabaseDir）。
     // 不接的话它落进默认的空回调里，而下一次开跑会死在 initdb 上。
     {
       databaseDir: path.join(serviceRoot, '.pgdata-test'),

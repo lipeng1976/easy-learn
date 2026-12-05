@@ -157,3 +157,62 @@ export const STUDY_PLAN_STATUSES = Object.freeze([
   'completed',
   'expired',
 ]);
+
+/**
+ * 班级成员与作业回执的状态词（迁移 036）。
+ *
+ * `active` 与结伴关系的 `active` 值相同但语义不同：这里是「已经在班里」，
+ * 不是「家长已确认结伴」。分开导出是为了不把两件事的词源绑在一起——
+ * 将来班级要改成老师审批时，改的是这里的班级状态机，不会牵动结伴。
+ *
+ * 回执的三个值是一个单向状态机：`pending → accepted / ignored`，没有回头路。
+ * 忽略就是"没有任何其他动作"：作业不会新建，也不再出现在待处理列表里。
+ */
+export const CLASSROOM_MEMBER_STATUS = Object.freeze({
+  active: 'active',
+  pending: 'pending',
+  removed: 'removed',
+});
+export const CLASSROOM_MEMBER_ACTIVE = CLASSROOM_MEMBER_STATUS.active;
+// 入班认证开关（迁移 040）：申请后等待班主任确认；拒绝仍写 removed，
+// 允许该学生日后重新申请（applyToClassroom 的 ON CONFLICT 只重置 removed）。
+export const CLASSROOM_MEMBER_PENDING = CLASSROOM_MEMBER_STATUS.pending;
+export const CLASSROOM_STUDENT_DECISIONS = Object.freeze({
+  approve: CLASSROOM_MEMBER_STATUS.active,
+  reject: CLASSROOM_MEMBER_STATUS.removed,
+});
+
+export const CLASS_HOMEWORK_RECEIPT_STATUS = Object.freeze({
+  pending: 'pending',
+  accepted: 'accepted',
+  ignored: 'ignored',
+});
+export const CLASS_HOMEWORK_RECEIPT_DECIDED = Object.freeze([
+  CLASS_HOMEWORK_RECEIPT_STATUS.accepted,
+  CLASS_HOMEWORK_RECEIPT_STATUS.ignored,
+]);
+
+/**
+ * 任课老师的入班状态（迁移 037）。
+ *
+ * 与学生的 `active` 语义不同：老师申请后必须是 `pending`，
+ * 班主任确认才变成 `active`。拒绝写 `removed`（不用 rejected，
+ * 与 classroom_member 的状态值域保持一致）。
+ */
+export const CLASSROOM_TEACHER_STATUS = Object.freeze({
+  pending: 'pending',
+  active: 'active',
+  removed: 'removed',
+});
+export const CLASSROOM_TEACHER_ACTIVE = CLASSROOM_TEACHER_STATUS.active;
+export const CLASSROOM_TEACHER_DECISIONS = Object.freeze({
+  approve: CLASSROOM_TEACHER_STATUS.active,
+  reject: CLASSROOM_TEACHER_STATUS.removed,
+});
+
+/** 我与一个班的关系；班主任 = classroom.owner_user_id（单点真相）。 */
+export const CLASSROOM_ROLE = Object.freeze({
+  head: 'head',
+  teacher: 'teacher',
+  student: 'student',
+});

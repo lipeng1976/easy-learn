@@ -172,6 +172,10 @@ class HttpRelationshipRepository implements RelationshipRepository {
       // textOf 收敛成空串，与模型里 `required` 的形状对齐。
       studentName: textOf(row['studentName']),
       parentName: textOf(row['parentName']),
+      // 账号（手机号）：只有 `active` 的关系才有，服务端早就在 SQL 里
+      // 用 `case when status = 'active'` 剪过一刀；这里 null → 空串。
+      studentPhone: textOf(row['studentPhone']),
+      parentPhone: textOf(row['parentPhone']),
       status: relationshipStatusFromWire(textOf(row['status'])),
       // 本地那套 `createdAt` 是普通列，服务端给的是带 Z 的 UTC，必须转本地。
       // 模型没有这个字段，但若有需要按同样方式处理——此处仅保留解析习惯一致。

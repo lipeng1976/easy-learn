@@ -41,6 +41,9 @@ class _FakeCheckinRepo implements CheckinRepository {
   final List<CheckinSeed> seeds;
   final List<CheckinQuiz> quizzes;
 
+  /// 记录每次 getQuizzes 用哪个孩子查 —— 多孩家庭串库的判据靠它。
+  final List<String?> queriedStudentIds = [];
+
   @override
   Future<List<CheckinSeed>> loadSeeds({String? studentId, String? subject}) async => seeds;
 
@@ -60,6 +63,7 @@ class _FakeCheckinRepo implements CheckinRepository {
     int limit = 0,
     int offset = 0,
   }) async {
+    queriedStudentIds.add(studentId);
     // 与真仓库同口径：按「成绩行在不在」分未完成 / 已完成，再翻页。
     // 页面分区的判据全靠这里 —— 假仓库不实现过滤的话，把 done 的卷子
     // 塞进「未完成」列表这种错也测不出来。
@@ -136,6 +140,45 @@ void main() {
   }
 
   tearDown(Get.reset);
+
+  testWidgets('家长多孩：打卡页按选中的孩子取数，不看第一个结伴孩子', (tester) async {
+    // 复现 2026-12-04 的串库：家长绑了两个孩子，选中的是第二个（李雨霏），
+    // 但 bound.first 是第一个（憨憨）。修复前所有打卡查询都打去憨憨名下，
+    // 家长端只剩 1 份数学，学生端李雨霏却有 3 份 —— 还不报错。
+    Get.put(AuthController()).currentUser.value = UserModel(
+      id: 'par_001',
+      name: '李妈妈',
+      phone: '13800000002',
+      role: 'parent',
+      avatar: '👩',
+    );
+    Get.put<ParentController>(ParentController())
+      ..boundStudents.assignAll(const [
+        ParentChild(id: 'stu_first', name: '憨憨'),
+        ParentChild(id: 'stu_selected', name: '李雨霏'),
+      ])
+      ..selectedStudentId.value = 'stu_selected';
+    final repo = _FakeCheckinRepo();
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        initialRoute: '/checkin',
+        getPages: [
+          GetPage(name: '/checkin', page: () => CheckinPage(repository: repo)),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(repo.queriedStudentIds, isNotEmpty,
+        reason: '进页面就该发查询');
+    expect(repo.queriedStudentIds.every((id) => id == 'stu_selected'), isTrue,
+        reason:
+            '家长选中的是李雨霏，未完成+已完成+汇总三路都必须查 stu_selected；'
+            '拿到 stu_first（bound.first）就是串库');
+    expect(repo.queriedStudentIds.contains('stu_first'), isFalse,
+        reason: '不能有任何一路查到第一个孩子名下');
+  });
 
   testWidgets('家长点「设置今天的题」→ 设置页真的推上去', (tester) async {
     registerParent();

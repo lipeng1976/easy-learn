@@ -135,57 +135,120 @@ release 构建 248s → 包内 `lib/*/libapp.so` 三个 ABI 都含两个 FRP 地
 > （`git check-ignore`），因此 `frontend/build/`、`frontend/.dart_tool/`、签名材料
 > 这些本机产物存在时不会误报；未忽略的 `fake.env.prod` 仍会立刻把禁入项判红。
 
-## 8. 前台自我更新（2026-11-26）
+## 8. 前台自我更新：正式 / 测试双通道（2026-11-26 建，11-29 改造）
 
-**目标**：每次重新编译本机 APK 后，已装旧版在前台收到提醒，用户**手工**选择是否升级；
-绝不后台自动下载或静默安装。
+**目标**：开发过程中每次打包只出**测试版本**（`1.0.0-beta+时间戳`），客户端**不提示**，
+要验证必须手工点；只有明确要求「打正式版本 APK」时才加 `--stable` 重新构建正式包
+（`1.0.0+时间戳`），那时已装客户端启动自动收到升级提示。
+任何情况下都不后台自动下载、不静默安装。
 
-**服务端**（`backend/data-service/src/routes/app_update.js`，两条公开路由）：
+### 8.1 两条通道 = 两份清单（互不回落）
 
-| 端点 | 作用 |
-|---|---|
-| `GET /app/update` | 读 `UPDATE_PACKAGE_DIR/manifest.json`，回 `{available, latest}`；没配目录/没生成清单回 `available:false`，静默 |
-| `GET /app/download` | `raw: true`，按清单点名的 APK 回字节；`fileName` 必须裸名 + `.apk`，挡 `../` 穿越 |
+| 通道 | 清单 | 检查端点 | 下载端点 | 谁会触发 |
+|---|---|---|---|---|
+| **正式 stable** | `manifest.json` | `GET /app/update` | `GET /app/download` | 冷启动自动检查 + 个人页「版本更新」 |
+| **测试 beta** | `manifest-beta.json` | `GET /app/beta/update` | `GET /app/beta/download` | **只有**个人页「测试版本验证」手工点 |
 
-- 公开而非挂 `AuthGuard`：旧版可能因 bug 根本登不进去，更新检查必须在登录前可用。
-- `manifest.json` 只回契约字段（versionCode/versionName/changelog/fileName/size/sha256/publishedAt），
-  不回清单里的内部字段，也不回绝对路径。
+- 四条都是公开路由（`public: true`）：旧版可能因 bug 登不进去，更新检查必须在登录前可用。
+  两个下载端点 `raw: true`（APK 74MB 不能包进 JSON 信封）。
+- 每条通道**只读自己的清单**、只下自己清单点名的 APK。`fileName` 必须裸名 + `.apk`，
+  挡 `../` 穿越；清单不完整（versionCode=0 / sha256 非法 / 无文件名）一律回 `available:false`。
+- 缺目录 / 缺清单 = 静默 `available:false`，不弹红条、不抛异常（ima 那条硬规矩）。
+- ⚠️ **绝不回落**：测试通道没配时不能去读正式清单，正式通道也不能读测试清单。
+  后者一旦发生，开发期每打一次包就会让所有客户端弹升级，而界面完全正常。
+- `manifest.json` 路径与旧版客户端逐字一致 ⇒ **没升级过的旧包只在正式发布时收到提醒**，
+  不会被测试包打扰。
+- 清单只回 7 个契约字段（versionCode / versionName / changelog / fileName / size /
+  sha256 / publishedAt）；清单里的 `channel` 字段只给人工核对，不下发。
 - 本机 `D:\easy_learn_home\config\local.env` 加 `UPDATE_PACKAGE_DIR=D:/easy_learn_home/app-updates`。
   改完要重启数据服务（看门狗会拉起）。
 
-**客户端**：
+### 8.2 发布流程
 
-- `UpdateController.currentVersionCode` 读 `APP_VERSION_CODE` dart-define（默认 1）。
-- `main.dart` 冷启动后 post-frame 静默检查一次；有新版本弹确认框，只显示「下载并更新 / 稍后」。
-- 个人页「版本更新」卡片可手工触发；没有更新包时整卡不渲染。
-- 下载走 `http.StreamedResponse` 流式写 `getTemporaryDirectory()`，按 `sha256` 校验；
-  校验失败删掉坏包（否则下次会被相同大小骗过不再重下）。主地址失败自动切 FRP 备用。
-- 安装走 `MethodChannel('cn.easylearn.app/updater')` → Android `FileProvider` +
-  `ACTION_VIEW`。**卓易通容器能否拉起安装器未实测**：失败时 Dart 端显示 APK 完整路径，
-  让用户去文件管理器手动点装；绝不把「intent 发出去」说成「装好了」。
+```bash
+# ① 日常开发：构建 + 只发测试通道（默认行为）
+node scripts/tools/build-local-apk.mjs --host <IP> --data-port 13390 --ai-port 13391 \
+  --changelog "本次要验证的改动"
+#    → versionName=1.0.0-beta+202611291200，写 manifest-beta.json，客户端不提示
 
-**构建脚本**（`scripts/tools/build-local-apk.mjs`）：
+# ② 验证设备上手工点：个人页 →「测试版本验证」→「检查测试版本」→ 下载并安装
+#    （这张卡片 initState 一个请求都不发，也不会自动弹窗）
 
-- 每次构建用 epoch 秒当 `versionCode`（`--build-number` + `APP_VERSION_CODE` 双写），
-  解决历史所有包 `versionCode=1` 导致无法判断新旧的问题；2038 年前不溢出。
-- 构建成功后把 APK 和 `manifest.json` 一起拷到 `UPDATE_PACKAGE_DIR`；
-  `--changelog "…"` 可指定更新说明，`--no-publish` 可只构建不发布。
-- 清单先写临时文件再整体覆盖，避免客户端读到半截 JSON。
+# ③ 验证通过、明确要发正式版时：同一条命令加 --stable，重新打一份正式包
+node scripts/tools/build-local-apk.mjs --host <IP> --data-port 13390 --ai-port 13391 \
+  --stable --changelog "正式版 1.1"
+#    → versionName=1.0.0+202611291200，写 manifest.json，已装客户端下次启动收到提示
+```
 
-**验收（真跑）**：
+- 两个通道的差异是**显式开关**，不是默认结果的副产品：
 
-- 服务端 7 条判据真跑通过；证伪：临时去掉公开 raw 分支，恰好「APK 必须是 Buffer」那条红。
-- 客户端 7 条判据真跑通过；证伪：临时关掉 sha256 校验，恰好「sha256 不匹配」那条红。
-- 真 HTTP：`GET /app/update` 回 `versionCode=1795656761`；`GET /app/download` 回 200 +
-  `application/vnd.android.package-archive` + 77,971,251 字节，首字节 `PK`；
-  公网 `8.138.227.136:13390/app/update` 同样 200。
-- APK `aapt dump badging` 的 versionName=`1.0.0+202611260132`；三个 ABI 的 `libapp.so`
-  都含该字符串；v2 签名指纹与 10-28 旧包一致，可直接覆盖安装。
-- `npm run verify` 12 项全绿；`flutter analyze` 无 error（仅剩 2 条历史 info）。
+  | | 测试（默认） | 正式（`--stable`） |
+  |---|---|---|
+  | versionName | `1.0.0-beta+时间戳` | `1.0.0+时间戳` |
+  | 清单 | `manifest-beta.json` | `manifest.json` |
+  | 烧入通道 | `APP_UPDATE_CHANNEL=beta` | `APP_UPDATE_CHANNEL=stable` |
+  | 客户端行为 | 只有手工点「测试版本验证」 | 冷启动自动提示 |
+
+- 正式包文件名带 `-stable` 后缀（`…-<时间戳>-stable.apk`），同一分钟各构建一次也不会互相覆盖。
+- `--no-publish` 可只构建不发布，`--update-dir` 可换目录。
+- 云版 / 老包没烧 `APP_UPDATE_CHANNEL` ⇒ 按正式版处理，行为与改动前一致。
+- ⚠️ **首台设备要先手工装一次带测试入口的新包**（USB / 局域网传文件都行）。
+  线上 11-29 那个正式包里还没有「测试版本验证」卡片，它只能走正式通道。
+- 🔴 **「测试版本验证」卡片只在本机是测试构建时出现**（`APP_UPDATE_CHANNEL=beta`）。
+  它没挂进个人页时**不报任何错**：上面那张「版本更新」走正式通道，而正式清单比测试包旧，
+  于是一直显示「当前已是最新版本」、按钮是灰的 —— 表现就是「测试包不能更新了」
+  （2026-12-03 实际发生过一次，卡片在改个人信息页时被删掉了）。
+  `scripts/verify.mjs` 第 13 段有一条静态契约盯着 `profile_page.dart` 里的这张卡。
+
+### 8.3 客户端提示规则（`UpdateController.shouldPromptStable`）
+
+| 情况 | 弹窗？ |
+|---|---|
+| 正式清单 versionCode **大于**已装 | ✅ 弹（正式包、测试包都弹） |
+| 正式清单 versionCode **小于**已装 | ❌ 不弹（Android 拒绝降级覆盖安装） |
+| 相等 + 装的是正式包 | ❌ 不弹 |
+| 相等 + 装的是测试包 + **是另一份包** | ✅ 弹「装回正式版」 |
+| 相等 + 装的是测试包 + **清单指向的就是这个包** | ❌ 不弹 |
+
+⚠️ 最后一条靠 `versionName` 相等识别。正常流程下正式包是重新构建的、versionCode
+必然更大（走第 1 条），这条只在版本码撞车或清单被手工改过时兜底 —— 否则会
+**每次启动都弹一次**。后来出了更新的正式版时走第 1 条，测试用户照样收得到提醒。
+
+其余链路不变：下载走 `http.StreamedResponse` 流式写 `getTemporaryDirectory()`，
+按 sha256 校验（失败删坏包，否则下次被相同大小骗过不再重下）；主地址失败切 FRP 备用；
+安装走 `MethodChannel('cn.easylearn.app/updater')` → `FileProvider` + `ACTION_VIEW`。
+**卓易通容器能否拉起安装器未实测**：失败时显示 APK 完整路径让人去文件管理器点装，
+绝不把「intent 发出去」说成「装好了」。
+
+### 8.4 验收（真跑）
+
+- 服务端 `node --test test/app_update.test.js`：**10/10 绿**。证伪：临时让 beta 通道
+  误读 `manifest.json`，恰好 4 条双通道判据红、其余 6 条仍绿。
+- 前端 `flutter test` 三个文件（app_update / update_card / update_channel）：**25/25 绿**，
+  含「真实 app 路径不注入 controller 时自动注册 beta 实例」那条。
+  证伪三轮：① 让 `BetaUpdateCard` 偷偷自动检查 → 3 条测试卡片判据全红、正式卡片 3 条仍绿；
+  ② 默认写 `manifest.json`（去掉通道分流）→ 恰好「默认发测试包」那条红；
+  ③ 测试包版本名去掉 `-beta` → 同一条红。
+- `flutter analyze` 本次 3 个文件 **0 issues**。
+- 构建脚本 `--dry-run --no-probe` 两条通道各跑一次：
+  默认 → `--build-name=1.0.0-beta+202611290338`、`APP_UPDATE_CHANNEL=beta`、发布通道测试；
+  加 `--stable` → `--build-name=1.0.0+202611290338`、`APP_UPDATE_CHANNEL=stable`、发布通道正式。
+  两次补丁全部还原，`git status` 前后无差异。
+- **真 HTTP（本机 8788，需 `--noproxy '*'` 绕开本机代理）**：`GET /app/update` 200 且仍回
+  11-29 那份正式清单（`versionCode=1795913357`，一字未改）；`GET /app/beta/update` 200
+  + `available:false`（测试清单尚未生成，静默降级）；`GET /app/beta/download` 404；
+  反面：不存在路径 404、不带票的 `/data/bootstrap` 401 —— 新端点已加载且鉴权链未受影响。
+  ⚠️ 正式通道清单文件本身保持 11-29 原样，直到第一次明确打正式包（`--stable`）。
+- 历史（11-26 单通道版）：服务端 7 条 + 客户端 7 条真跑通过；真 HTTP
+  `GET /app/update` 回 200、`GET /app/download` 回首字节 `PK`；`npm run verify` 12 项绿。
+  11-29 换 IP 后的正式包验收记录在 §10。
 
 **已知历史遗留**（非本次引入，未改）：`npm test` 的 `quota-positions` 判据、
 前端 5 条跨栈对照/批处理测试仍读迁移前路径（`serverless/...`、`lib/...`、`tools/`），
 因此全量套件里有 6 条红；本次新增判据独立全绿。
+另：当前工作区在途的「朗读打卡」功能有 3 条 `flutter analyze` error
+（`ReadAloudRepository.downloadReadAloudAudio` / `uploadReadAloudAudio` 三个类缺实现），
+与本次更新通道改动无关，未顺手修。
 
 ## 9. 登录留痕（030）
 

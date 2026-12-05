@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../constants/app_colors.dart';
 import '../../controllers/auth_controller.dart';
+import '../../models/subject_scope.dart';
 import '../../utils/pop_route.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -17,6 +18,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
   String selectedRole = 'student';
+  String selectedSubject = '数学';
   bool _agreed = false;
 
   @override
@@ -55,7 +57,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       ),
                       const SizedBox(height: 8),
                       const Text(
-                        '注册后可使用学生或家长端功能',
+                        '注册后可使用学生、家长或教师端功能',
                         style: TextStyle(color: AppColors.textMuted),
                       ),
                       const SizedBox(height: 24),
@@ -76,8 +78,41 @@ class _RegisterPageState extends State<RegisterPage> {
                             onTap: () =>
                                 setState(() => selectedRole = 'parent'),
                           ),
+                          const SizedBox(width: 12),
+                          _RoleOption(
+                            label: '教师',
+                            value: 'teacher',
+                            selected: selectedRole == 'teacher',
+                            onTap: () =>
+                                setState(() => selectedRole = 'teacher'),
+                          ),
                         ],
                       ),
+                      if (selectedRole == 'teacher') ...[
+                        const SizedBox(height: 14),
+                        DropdownButtonFormField<String>(
+                          initialValue: selectedSubject,
+                          decoration: const InputDecoration(
+                            labelText: '任教学科',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: [
+                            for (final s in kSubjectNames)
+                              DropdownMenuItem<String>(value: s, child: Text(s)),
+                          ],
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() => selectedSubject = value);
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '科目决定任课老师能看哪个学科的作业，注册后可在资料里改。',
+                          style: TextStyle(
+                              fontSize: 12, color: AppColors.textMuted),
+                        ),
+                      ],
                       const SizedBox(height: 18),
                       TextField(
                         controller: phoneController,
@@ -193,6 +228,7 @@ class _RegisterPageState extends State<RegisterPage> {
       phoneController.text,
       passwordController.text,
       selectedRole,
+      subject: selectedRole == 'teacher' ? selectedSubject : null,
     );
   }
 }

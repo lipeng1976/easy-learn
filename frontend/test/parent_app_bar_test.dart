@@ -88,19 +88,23 @@ void main() {
   // 这一条是 `isExpanded: true` 单独的责任：没有它，下拉控件内部会拿到
   // **无界宽度**（详见 `child_selector.dart` 里那段），`Flexible` 根本轮不到
   // 生效 —— 3 个字的短名字恰好塞得下，所以上面那组用例**证不出**这一条。
+  //
+  // ⚠️ 2026-12-03 下拉改小（17 号 → 13 号、上限 150dp）之后，原来那个
+  // 6 字的名字在 13 号下已经放得下了，「应当被省略」的前提不成立。
+  // 换成一个真放不下的长名字，判据才还在测它自己声称的那件事。
   testWidgets('名字很长时缩名字，不溢出、也不能缩成看不见', (tester) async {
     await pumpAppBar(
       tester,
       width: 360,
       students: const [
-        ParentChild(id: 'stu_0', name: '欧阳慕容慕容'),
+        ParentChild(id: 'stu_0', name: '欧阳慕容慕容慕容慕容慕容慕容'),
         ParentChild(id: 'stu_1', name: '林小桐'),
       ],
     );
 
     expect(tester.takeException(), isNull, reason: '长名字不该把标题行撑破');
 
-    final name = tester.renderObject<RenderParagraph>(find.text('欧阳慕容慕容'));
+    final name = tester.renderObject<RenderParagraph>(find.text('欧阳慕容慕容慕容慕容慕容慕容'));
     expect(
       name.size.width,
       greaterThan(0),
