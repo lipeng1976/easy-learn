@@ -26,6 +26,7 @@ import '../repositories/user_repository.dart';
 import '../repositories/wish_repository.dart';
 import '../repositories/workout_repository.dart';
 import '../services/database_service.dart';
+import '../services/default_child.dart';
 import '../services/local_seed_service.dart';
 import '../services/review_service.dart';
 
@@ -40,6 +41,9 @@ class ParentController extends GetxController {
     StudyPlanRepository? studyPlans,
     WorkoutRepository? workouts,
     NotificationRepository? notifications,
+    /// 默认孩子的读写。只为测试注入；线上走 `DefaultChildSettings`（本机 app_setting）。
+    Future<String?> Function(String parentId)? readDefaultChild,
+    Future<void> Function(String parentId, String childId)? writeDefaultChild,
   }) : _homework = homework ?? DatabaseService.instance,
        _relationships = relationships ?? DatabaseService.instance,
        _users = users ?? DatabaseService.instance,
@@ -47,7 +51,9 @@ class ParentController extends GetxController {
        _wishes = wishes ?? DatabaseService.instance,
        _studyPlans = studyPlans ?? DatabaseService.instance,
        _workouts = workouts ?? DatabaseService.instance,
-       _notifications = notifications ?? DatabaseService.instance;
+       _notifications = notifications ?? DatabaseService.instance,
+       _readDefaultChild = readDefaultChild ?? DefaultChildSettings.load,
+       _writeDefaultChild = writeDefaultChild ?? DefaultChildSettings.save;
 
   final HomeworkRepository _homework;
   final RelationshipRepository _relationships;
@@ -57,6 +63,8 @@ class ParentController extends GetxController {
   final StudyPlanRepository _studyPlans;
   final WorkoutRepository _workouts;
   final NotificationRepository _notifications;
+  final Future<String?> Function(String parentId) _readDefaultChild;
+  final Future<void> Function(String parentId, String childId) _writeDefaultChild;
 
   final RxList<HomeworkItem> homeworkList = <HomeworkItem>[].obs;
 
@@ -87,6 +95,14 @@ class ParentController extends GetxController {
   /// 已结伴的孩子（数据隔离：家长只能查看结伴孩子的信息）
   final RxList<ParentChild> boundStudents = <ParentChild>[].obs;
   final RxString selectedStudentId = ''.obs;
+
+  /// 家长设定的默认孩子（按家长账号隔离，存本机）。
+  /// 空 = 没设过或默认孩子已解绑；界面据此显示「未设置」。
+  ///
+  /// ⚠️ 与 `selectedStudentId` **分开两个状态**，不能合成一个：
+  /// 顶栏切换只改 `selectedStudentId`（本次查看），不该悄悄改掉默认 ——
+  /// 否则「暂时看看老二」会变成下次登录也进老二，正是用户要防的。
+  final RxString defaultStudentId = ''.obs;
 
   /// 底部导航当前所在页。
   ///
@@ -193,6 +209,46 @@ class ParentController extends GetxController {
     _checkWishReminders();
   }
 
+  /// 加载结伴列表后定位到默认孩子。公开给判据直接调用 —— 生产与测试
+  /// 共用同一段逻辑，避免测试里另写一份「复刻版」而空转。
+  ///
+  /// 判据是「当前选中无效（空或已解绑）」才用默认填：回前台、下拉刷新也走
+  /// 这里，但不能把家长刚在顶栏切到的孩子拽回默认。与原来「填第一个」是
+  /// 同一个落点，只是来源从 first 换成设定值。
+  ///
+  /// 默认孩子被解绑时它不在 boundStudents 里，自然回退 first —— 不需要清
+  /// 设置：重新结伴后默认仍生效，这正是「设定」该有的持久性。
+  Future<void> applyDefaultChild(String parentId) async {
+    if (boundStudents.isEmpty) {
+      defaultStudentId.value = '';
+      return;
+    }
+    final saved = await _readDefaultChild(parentId);
+    final valid = saved != null && boundStudents.any((c) => c.id == saved)
+        ? saved
+        : null;
+    defaultStudentId.value = valid ?? '';
+    if (!boundStudents.any((c) => c.id == selectedStudentId.value)) {
+      selectedStudentId.value = valid ?? boundStudents.first.id;
+    }
+  }
+
+  /// 把某个结伴孩子设为默认：下次（重新）进家长端就先看他。
+  ///
+  /// 只改默认、不动 `selectedStudentId` —— 设置完仍停留在家长当前正在看的
+  /// 那个孩子，不会有「点设为默认，页面突然跳走」的错愕。
+  /// 写入失败由 `_writeDefaultChild` 内部吞掉（设置项不是关键路径），
+  /// 但内存里的 `defaultStudentId` 照常更新：本次会话里它已经是默认。
+  Future<void> setDefaultStudent(String childId) async {
+    if (!boundStudents.any((c) => c.id == childId)) return;
+    final parentId = Get.isRegistered<AuthController>()
+        ? Get.find<AuthController>().currentUser.value?.id
+        : null;
+    if (parentId == null) return;
+    await _writeDefaultChild(parentId, childId);
+    defaultStudentId.value = childId;
+  }
+
   /// 数据是否归属于任一结伴孩子；历史空 studentId 兜底归属于 stu_001
   bool _belongsToBound(Set<String> boundIds, String studentId) =>
       boundIds.contains(studentId) ||
@@ -232,6 +288,7 @@ class ParentController extends GetxController {
         // （本文件 849 / 876 / 917 行等处），症状是那些操作报 403，
         // 而家长完全看不出为什么 —— 界面上他已经「没有孩子」了。
         selectedStudentId.value = '';
+        defaultStudentId.value = '';
         return;
       }
       final users = await _users.queryUsersByIds(
@@ -245,10 +302,7 @@ class ParentController extends GetxController {
           ),
         ),
       );
-      if (boundStudents.isEmpty ||
-          !boundStudents.any((child) => child.id == selectedStudentId.value)) {
-        selectedStudentId.value = boundStudents.first.id;
-      }
+      await applyDefaultChild(parentId);
       homeworkList.value = await _homework
           .queryHomeworkByStudentIds(studentIds.toList());
     } catch (_) {

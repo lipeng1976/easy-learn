@@ -584,6 +584,45 @@ for (const [ok, label] of helpContracts) {
   else failures.push(`使用帮助契约缺失：${label}`);
 }
 
+// ── 默认孩子（2026-12-05） ────────────────────────────────────────────
+// 多孩家长打开 App 先看谁。三个坑都"不报错，只是看错孩子"：
+//   ① 每次都从第一个孩子开始（设定没生效）；
+//   ② 顶栏切一下老二就把默认改了（临时查看变成长期设定）；
+//   ③ 两个家长账号共用一台手机时默认串号（key 没带 parentId）。
+const defaultChildServiceSrc = read(
+  path.join(ROOT, 'frontend/lib/services/default_child.dart'),
+);
+const parentCtrlSrc = read(
+  path.join(ROOT, 'frontend/lib/controllers/parent_controller.dart'),
+);
+const defaultChildCardSrc = read(
+  path.join(ROOT, 'frontend/lib/widgets/default_child_card.dart'),
+);
+const defaultChildContracts = [
+  [defaultChildServiceSrc.includes("static const String prefix = 'parent.defaultStudent.'")
+    && defaultChildServiceSrc.includes('keyFor(parentId)'),
+    '默认孩子 key 按家长账号隔离（两个账号不串）'],
+  [parentCtrlSrc.includes('Future<void> applyDefaultChild(String parentId)')
+    && parentCtrlSrc.includes('selectedStudentId.value = valid ?? boundStudents.first.id'),
+    '冷启动选中默认孩子；默认无效才回退第一个'],
+  [parentCtrlSrc.includes('Future<void> setDefaultStudent(String childId)')
+    && parentCtrlSrc.includes('await _writeDefaultChild(parentId, childId);')
+    && !parentCtrlSrc.includes('selectedStudentId.value = childId;\n    defaultStudentId.value'),
+    '设默认只写设置、不改当前查看的孩子（顶栏切换不落盘）'],
+  [defaultChildCardSrc.includes('students.length < 2')
+    && defaultChildCardSrc.includes('onSetDefault(child.id)'),
+    '默认孩子卡只在多孩时显示，点选调用 setDefaultStudent'],
+  [profilePageSrc.includes('user.role == \'parent\' && Get.isRegistered<ParentController>()')
+    && profilePageSrc.includes('DefaultChildCard('),
+    '个人页只对已注册控制器的家长显示默认孩子设置'],
+  [fs.existsSync(path.join(ROOT, 'frontend/test/default_child_test.dart')),
+    '默认孩子判据文件存在（防"写了功能没进全量 test"）'],
+];
+for (const [ok, label] of defaultChildContracts) {
+  if (ok) passes.push(label);
+  else failures.push(`默认孩子契约缺失：${label}`);
+}
+
 // ── 输出 ────────────────────────────────────────────────────────────────
 for (const p of passes) console.log(`  ✅ ${p}`);
 for (const w of warnings) console.log(`  ⚠️  ${w}`);
