@@ -64,10 +64,18 @@ class HttpPointRepository implements PointRepository, PointAccountSource {
   ///     不返回 0 假装「没记过分」）。
   @override
   Future<PointAccount> queryPointAccount(String studentId) async {
-    final data = await _api.getJson(
-      '/data/points/ledger',
-      query: {'studentId': studentId},
-    );
+    final query = <String, Object?>{'studentId': studentId};
+    var data = await _api.getJson('/data/points/ledger', query: query);
+
+    // 权威 account 绝不能从截断明细派生。缓存命中一份**服务端修复前**落盘的
+    // 旧账本载荷时它没有 account：此时按行 balance + 50 条明细兜底，余额看着对
+    // （773），累计却错（159/120），而且读的是缓存、永远不会自我纠正 ——
+    // 表现就是「一瞬间对、刷新又变回错的」。强制打一次真网络拿权威值并写回缓存。
+    // 真·老服务端刷新后仍没有 account 时，落到下面的行 balance 兜底，行为不变。
+    if (data['account'] is! Map && data['items'] is List) {
+      data = await _api.getJsonFresh('/data/points/ledger', query: query);
+    }
+
     final account = data['account'];
     if (account is Map) {
       return PointAccount(

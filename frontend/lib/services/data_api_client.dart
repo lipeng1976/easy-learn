@@ -288,6 +288,27 @@ class DataApiClient {
   }) =>
       _readWithCache(path, query);
 
+  /// 绕过缓存**强制打一次真网络**，并把结果写回缓存。
+  ///
+  /// 存在的理由只有一条：**权威值绝不能从残缺的缓存派生**。账本 `account`
+  /// （余额/累计获得/累计兑换）是全表聚合出来的，而明细 `items` 只有最近 50 条。
+  /// 服务端修复前的旧缓存里没有 `account`，若 reader 只是命中它、拿每行 balance
+  /// + 截断明细兜底，余额看着对（773）、累计却错（实测 159/120，真值 936/163）——
+  /// 而且因为读的是缓存，永远不会被纠正。这与 `_revalidate` 的后台刷新不同：
+  /// 那条是「过期了顺手换新的，先给旧数据」，这里要的是「这次就要权威值」。
+  ///
+  /// 拿不到缓存键（本地模式/未登录）时退化为普通 `_send`，行为不变。
+  Future<Map<String, dynamic>> getJsonFresh(
+    String path, {
+    Map<String, Object?>? query,
+  }) async {
+    final data = await _send('GET', path, query: query);
+    final cache = this.cache;
+    final key = cache == null ? null : _cacheKey(path, query);
+    if (cache != null && key != null) await cache.store(key, data);
+    return data;
+  }
+
   Future<Map<String, dynamic>> postJson(
     String path, {
     Object? body,

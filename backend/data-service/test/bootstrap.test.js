@@ -291,6 +291,27 @@ test('narrow 段对「当前这个孩子」与单端点一致', async () => {
   }
 });
 
+test('pointLedger 段必须带**权威 account**，与单端点逐字段一致', async () => {
+  // 账户聚合（余额/累计获得/累计兑换/笔数）是全表算出来的，items 只有最近 50 条。
+  // 预取段若只留 items、把 account 丢了，冷启动缓存就永远缺权威值：
+  // 余额靠每行 balance 兜底看着对，累计却从截断明细派生（实测 159/120，真值 936/163），
+  // 而且因为命中缓存不再打网络，这个值一直不会被纠正。
+  const data = await bootstrap(parentToken, { studentId: 'stu_002' });
+  const res = await call('GET', '/data/points/ledger', {
+    token: parentToken,
+    query: { studentId: 'stu_002' },
+  });
+  assert.equal(res.status, 200);
+  const singleAccount = res.json.data.account;
+  assert.ok(singleAccount, '单端点必须带 account（这条判据的前提）');
+  assert.deepEqual(
+    data.sections.pointLedger.account,
+    singleAccount,
+    '预取段的 account 必须与单端点一致 —— listOf 只取 items 把它丢了就会在这里变红',
+  );
+  assert.equal(singleAccount.balance, 3, 'stu_002 种子只有一笔打卡 3 分');
+});
+
 test('每一条有数据的段都**不是空的**（否则上面的等价是 []===[]，什么都没验到）', async () => {
   // 这条判据是为了让「等价」这个断言有分量：种子里的 homework / wish /
   // point_ledger / homework_image / study_plan 都有行，若哪天种子被清掉，

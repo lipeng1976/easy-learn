@@ -737,6 +737,9 @@ const leakedSwitchContracts = [
 const pointsRouteSrc = read(
   path.join(ROOT, 'backend/data-service/src/routes/points.js'),
 );
+const bootstrapRouteSrc = read(
+  path.join(ROOT, 'backend/data-service/src/routes/bootstrap.js'),
+);
 const pointCtrlSrc = read(
   path.join(ROOT, 'frontend/lib/controllers/point_controller.dart'),
 );
@@ -760,7 +763,7 @@ const balanceContracts = [
     && pointsRouteSrc.includes('count(*) filter (where ${ALIVE})::int as entry_count'),
     '服务端流水查询返回全表聚合 account（不拿截断 items 求和）'],
   [httpPointSrc.includes('implements PointRepository, PointAccountSource')
-    && httpPointSrc.includes("final data = await _api.getJson(")
+    && httpPointSrc.includes("await _api.getJson('/data/points/ledger'")
     && httpPointSrc.includes("final account = data['account'];"),
     '客户端 HTTP 仓储实现权威 account 读取'],
   [pointCtrlSrc.includes('Future<PointAccount> _accountFor(String studentId)')
@@ -785,6 +788,14 @@ const balanceContracts = [
   [dataApiSrc.includes('await cache.store(key, Map<String, dynamic>.from(payload));')
     && !dataApiSrc.includes("cache.store(key, <String, dynamic>{'items': items})"),
     '首屏预取整段原样缓存，不把账本 account 丢成只有 items'],
+  [bootstrapRouteSrc.includes('function sectionPayload(value)')
+    && bootstrapRouteSrc.includes('? { ok: true, ...sectionPayload(r.value) }')
+    && !bootstrapRouteSrc.includes('? { ok: true, items: listOf(r.value) }'),
+    '服务端预取段保留 handler 的附加字段（pointLedger 的 account 不再被 listOf 丢掉）'],
+  [dataApiSrc.includes('Future<Map<String, dynamic>> getJsonFresh(')
+    && httpPointSrc.includes("if (data['account'] is! Map && data['items'] is List)")
+    && httpPointSrc.includes("_api.getJsonFresh('/data/points/ledger'"),
+    '账本缓存缺 account 时强制打真网络拿权威值（存量坏缓存自愈）'],
 ];
 for (const [ok, label] of balanceContracts) {
   if (ok) passes.push(label);

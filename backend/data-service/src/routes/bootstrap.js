@@ -273,7 +273,7 @@ export async function readBootstrap(client, ctx) {
     if (section.scope === 'broad') {
       const r = await guarded(client, section.name, () => section.run(client, ctx));
       sections[section.name] = r.ok
-        ? { ok: true, items: listOf(r.value) }
+        ? { ok: true, ...sectionPayload(r.value) }
         : { ok: false, error: r.error };
       if (!r.ok) failed.push(section.name);
       continue;
@@ -288,7 +288,7 @@ export async function readBootstrap(client, ctx) {
       }
       const r = await guarded(client, section.name, () => section.run(client, scopeTo(ctx, actingStudentId)));
       sections[section.name] = r.ok
-        ? { ok: true, items: listOf(r.value) }
+        ? { ok: true, ...sectionPayload(r.value) }
         : { ok: false, error: r.error };
       if (!r.ok) failed.push(section.name);
       continue;
@@ -299,7 +299,7 @@ export async function readBootstrap(client, ctx) {
     for (const sid of students) {
       const r = await guarded(client, `${section.name}:${sid}`, () => section.run(client, scopeTo(ctx, sid)));
       byStudent[sid] = r.ok
-        ? { ok: true, items: listOf(r.value) }
+        ? { ok: true, ...sectionPayload(r.value) }
         : { ok: false, error: r.error };
       // 失败的段名带上学生 id：家长有两个孩子时，「哪个孩子的照片读不出来」
       // 是排查的第一句话，而只写 `homeworkImages` 会让它变成一句要重新查的疑问。
@@ -326,4 +326,29 @@ export async function readBootstrap(client, ctx) {
 function listOf(value) {
   const items = value?.items;
   return Array.isArray(items) ? items : [];
+}
+
+/**
+ * 把一段 handler 的返回值组装成对客户端下发的段载荷。
+ *
+ * `items` 照旧归一化成数组（[listOf] 的约定），但**不能只留 items**：
+ * 有的段除了明细还带聚合出来的附加字段 —— 目前是 `pointLedger` 的 `account`
+ * （余额 / 累计获得 / 累计兑换 / 笔数，全表算出来的权威值）。
+ *
+ * ⚠️ 这里如果只写 `{ ok: true, items: listOf(r.value) }`，附加字段就悄悄丢了：
+ * 客户端首屏预取把这段铺进读缓存，之后一直命中它、不再打单端点，
+ * 于是账本余额靠每行的 `balance` 兜底看着对，累计获得/兑换却从截断的
+ * 最近 50 条派生（实测 159/120，真值 936/163），而且永远不会被纠正。
+ *
+ * 只透传**附加字段**，不碰 `items` / `ok` / `error` 这些组装层自己管的键：
+ * handler 万一返回了 `items` 之外的同名键，也以这里的归一化结果为准。
+ */
+function sectionPayload(value) {
+  const out = { items: listOf(value) };
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    for (const key of Object.keys(value)) {
+      if (key !== 'items') out[key] = value[key];
+    }
+  }
+  return out;
 }

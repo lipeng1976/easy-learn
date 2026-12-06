@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:easy_learn_app/services/data_api_client.dart';
 import 'package:easy_learn_app/services/data_config.dart';
 import 'package:easy_learn_app/services/http_point_repository.dart';
+import 'package:easy_learn_app/services/read_cache.dart';
+import 'package:easy_learn_app/services/session_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -65,6 +67,68 @@ void main() {
     // 三条活记录：+10、+8、+6 = 24；冲正与已撤销的都被 PointAccount.fromLedger 跳过。
     expect((await repo.queryPointAccount('stu_1')).balance, 24);
   });
+
+  test('存量坏缓存缺 account：强制打真网络拿权威值，累计不从截断明细派生', () async {
+    // 这正是「一瞬间对了，刷新又变回 159/120」的尾巴：
+    // 服务端修复前预取落盘的缓存缺 account。它命中时若直接按行 balance +
+    // 截断明细派生，余额看着对(773)、累计却错(24)。必须绕过缓存重取一次。
+    final stale = ledgerPayload(includeAccount: false);
+    final fresh = ledgerPayload(includeAccount: true); // account: 49/60/11/12
+    var call = 0;
+    final client = DataApiClient(
+      config: const DataConfig(
+        baseUrl: 'http://127.0.0.1:8788',
+        requestTimeout: Duration(seconds: 5),
+      ),
+      session: _Session(),
+      httpClient: MockClient((request) async {
+        call += 1;
+        // 第一次：坏缓存进来的那次响应（无 account）；其后：真网络（有 account）。
+        final payload = call == 1 ? stale : fresh;
+        return http.Response(
+          jsonEncode({'ok': true, 'data': payload}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+      cache: _Cache(),
+    );
+    final repo = HttpPointRepository(client);
+
+    // 先把缺 account 的载荷铺进缓存（模拟服务端修复前落盘的旧缓存）。
+    await client.getJson('/data/points/ledger', query: {'studentId': 'stu_1'});
+    final account = await repo.queryPointAccount('stu_1');
+
+    expect(account.balance, 49, reason: '必须拿到真网络的 account，不是坏缓存那行的 773');
+    expect(account.totalEarned, 60, reason: '累计获得来自权威 account');
+    expect(call, 2, reason: '缺 account 时必须真的再打一次网络，而不是直接派生');
+  });
+}
+
+class _Session extends SessionStore {
+  @override
+  Future<void> initialize() async {}
+  @override
+  String? get token => 't';
+  @override
+  Map<String, dynamic>? get user => const {'id': 'par_1', 'role': 'parent'};
+  @override
+  Future<void> save({required String token, required Map<String, dynamic> user}) async {}
+  @override
+  Future<void> clear() async {}
+}
+
+class _Cache extends BaseReadCache {
+  final Map<String, String> _store = {};
+  @override
+  Future<String?> readFromPlatform() async => _store['main'];
+  @override
+  Future<bool> writeToPlatform(String payload) async {
+    _store['main'] = payload;
+    return true;
+  }
+  @override
+  Future<void> clearPlatform() async => _store.clear();
 }
 
 /// 明细 items 只给 4 条（其中一条冲正、一条已撤销），活记录求和 = 24。
