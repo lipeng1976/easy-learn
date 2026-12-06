@@ -14,10 +14,8 @@ class DailyCommentPage extends StatefulWidget {
 
 class _DailyCommentPageState extends State<DailyCommentPage> {
   final ParentController controller = Get.find<ParentController>();
-  final _ratingController = TextEditingController(text: '非常优秀');
-  final _contentController = TextEditingController(
-    text: '今天专注度不错，作业完成质量也稳定，继续保持。',
-  );
+  final _ratingController = TextEditingController(text: _defaultRating);
+  final _contentController = TextEditingController(text: _defaultContent);
 
   /// 正在发布 —— 防连点。
   ///
@@ -26,8 +24,39 @@ class _DailyCommentPageState extends State<DailyCommentPage> {
   /// 学生端就会连看到两遍。
   bool _publishing = false;
 
+  /// 点评对象切换的订阅。
+  ///
+  /// 这一页顶部有独立的 ChildSelectorCard，家长在别的页顶栏切孩子也会
+  /// 改同一个 selectedStudentId。不清草稿的话，给老大写好的一整段评语
+  /// 会在切到老二后被原样发到老二名下 —— 而发布按钮写的还是「点评对象：
+  /// 老二」，看着毫无破绽。所以只要对象一变就重置两个输入框。
+  Worker? _studentWorker;
+
+  static const String _defaultRating = '非常优秀';
+  static const String _defaultContent =
+      '今天专注度不错，作业完成质量也稳定，继续保持。';
+
+  @override
+  void initState() {
+    super.initState();
+    _studentWorker = ever<String>(
+      controller.selectedStudentId,
+      (_) {
+        // 必须 setState：正文 TextField 自己监听 controller 会刷新，但
+        // 快捷评级的 ChoiceChip 选中态来自 `_ratingController.text`，
+        // 只改 controller 不重建的话，评级还亮着上一个孩子的选项。
+        if (!mounted) return;
+        setState(() {
+          _ratingController.text = _defaultRating;
+          _contentController.text = _defaultContent;
+        });
+      },
+    );
+  }
+
   @override
   void dispose() {
+    _studentWorker?.dispose();
     _ratingController.dispose();
     _contentController.dispose();
     super.dispose();

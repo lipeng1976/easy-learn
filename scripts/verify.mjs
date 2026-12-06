@@ -670,6 +670,71 @@ for (const [ok, label] of readingSwitchContracts) {
   else failures.push(`切孩子阅读刷新契约缺失：${label}`);
 }
 
+// ── 切孩子/切账号的漏网页面（2026-12-06） ────────────────────────────────
+// 阅读页那次修完之后顺手排查同类：运行观察默认看错孩子、登出残留、点评草稿
+// 串人、打卡进度卡不重拉。四条都是"不报错、只是安静地看错/串号"。
+const aiObservePageSrc = read(
+  path.join(ROOT, 'frontend/lib/pages/parent/ai_observe_page.dart'),
+);
+const observeCtrlSrc = read(
+  path.join(ROOT, 'frontend/lib/controllers/ai_observe_controller.dart'),
+);
+const checkinEntrySrc = read(
+  path.join(ROOT, 'frontend/lib/controllers/checkin_entry_state.dart'),
+);
+const dailyCommentSrc = read(
+  path.join(ROOT, 'frontend/lib/pages/shared/daily_comment_page.dart'),
+);
+const readAloudCtrlSrc = read(
+  path.join(ROOT, 'frontend/lib/controllers/read_aloud_controller.dart'),
+);
+const imaCtrlSrc = read(
+  path.join(ROOT, 'frontend/lib/controllers/ima_controller.dart'),
+);
+const leakedSwitchContracts = [
+  [aiObservePageSrc.includes('final selected = parent?.selectedStudentId.value')
+    && aiObservePageSrc.includes('controller.selectStudent(initial);'),
+    '运行观察页默认看当前选中的孩子（不是 bound.first）'],
+  [fs.existsSync(path.join(ROOT, 'frontend/test/ai_observe_default_child_test.dart')),
+    '运行观察默认孩子判据文件存在'],
+  [authCtrlSrc.includes('Get.find<ReadingController>().resetForAccountSwitch()')
+    && authCtrlSrc.includes('Get.find<CheckinController>().resetForAccountSwitch()')
+    && authCtrlSrc.includes('Get.find<CheckinEntryState>().resetForAccountSwitch()')
+    && authCtrlSrc.includes('Get.find<ReadAloudController>().resetForAccountSwitch()')
+    && authCtrlSrc.includes('Get.find<ImaController>().resetForAccountSwitch()')
+    && authCtrlSrc.includes('Get.find<AiObserveController>().resetForAccountSwitch()'),
+    '登出统一清 6 个账号级控制器残留（阅读/打卡/进度卡/朗读/ima/观察）'],
+  [readingCtrlSrc.includes('void resetForAccountSwitch()')
+    && readingCtrlSrc.includes('_tasksGeneration++;')
+    && !readingCtrlSrc.slice(readingCtrlSrc.indexOf('void resetForAccountSwitch()'), readingCtrlSrc.indexOf('void resetForAccountSwitch()') + 1200).includes('imaBooksAvailable.value ='),
+    '阅读清残留且保留部署级 ima 开关'],
+  [checkinEntrySrc.includes('ever<String>(parent.selectedStudentId, (id)')
+    && checkinEntrySrc.includes('load(studentId: id);')
+    && checkinEntrySrc.includes('progressByStudent.remove(id);')
+    && checkinEntrySrc.includes('void resetForAccountSwitch()'),
+    '打卡进度卡切孩子重拉 + 换账号清残留'],
+  [dailyCommentSrc.includes('ever<String>(')
+    && dailyCommentSrc.includes('_ratingController.text = _defaultRating;')
+    && dailyCommentSrc.includes('_contentController.text = _defaultContent;')
+    && dailyCommentSrc.includes('_studentWorker?.dispose();'),
+    '每日点评切孩子清草稿（含订阅释放）'],
+  [fs.existsSync(path.join(ROOT, 'frontend/test/daily_comment_switch_test.dart')),
+    '每日点评切孩子判据文件存在'],
+  [fs.existsSync(path.join(ROOT, 'frontend/test/checkin_entry_switch_test.dart')),
+    '打卡进度卡切孩子判据文件存在'],
+  [readAloudCtrlSrc.includes('void resetForAccountSwitch()')
+    && readAloudCtrlSrc.includes('_viewStudentId = null;')
+    && imaCtrlSrc.includes('void resetForAccountSwitch()')
+    && imaCtrlSrc.includes('apiKey.value = \'\';')
+    && observeCtrlSrc.includes('void resetForAccountSwitch()')
+    && observeCtrlSrc.includes("studentId.value = '';"),
+    '朗读/ima/观察三控制器各有清残留方法且清到关键点'],
+];
+for (const [ok, label] of leakedSwitchContracts) {
+  if (ok) passes.push(label);
+  else failures.push(`切孩子/切账号漏网契约缺失：${label}`);
+}
+
 // ── 输出 ────────────────────────────────────────────────────────────────
 for (const p of passes) console.log(`  ✅ ${p}`);
 for (const w of warnings) console.log(`  ⚠️  ${w}`);

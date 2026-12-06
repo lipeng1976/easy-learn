@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import 'parent_controller.dart';
 import '../models/checkin_models.dart';
 import '../repositories/checkin_repository.dart';
 import '../services/database_service.dart';
@@ -79,6 +80,46 @@ class CheckinEntryState extends GetxController {
 
   /// 入口卡最多带几份明细。列表页仍然是全量（`limit = 0`）。
   static const int previewLimit = 6;
+
+  Worker? _studentWorker;
+
+  @override
+  void onInit() {
+    super.onInit();
+    // 只在家长端绑定：学生端没有 ParentController，切孩子这件事不存在。
+    // 打卡入口卡常驻计划 tab，切 tab 回来不会重建 initState，所以必须在
+    // 控制器层监听 —— 不然家长切到老二，卡片仍按老大的 id 查桶（或显示
+    // 「还没有题」，因为那个桶从没 load 过）。
+    if (Get.isRegistered<ParentController>()) {
+      final parent = Get.find<ParentController>();
+      _studentWorker = ever<String>(parent.selectedStudentId, (id) {
+        if (id.isEmpty) return;
+        // 清掉这个孩子自己的旧桶再重拉：不清的话服务端「刚才出的题」
+        // 会晚一拍才反映到卡片上，家长以为出题没生效。
+        progressByStudent.remove(id);
+        pendingByStudent.remove(id);
+        load(studentId: id);
+      });
+    }
+  }
+
+  @override
+  void onClose() {
+    _studentWorker?.dispose();
+    _studentWorker = null;
+    super.onClose();
+  }
+
+  /// 换账号时清掉上一个账号各孩子的打卡进度。
+  ///
+  /// 这里的 map 按 studentId 分桶，两个账号的孩子 id 通常不同，单看 key
+  /// 不会串；但旧桶一直留在内存里，切账号后若新账号恰好有同 id 的孩子
+  /// （演示数据 `stu_001` 就常见），入口卡会先亮着上一次的「待完成」，
+  /// 直到 load 回来才洗掉 —— 与积分账本残留同理，必须显式清。
+  void resetForAccountSwitch() {
+    progressByStudent.clear();
+    pendingByStudent.clear();
+  }
 
   Future<void> load({String? studentId}) async {
     final id = studentId ?? CheckinController.targetStudentId();

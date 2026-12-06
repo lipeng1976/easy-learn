@@ -146,6 +146,25 @@ class CheckinController extends GetxController {
   /// 如果错误只在一次性的浮层里，用户回头就不知道刚才为什么没成功。
   final RxnString error = RxnString();
 
+  /// 换账号时清掉上一个学生的打卡状态。
+  ///
+  /// 这个控制器是页面级 `Get.put`，但登出过场期间页面还在树上，GetX 不会
+  /// 立刻回收它。不清的话新账号点进打卡页，在服务端响应回来前看到的是
+  /// 上一个孩子未完成/已完成的卷子 —— 和积分账本残留是同一类静默串号。
+  void resetForAccountSwitch() {
+    pendingRuns.clear();
+    doneRuns.clear();
+    subjectSummaries.clear();
+    seeds.clear();
+    doneTotal.value = 0;
+    doneHasMore.value = false;
+    loadingMore.value = false;
+    seedsLoading.value = false;
+    busy.value = false;
+    loading.value = false;
+    error.value = null;
+  }
+
   String get today => formatDate(_clock());
 
   /// 一份都还没有（既没做完的、也没有历史）。

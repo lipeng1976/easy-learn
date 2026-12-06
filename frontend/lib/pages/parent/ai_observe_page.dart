@@ -65,14 +65,26 @@ class _AiObservePageState extends State<AiObservePage> {
     parent = Get.isRegistered<ParentController>()
         ? Get.find<ParentController>()
         : null;
-    // 默认观察第一个孩子；多孩子时可在顶部切换。
+    // 默认观察「家长当前正在看的孩子」；多孩子时仍可在顶部切换。
+    //
+    // 🔴 2026-12-06：原来是 `bound.first`，但结伴列表按名字/结伴时间排，
+    // first 跟家长设的默认孩子、顶栏当前选中的孩子都不是一回事。后果是
+    // 「设了默认看老二，进运行观察看到的还是老大」——同一份数据两个口径，
+    // 而且这里不报错，只是安静地看错孩子。
+    // 选中态可能晚于孩子列表到达（ParentController.loadData 是异步的），
+    // 那时 selectedStudentId 还是空，回退 first 与旧行为一致；顶层下拉
+    // 仍可手动切到想看的孩子。
     //
     // 只**重算本机那块**（一致率按孩子分桶），不重问网关：云端看板是
     // 实例口径、与哪个孩子无关，为一个孩子的切换多打一次网关没有意义。
     final bound = parent?.boundStudents ?? const [];
     if (bound.isNotEmpty) {
+      final selected = parent?.selectedStudentId.value ?? '';
+      final initial = bound.any((child) => child.id == selected)
+          ? selected
+          : bound.first.id;
       // 不 await：initState 是同步的，而它内部已经把异常与超时都兜住了。
-      controller.selectStudent(bound.first.id);
+      controller.selectStudent(initial);
     }
   }
 

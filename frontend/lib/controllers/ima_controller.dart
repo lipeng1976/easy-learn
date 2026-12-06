@@ -72,6 +72,28 @@ class ImaController extends GetxController {
     }
   }
 
+  /// 换账号时清掉上一个家长填的 ima 凭证与状态。
+  ///
+  /// [clientId]/[apiKey] 是**表单里手填的密钥**，留在内存里既会让下一个
+  /// 账号一眼看到别人的 key，误点「连接」还会拿它去连。generation 自增让
+  /// 上一账号迟到的状态响应写不进来。
+  /// [status.available] 是部署级开关（服务端有没有配 ima），不随账号变，
+  /// 保留它，避免切换时闪出「未开启」整块说明。
+  void resetForAccountSwitch() {
+    _statusGeneration++;
+    _studentId = null;
+    status.value = ImaStatus(
+      status: 'unconnected',
+      available: status.value.available,
+      studentId: null,
+    );
+    busy.value = false;
+    error.value = null;
+    hint.value = null;
+    clientId.value = '';
+    apiKey.value = '';
+  }
+
   @override
   void onClose() {
     _studentWorker?.dispose();

@@ -9,13 +9,19 @@ import '../models/user_model.dart';
 import '../services/auth_service.dart';
 import '../services/credential_store.dart';
 import '../services/sms_gateway.dart';
-// 退出登录时要清掉这两个控制器持有的账号级缓存，理由见
-// `_resetAccountScopedState`。这两个 import 构成一个环
-// （`notification_controller` 也要读 `AuthController` 拿当前用户），
+// 退出登录时要清掉这些控制器持有的账号级缓存，理由见
+// `_resetAccountScopedState`。这些 import 构成一个环
+// （`notification_controller` 等也要读 `AuthController` 拿当前用户），
 // Dart 允许 import 环 —— 只要环里没有互相依赖的顶层 `const` 求值。
+import 'ai_observe_controller.dart';
+import 'checkin_controller.dart';
+import 'checkin_entry_state.dart';
+import 'ima_controller.dart';
 import 'notification_controller.dart';
 import 'parent_controller.dart';
 import 'point_controller.dart';
+import 'read_aloud_controller.dart';
+import 'reading_controller.dart';
 
 class AuthController extends GetxController {
   AuthController({
@@ -410,6 +416,28 @@ class AuthController extends GetxController {
     // 表现是「设了默认，重新登录又看回另一个孩子」。见 2026-12-06 真机反馈。
     if (Get.isRegistered<ParentController>()) {
       Get.find<ParentController>().resetForAccountSwitch();
+    }
+    // 以下控制器都持有「按学生/按账号」的缓存，且都是 Get.put 单例 ——
+    // 登出过场期间页面还在树上，GetX 不会立即回收。不清的话新账号在
+    // 自己的数据拉回来之前，看到的是上一个账号的阅读任务、打卡卷子、
+    // 朗读记录、ima 密钥、观察数据。全部是「不报错、只是看串了」。
+    if (Get.isRegistered<ReadingController>()) {
+      Get.find<ReadingController>().resetForAccountSwitch();
+    }
+    if (Get.isRegistered<CheckinController>()) {
+      Get.find<CheckinController>().resetForAccountSwitch();
+    }
+    if (Get.isRegistered<CheckinEntryState>()) {
+      Get.find<CheckinEntryState>().resetForAccountSwitch();
+    }
+    if (Get.isRegistered<ReadAloudController>()) {
+      Get.find<ReadAloudController>().resetForAccountSwitch();
+    }
+    if (Get.isRegistered<ImaController>()) {
+      Get.find<ImaController>().resetForAccountSwitch();
+    }
+    if (Get.isRegistered<AiObserveController>()) {
+      Get.find<AiObserveController>().resetForAccountSwitch();
     }
   }
 }

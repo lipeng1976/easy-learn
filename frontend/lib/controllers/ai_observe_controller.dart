@@ -108,6 +108,17 @@ class AiObserveController extends GetxController {
     load();
   }
 
+  /// 换账号时清掉上一个账号观察的孩子与一致率。
+  ///
+  /// [consistency] 是按 [studentId] 分桶算出来的，留着的话新账号进观察页
+  /// 会先看到上一个孩子的数字；[localError] 也是那次读的结果，一并抹掉。
+  /// [degradations] 是**进程级**的本次启动记录、不按账号归属，刻意保留。
+  void resetForAccountSwitch() {
+    studentId.value = '';
+    consistency.value = JudgementABSummary.empty;
+    localError.value = '';
+  }
+
   @override
   void onClose() {
     _client?.close();

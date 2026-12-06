@@ -88,6 +88,32 @@ class ReadAloudController extends GetxController {
           ? Get.find<AuthController>().currentUser.value?.id ?? ''
           : '');
 
+  /// 换账号时清掉上一个学生的朗读记录与录音草稿。
+  ///
+  /// [_viewStudentId] 也必须清：它是家长端「当前看哪个孩子」的视图状态，
+  /// 留着的话新账号的 `load()` 会继续按旧孩子 id 取记录。
+  ///
+  /// ⚠️ 刻意**不碰录音硬件**：`stop()` 是异步的（同步 try/catch 抓不住它的
+  /// 异常），而且会把上一个人的音频真正写盘。登出会退出录音页、触发
+  /// `onClose()`，那才是停录音的地方；这里只清 UI 状态与计时器。
+  void resetForAccountSwitch() {
+    _tick?.cancel();
+    _clock.stop();
+    _clock.reset();
+    _viewStudentId = null;
+    _audioPath = null;
+    _startedAt = null;
+    materials.clear();
+    selectedMaterial.value = null;
+    logs.clear();
+    error.value = '';
+    notice.value = '';
+    audioUploadFailed.value = false;
+    recording.value = false;
+    elapsedSec.value = 0;
+    busy.value = false;
+  }
+
   @override
   void onClose() {
     _tick?.cancel();

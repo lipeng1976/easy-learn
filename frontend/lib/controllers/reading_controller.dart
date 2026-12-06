@@ -260,6 +260,42 @@ class ReadingController extends GetxController {
     });
   }
 
+  /// 换账号时清掉上一个登录者的阅读缓存。
+  ///
+  /// 与 `PointController.resetForAccountSwitch` 同一个理由：这个控制器是
+  /// `Get.put` 的单例，登出后实例可能还在；不清的话新账号进计划页，在
+  /// 自己的任务拉回来之前看到的是上个孩子的书名/进度。generation 一起自增，
+  /// 让上一账号迟到的响应也写不进来。
+  ///
+  /// [imaBooksAvailable] 是**部署级**开关（装没装 ima 书库），不随账号变，
+  /// 刻意不清 —— 清了会让页面闪出「当前未开启」的说明。
+  void resetForAccountSwitch() {
+    _tasksGeneration++;
+    _todayLogsGeneration++;
+    _logsGeneration++;
+    tasks.clear();
+    todayLogs.clear();
+    logs.clear();
+    logsTotal.value = 0;
+    logsHasMore.value = false;
+    lesson.value = null;
+    currentTask.value = null;
+    books.clear();
+    available.clear();
+    availableHint.value = null;
+    error.value = null;
+    todayLogsError.value = null;
+    logsError.value = null;
+    loading.value = false;
+    loadingLibrary.value = false;
+    lessonLoading.value = false;
+    busy.value = false;
+    importing.value = false;
+    todayLogsLoading.value = false;
+    logsLoading.value = false;
+    logsLoadingMore.value = false;
+  }
+
   @override
   void onClose() {
     _studentReady?.dispose();
