@@ -117,7 +117,9 @@ class PointController extends GetxController {
       _ruleCache[studentId] = configured;
       final configuredBehaviors = await _behaviorsFor(studentId);
       behaviors.assignAll(configuredBehaviors);
-      account.value = PointAccount.fromLedger(entries);
+      // 余额必须来自服务端全表聚合 —— entries 被截到最近 50 条，拿它求和
+      // 会随新流水把老记录挤出去而「掉分」。见 PointRepository.queryPointAccount。
+      account.value = await _accountFor(studentId);
     } finally {
       isLoading.value = false;
     }
@@ -197,8 +199,19 @@ class PointController extends GetxController {
   /// 正开着 B 的账本，用缓存的余额去判「够不够」会判错人。
   Future<int> balanceOf(String studentId) async {
     if (studentId.isEmpty) return 0;
-    final entries = await _repository.queryPointLedger(studentId);
-    return PointAccount.fromLedger(entries).balance;
+    return (await _accountFor(studentId)).balance;
+  }
+
+  /// 余额来源：服务端仓储用全表聚合，其余仓储从全量流水派生。
+  ///
+  /// 绝不能拿 `queryPointLedger` 的返回值算 —— 服务端那份只有最近 50 条，
+  /// 新流水一多就把老记录挤出去，余额会「自己变少」。
+  Future<PointAccount> _accountFor(String studentId) async {
+    final repo = _repository;
+    if (repo is PointAccountSource) {
+      return (repo as PointAccountSource).queryPointAccount(studentId);
+    }
+    return PointAccount.fromLedger(await repo.queryPointLedger(studentId));
   }
 
   /// 某个动作当前生效的分值（含默认值回退）。读的是界面这份。
@@ -505,7 +518,7 @@ class PointController extends GetxController {
     if (this.studentId.value != studentId) return;
     final entries = await _repository.queryPointLedger(studentId);
     ledger.assignAll(entries);
-    account.value = PointAccount.fromLedger(entries);
+    account.value = await _accountFor(studentId);
   }
 
   String _newId() => 'pl_${clock().microsecondsSinceEpoch}_${_seq++}';

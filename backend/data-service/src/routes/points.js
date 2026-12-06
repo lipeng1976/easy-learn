@@ -53,20 +53,34 @@ const ALIVE_OF = (alias) => `${alias}.reversed_at is null and ${alias}.reversal_
 /** 账本查询：用来验证「写入后能读到」以及「重试没有多出一条」。 */
 export async function queryLedger(client, ctx, query) {
   const limit = Math.min(Number(query?.limit ?? 50) || 50, 200);
-  const r = await client.query(
-    `select id, student_id, action, points, reason, idempotency_key,
-            reversal_of, ref_type, ref_id, created_at, created_by, reversed_at,
-            -- 余额永远由这张表求和得来，不另存字段
-            (select coalesce(sum(points), 0)::int from point_ledger p2
-              where p2.student_id = p1.student_id and ${ALIVE_OF('p2')}
-            ) as balance
-       from point_ledger p1
-      where student_id = any($1::text[])
-      order by created_at desc nulls last, id
-      limit $2`,
-    [ctx.students, limit],
-  );
-  return { items: rowsToApi(r.rows) };
+  // ⚠️ items 是**截断**的（默认最近 50 条），绝不能拿它自己求和当余额 ——
+  // 今天多记几笔就会把老记录挤出窗口，余额反而变少（实测 49→39，真余额 773）。
+  // account 由全表聚合单独给出，客户端只信这一份；items 只用来画明细列表。
+  const [ledgerRows, accountRows] = await Promise.all([
+    client.query(
+      `select id, student_id, action, points, reason, idempotency_key,
+              reversal_of, ref_type, ref_id, created_at, created_by, reversed_at,
+              -- 每行都带全表 balance，是给还没读 account 的老客户端兜底的
+              (select coalesce(sum(points), 0)::int from point_ledger p2
+                where p2.student_id = p1.student_id and ${ALIVE_OF('p2')}
+              ) as balance
+         from point_ledger p1
+        where student_id = any($1::text[])
+        order by created_at desc nulls last, id
+        limit $2`,
+      [ctx.students, limit],
+    ),
+    client.query(
+      `select coalesce(sum(points) filter (where ${ALIVE}), 0)::int as balance,
+              coalesce(sum(points) filter (where ${ALIVE} and points > 0), 0)::int as total_earned,
+              coalesce(sum(-points) filter (where ${ALIVE} and points < 0), 0)::int as total_spent,
+              count(*) filter (where ${ALIVE})::int as entry_count
+         from point_ledger
+        where student_id = any($1::text[])`,
+      [ctx.students],
+    ),
+  ]);
+  return { items: rowsToApi(ledgerRows.rows), account: rowToApi(accountRows.rows[0]) };
 }
 
 /**

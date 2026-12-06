@@ -63,3 +63,12 @@ abstract class PointRepository {
   Future<void> deletePointBehavior(String studentId, String id) =>
       throw UnimplementedError('$runtimeType 未实现 deletePointBehavior');
 }
+
+/// **可选**能力：权威账户统计（余额 / 累计获得 / 累计兑换 / 笔数）。
+///
+/// 只有服务端仓储实现它 —— 服务端 `queryLedger` 只返最近 50 条流水，
+/// 拿那份截断列表求和会让余额随新流水写入而**变少**（实测 49→39，真余额 773）。
+/// 本地 SQLite 仓储返回全量流水，没必要实现这个接口；其余测试桩也不必改。
+abstract class PointAccountSource {
+  Future<PointAccount> queryPointAccount(String studentId);
+}

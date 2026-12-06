@@ -85,11 +85,15 @@ class _PointLedgerPageState extends State<PointLedgerPage> {
       } catch (_) {
         configuredBehaviors = const [];
       }
+      // 明细是截断的最近 50 条，余额另取服务端全表聚合 —— 拿 rows 求和会掉分。
+      final authoritative = repo is PointAccountSource
+          ? await (repo as PointAccountSource).queryPointAccount(widget.studentId)
+          : PointAccount.fromLedger(rows);
       if (!mounted) return;
       setState(() {
         entries = rows;
         behaviors = configuredBehaviors;
-        account = PointAccount.fromLedger(rows);
+        account = authoritative;
         error = null;
         isLoading = false;
       });

@@ -730,6 +730,44 @@ const leakedSwitchContracts = [
     && observeCtrlSrc.includes("studentId.value = '';"),
     '朗读/ima/观察三控制器各有清残留方法且清到关键点'],
 ];
+
+// ── 积分余额的截断陷阱 ──────────────────────────────────────────────
+// 流水列表默认只返最近 50 条；余额必须取服务端全表聚合。
+// 这个 bug 的表现是「记的分越多，余额反而越少」，完全不报错。
+const pointsRouteSrc = read(
+  path.join(ROOT, 'backend/data-service/src/routes/points.js'),
+);
+const pointCtrlSrc = read(
+  path.join(ROOT, 'frontend/lib/controllers/point_controller.dart'),
+);
+const httpPointSrc = read(
+  path.join(ROOT, 'frontend/lib/services/http_point_repository.dart'),
+);
+const runTestsSrc = read(
+  path.join(ROOT, 'backend/data-service/scripts/run-tests.mjs'),
+);
+const balanceContracts = [
+  [pointsRouteSrc.includes('account: rowToApi(accountRows.rows[0])')
+    && pointsRouteSrc.includes('count(*) filter (where ${ALIVE})::int as entry_count'),
+    '服务端流水查询返回全表聚合 account（不拿截断 items 求和）'],
+  [httpPointSrc.includes('implements PointRepository, PointAccountSource')
+    && httpPointSrc.includes("final data = await _api.getJson(")
+    && httpPointSrc.includes("final account = data['account'];"),
+    '客户端 HTTP 仓储实现权威 account 读取'],
+  [pointCtrlSrc.includes('Future<PointAccount> _accountFor(String studentId)')
+    && pointCtrlSrc.includes('repo is PointAccountSource')
+    && !pointCtrlSrc.includes('account.value = PointAccount.fromLedger(entries);'),
+    'PointController 余额取权威 account 而非截断流水'],
+  [fs.existsSync(path.join(ROOT, 'backend/data-service/test/points-ledger-account.test.js'))
+    && runTestsSrc.includes("'test/points-ledger-account.test.js'"),
+    '截断陷阱服务端判据存在且已进测试清单'],
+  [fs.existsSync(path.join(ROOT, 'frontend/test/point_balance_authoritative_test.dart')),
+    '截断陷阱客户端判据文件存在'],
+];
+for (const [ok, label] of balanceContracts) {
+  if (ok) passes.push(label);
+  else failures.push(`积分余额截断契约缺失：${label}`);
+}
 for (const [ok, label] of leakedSwitchContracts) {
   if (ok) passes.push(label);
   else failures.push(`切孩子/切账号漏网契约缺失：${label}`);

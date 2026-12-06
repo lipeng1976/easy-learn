@@ -35,7 +35,7 @@ import 'data_row_values.dart';
 /// 不承担正确性（契约注释明说调用方不能靠它防重）。服务端没有「按幂等键查活记录」
 /// 的接口，所以这里用 `queryPointLedger` 拉回账本后在内存里筛 —— 是**尽力而为**，
 /// 不是权威判定；真正的防重只看 `insertPointLedger` 的返回值。
-class HttpPointRepository implements PointRepository {
+class HttpPointRepository implements PointRepository, PointAccountSource {
   HttpPointRepository(this._api);
 
   final DataApiClient _api;
@@ -48,6 +48,36 @@ class HttpPointRepository implements PointRepository {
   Future<List<PointLedgerEntry>> queryPointLedger(String studentId) async {
     final items = await _api.getItems('/data/points/ledger', query: {'studentId': studentId});
     return items.map(_fromRow).toList();
+  }
+
+  /// 余额只信服务端那份**全表聚合**，不从上面截断的 items 求和。
+  ///
+  /// 服务端默认只返最近 50 条流水；李雨霏有 258 条，今天多记 3 笔就把
+  /// 最早 3 笔挤出窗口，用 items 求和会从 49 掉到 39（真余额 773）。
+  /// 老服务端没有 `account` 字段时才降级——那仍是截断值，但至少有数。
+  @override
+  Future<PointAccount> queryPointAccount(String studentId) async {
+    final data = await _api.getJson(
+      '/data/points/ledger',
+      query: {'studentId': studentId},
+    );
+    final account = data['account'];
+    if (account is Map) {
+      return PointAccount(
+        balance: (account['balance'] as num?)?.toInt() ?? 0,
+        totalEarned: (account['totalEarned'] as num?)?.toInt() ?? 0,
+        totalSpent: (account['totalSpent'] as num?)?.toInt() ?? 0,
+        entryCount: (account['entryCount'] as num?)?.toInt() ?? 0,
+      );
+    }
+    final raw = data['items'];
+    if (raw is! List) return PointAccount.empty;
+    return PointAccount.fromLedger(
+      raw
+          .whereType<Map>()
+          .map((row) => _fromRow(Map<String, dynamic>.from(row)))
+          .toList(),
+    );
   }
 
   /// 家长配过的分值。**没配过的动作在这里没有行**，由调用方回退默认值。

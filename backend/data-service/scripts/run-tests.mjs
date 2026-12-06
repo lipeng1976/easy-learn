@@ -67,6 +67,9 @@ try {
           //    的实例：**没跑过的判据与没有判据等价，而且更危险 —— 它看着是绿的**。
           'test/attachments.test.js',
           'test/contract.test.js',
+          // 积分余额的截断陷阱：items 默认只返最近 50 条，余额必须取全表聚合。
+          // 纯假 client，不碰库 —— 但**必须进清单**，否则就是「写了判据却没跑」。
+          'test/points-ledger-account.test.js',
           // 班级：老师建班 → 申请加入 → 发作业 → 接受/忽略（含越权反面与幂等）。
           // 在 auth 之后跑：auth 的 before 会清空 app_user，级联带走班级行。
           'test/classroom.test.js',
