@@ -749,6 +749,9 @@ const pointModelSrc = read(
 const dbFacadeSrc = read(
   path.join(ROOT, 'frontend/lib/services/database_service.dart'),
 );
+const dataApiSrc = read(
+  path.join(ROOT, 'frontend/lib/services/data_api_client.dart'),
+);
 const runTestsSrc = read(
   path.join(ROOT, 'backend/data-service/scripts/run-tests.mjs'),
 );
@@ -779,6 +782,9 @@ const balanceContracts = [
     && dbFacadeSrc.includes('Future<PointAccount> queryPointAccount(String studentId)')
     && dbFacadeSrc.includes('return (repo as PointAccountSource).queryPointAccount(studentId);'),
     '真机入口 DatabaseService 门面透传权威 account（不只是 HTTP 仓储实现它）'],
+  [dataApiSrc.includes('await cache.store(key, Map<String, dynamic>.from(payload));')
+    && !dataApiSrc.includes("cache.store(key, <String, dynamic>{'items': items})"),
+    '首屏预取整段原样缓存，不把账本 account 丢成只有 items'],
 ];
 for (const [ok, label] of balanceContracts) {
   if (ok) passes.push(label);

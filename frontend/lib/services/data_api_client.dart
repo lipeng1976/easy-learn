@@ -561,9 +561,15 @@ class DataApiClient {
     Future<bool> write(
       String path,
       Map<String, Object?>? query,
-      Object? items,
+      Object? payload,
     ) async {
-      if (items is! List) return false;
+      // ⚠️ 整段原样缓存，不能只留 `items`。
+      // `/data/points/ledger` 除明细外还带全表聚合 `account`
+      // （balance/累计获得/累计兑换/笔数）。以前这里写死 `{'items': ...}`，
+      // 预取命中后 `account` 永久缺席：余额靠每行 balance 兜底看着是对的，
+      // 累计却从截断的 50 条派生（实测 159/120，真值 936/163），
+      // 而且因为读的是缓存，根本不会打网络去纠正。
+      if (payload is! Map || payload['items'] is! List) return false;
       // 世代变了 = 中间发生过一次写操作，缓存已被整体作废。
       // 此刻照写不误会把**写之前**的数据重新铺回去，于是
       // 「刚改完刷新一下又变回去了」—— 与 `_revalidate` 里那条世代校验
@@ -572,7 +578,7 @@ class DataApiClient {
       final key = _cacheKey(path, query);
       if (key == null) return false;
       final beforeRejected = cache.stats.rejected;
-      await cache.store(key, <String, dynamic>{'items': items});
+      await cache.store(key, Map<String, dynamic>.from(payload));
       if (cache.stats.rejected > beforeRejected) {
         rejected += 1;
         return false;
@@ -588,7 +594,7 @@ class DataApiClient {
       switch (section.scope) {
         case BootstrapScope.broad:
           if (raw['ok'] != true) continue;
-          await write(section.path, section.query, raw['items']);
+          await write(section.path, section.query, raw);
 
         case BootstrapScope.perStudent:
           final byStudent = raw['byStudent'];
@@ -599,7 +605,7 @@ class DataApiClient {
             if (bucket is! Map || bucket['ok'] != true) continue;
             final query = withStudentId(section.query, sid);
             if (query == null) continue;
-            await write(section.path, query, bucket['items']);
+            await write(section.path, query, bucket);
           }
 
         case BootstrapScope.narrow:
@@ -610,7 +616,7 @@ class DataApiClient {
             acting is String ? acting : '',
           );
           if (query == null) continue;
-          await write(section.path, query, raw['items']);
+          await write(section.path, query, raw);
       }
     }
 

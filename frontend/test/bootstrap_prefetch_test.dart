@@ -83,6 +83,35 @@ void main() {
       expect(server.bootstrapCalls, 1);
       expect(server.unexpected, isEmpty, reason: '家长端未覆盖的路径：${server.unexpected}');
     });
+
+    test('账本段预取必须原样保留 account：累计获得/兑换不能从截断明细派生', () async {
+      // 这正是虫子看到的「余额对了、累计仍是 159/120」：
+      // 预取只缓存 items，account 被丢掉，客户端只能拿最近 4 条派生。
+      final server = _BootServer(pointLedgerExtras: <String, dynamic>{
+        'account': <String, dynamic>{
+          'balance': 773,
+          'totalEarned': 936,
+          'totalSpent': 163,
+          'entryCount': 258,
+        },
+        'items': <Object>[
+          <String, dynamic>{'id': 'p1', 'studentId': 'stu_1', 'points': 53, 'balance': 773},
+          <String, dynamic>{'id': 'p2', 'studentId': 'stu_1', 'points': 53, 'balance': 773},
+          <String, dynamic>{'id': 'p3', 'studentId': 'stu_1', 'points': 53, 'balance': 773},
+          <String, dynamic>{'id': 'p4', 'studentId': 'stu_1', 'points': -120, 'balance': 773},
+        ],
+      });
+      final client = _client(server);
+
+      final account = await HttpPointRepository(client).queryPointAccount('stu_1');
+
+      expect(account.balance, 773);
+      expect(account.totalEarned, 936, reason: '累计获得来自服务端全表聚合，不是预取那几条');
+      expect(account.totalSpent, 163, reason: '累计兑换同理');
+      expect(account.entryCount, 258);
+      expect(server.unexpected, isEmpty,
+          reason: '账本段已被预取铺好，读余额不该再打网络：${server.unexpected}');
+    });
   });
 
   group('开关与降级', () {
@@ -253,8 +282,10 @@ DataApiClient _client(
 /// 这个「一律记下来」是故意的 —— 每条用例末尾断言它是空的，
 /// 于是「哪一次读没有被聚合覆盖」会变成一条点名到路径的失败。
 class _BootServer {
-  _BootServer({List<String> children = const ['stu_1']})
-      : students = children,
+  _BootServer({
+    List<String> children = const ['stu_1'],
+    this.pointLedgerExtras = const <String, dynamic>{},
+  })  : students = children,
         acting = children.isNotEmpty ? children.first : '';
 
   final List<String> students;
@@ -278,6 +309,9 @@ class _BootServer {
 
   /// 服务端干脆**不带**这些段（模拟「两边段名漂了」）。
   Set<String> omitSections = <String>{};
+
+  /// 塞进 `pointLedger` 段的额外字段（当前用来验 `account` 会不会被预取丢掉）。
+  final Map<String, dynamic> pointLedgerExtras;
 
   /// 放行聚合响应。
   ///
@@ -347,7 +381,11 @@ class _BootServer {
         case BootstrapScope.narrow:
           sections[s.name] = failed
               ? {'ok': false, 'error': {'code': 'internal', 'message': '查不动'}}
-              : {'ok': true, 'items': <Object>[]};
+              : {
+                  'ok': true,
+                  'items': <Object>[],
+                  if (s.name == 'pointLedger') ...pointLedgerExtras,
+                };
       }
     }
 
