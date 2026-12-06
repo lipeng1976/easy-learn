@@ -743,6 +743,9 @@ const pointCtrlSrc = read(
 const httpPointSrc = read(
   path.join(ROOT, 'frontend/lib/services/http_point_repository.dart'),
 );
+const pointModelSrc = read(
+  path.join(ROOT, 'frontend/lib/models/point_model.dart'),
+);
 const runTestsSrc = read(
   path.join(ROOT, 'backend/data-service/scripts/run-tests.mjs'),
 );
@@ -763,6 +766,12 @@ const balanceContracts = [
     '截断陷阱服务端判据存在且已进测试清单'],
   [fs.existsSync(path.join(ROOT, 'frontend/test/point_balance_authoritative_test.dart')),
     '截断陷阱客户端判据文件存在'],
+  [fs.existsSync(path.join(ROOT, 'frontend/test/point_balance_row_fallback_test.dart')),
+    '每行 balance 降级判据文件存在'],
+  [pointModelSrc.includes('final int? balance;')
+    && httpPointSrc.includes('balance: intOrNull(row[\'balance\'])')
+    && httpPointSrc.includes('firstWhere((v) => v != null, orElse: () => null)'),
+    '客户端接住服务端每行 balance 且降级时优先取它'],
 ];
 for (const [ok, label] of balanceContracts) {
   if (ok) passes.push(label);

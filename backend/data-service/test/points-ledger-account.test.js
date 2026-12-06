@@ -79,4 +79,17 @@ test('account 的 SQL 排除撤销与冲正，并限定在可见学生内', asyn
 
   const ledgerSql = client.sqls.find((sql) => /limit \$2/.test(sql));
   assert.ok(ledgerSql, '明细列表仍要走 limit，别把 258 条全拉下来');
+
+  // 每一行下发的 balance 是老客户端的兜底余额，必须与 account 同一口径：
+  // 排除被撤销的原记录 + 冲正笔。少一个条件，老客户端就会把撤销算成
+  // 「减两次」（不报错，只表现为余额不对）。
+  const rowBalanceMatch = ledgerSql.match(
+    /\(select coalesce\(sum\(points\), 0\)::int from point_ledger p2\s+where p2\.student_id = p1\.student_id and ([^)]+)\)\s+as balance/,
+  );
+  assert.ok(rowBalanceMatch, '明细行必须带全表聚合的 balance 给老客户端兜底');
+  assert.match(
+    rowBalanceMatch[1],
+    /p2\.reversed_at is null and p2\.reversal_of = ''/,
+    '每行 balance 必须按 ALIVE 口径排除撤销与冲正',
+  );
 });

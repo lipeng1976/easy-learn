@@ -54,7 +54,14 @@ class HttpPointRepository implements PointRepository, PointAccountSource {
   ///
   /// 服务端默认只返最近 50 条流水；李雨霏有 258 条，今天多记 3 笔就把
   /// 最早 3 笔挤出窗口，用 items 求和会从 49 掉到 39（真余额 773）。
-  /// 老服务端没有 `account` 字段时才降级——那仍是截断值，但至少有数。
+  ///
+  /// 降级顺序（越靠前越权威）：
+  ///  1. `account` —— 新服务端单独给的全表聚合，四个字段齐全；
+  ///  2. 明细行的 `balance` —— 老服务端**每一行**都带，全表聚合、已按
+  ///     `ALIVE` 口径排除撤销与冲正，只是没有 earned/spent/count 三项，
+  ///     那三项只能从截断的 items 派生（明细展示够用，不参与余额判断）；
+  ///  3. 两者都没有的真·老服务端 —— 才用 items 求和（仍有截断风险，但至少
+  ///     不返回 0 假装「没记过分」）。
   @override
   Future<PointAccount> queryPointAccount(String studentId) async {
     final data = await _api.getJson(
@@ -72,12 +79,27 @@ class HttpPointRepository implements PointRepository, PointAccountSource {
     }
     final raw = data['items'];
     if (raw is! List) return PointAccount.empty;
-    return PointAccount.fromLedger(
-      raw
-          .whereType<Map>()
-          .map((row) => _fromRow(Map<String, dynamic>.from(row)))
-          .toList(),
-    );
+    final rows = raw
+        .whereType<Map>()
+        .map((row) => _fromRow(Map<String, dynamic>.from(row)))
+        .toList();
+    // 老服务端的每行 balance：全表聚合、已排除撤销与冲正。任取一行即可，
+    // 它们都是同一个值（子查询按 student_id 聚合，与具体哪一行无关）。
+    final rowBalance = rows
+        .map((entry) => entry.balance)
+        .whereType<int>()
+        .cast<int?>()
+        .firstWhere((v) => v != null, orElse: () => null);
+    if (rowBalance != null) {
+      final derived = PointAccount.fromLedger(rows);
+      return PointAccount(
+        balance: rowBalance,
+        totalEarned: derived.totalEarned,
+        totalSpent: derived.totalSpent,
+        entryCount: derived.entryCount,
+      );
+    }
+    return PointAccount.fromLedger(rows);
   }
 
   /// 家长配过的分值。**没配过的动作在这里没有行**，由调用方回退默认值。
@@ -218,6 +240,9 @@ class HttpPointRepository implements PointRepository, PointAccountSource {
       createdBy: textOf(row['createdBy']),
       // 空串/NULL 都映射成「未撤销」；`timeOf` 已把 UTC 转到本地时区。
       reversedAt: timeOf(row['reversedAt']),
+      // 服务端每行的全表权威余额（已排除撤销与冲正）。老服务端没有这列时为
+      // null，由 queryPointAccount 再降级；本地仓储压根不走 _fromRow。
+      balance: intOrNull(row['balance']),
     );
   }
 

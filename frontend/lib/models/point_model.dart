@@ -399,6 +399,17 @@ class PointLedgerEntry {
   /// 非空表示这笔已被撤销（只在原记录上标记）。
   final DateTime? reversedAt;
 
+  /// 服务端随**每一行**下发的权威余额（全表聚合、`ALIVE` 口径已排除撤销与冲正）。
+  ///
+  /// 仅服务端 API 行有这个值：服务端 `queryLedger` 在明细行的子查询里算了它，
+  /// 专门给「还没读 `account` 字段」的老客户端兜底。本地 SQLite 表没有这一列，
+  /// 所以 [toMap] / `fromMap` 都不碰它 —— 本地仓储返回的是**全量**流水，
+  /// `PointAccount.fromLedger` 自己算就是对的，不需要这个字段。
+  ///
+  /// ⚠️ 有值时**必须优先用它**，不要拿截断的 50 条 items 求和 ——
+  /// 那样会把窗口外的活记录（以及撤销/冲正配对）挤掉，余额越记越少。
+  final int? balance;
+
   const PointLedgerEntry({
     required this.id,
     required this.studentId,
@@ -412,12 +423,13 @@ class PointLedgerEntry {
     required this.createdAt,
     this.createdBy = '',
     this.reversedAt,
+    this.balance,
   });
 
   bool get isReversal => reversalOf.isNotEmpty;
   bool get isReversed => reversedAt != null;
 
-  PointLedgerEntry copyWith({DateTime? reversedAt}) {
+  PointLedgerEntry copyWith({DateTime? reversedAt, int? balance}) {
     return PointLedgerEntry(
       id: id,
       studentId: studentId,
@@ -431,6 +443,7 @@ class PointLedgerEntry {
       createdAt: createdAt,
       createdBy: createdBy,
       reversedAt: reversedAt ?? this.reversedAt,
+      balance: balance ?? this.balance,
     );
   }
 
