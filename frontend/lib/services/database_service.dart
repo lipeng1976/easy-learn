@@ -79,6 +79,7 @@ class DatabaseService
         HomeworkRepository,
         NotificationRepository,
         PointRepository,
+        PointAccountSource,
         ReadAloudRepository,
         RelationshipRepository,
         ReviewRepository,
@@ -273,6 +274,23 @@ class DatabaseService
   Future<List<DailyCommentModel>> queryDailyComments() => _notifications.queryDailyComments();
 
   // ===== PointRepository =====
+
+  /// 权威余额必须穿过这层门面。
+  ///
+  /// `PointController.to` 默认注入的是 `DatabaseService.instance`，不是
+  /// `CloudRuntime.points`。如果门面不实现 `PointAccountSource`，控制器走不到
+  /// `HttpPointRepository.queryPointAccount`，只能拿**截断到 50 条**的 items
+  /// 求和 —— 服务端明明返回 773，界面却显示 39，而且没有任何报错。
+  /// 这条转发是唯一让真机用上全表聚合的路。
+  @override
+  Future<PointAccount> queryPointAccount(String studentId) async {
+    final repo = _points;
+    if (repo is PointAccountSource) {
+      return (repo as PointAccountSource).queryPointAccount(studentId);
+    }
+    // 纯本地模式：local 仓储给的是全量流水，自己派生就是权威值。
+    return PointAccount.fromLedger(await repo.queryPointLedger(studentId));
+  }
 
   @override
   Future<List<PointLedgerEntry>> queryPointLedger(String studentId) =>

@@ -746,6 +746,9 @@ const httpPointSrc = read(
 const pointModelSrc = read(
   path.join(ROOT, 'frontend/lib/models/point_model.dart'),
 );
+const dbFacadeSrc = read(
+  path.join(ROOT, 'frontend/lib/services/database_service.dart'),
+);
 const runTestsSrc = read(
   path.join(ROOT, 'backend/data-service/scripts/run-tests.mjs'),
 );
@@ -772,6 +775,10 @@ const balanceContracts = [
     && httpPointSrc.includes('balance: intOrNull(row[\'balance\'])')
     && httpPointSrc.includes('firstWhere((v) => v != null, orElse: () => null)'),
     '客户端接住服务端每行 balance 且降级时优先取它'],
+  [dbFacadeSrc.includes('PointRepository,\n        PointAccountSource,')
+    && dbFacadeSrc.includes('Future<PointAccount> queryPointAccount(String studentId)')
+    && dbFacadeSrc.includes('return (repo as PointAccountSource).queryPointAccount(studentId);'),
+    '真机入口 DatabaseService 门面透传权威 account（不只是 HTTP 仓储实现它）'],
 ];
 for (const [ok, label] of balanceContracts) {
   if (ok) passes.push(label);

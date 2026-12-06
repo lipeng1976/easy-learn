@@ -1,6 +1,7 @@
 import 'package:easy_learn_app/controllers/point_controller.dart';
 import 'package:easy_learn_app/models/point_model.dart';
 import 'package:easy_learn_app/repositories/point_repository.dart';
+import 'package:easy_learn_app/services/database_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 积分余额的「截断陷阱」判据。
@@ -36,6 +37,17 @@ void main() {
     final points = PointController(repository: _LocalStyleRepo());
     await points.loadFor('stu_001');
     expect(points.account.value.balance, 9);
+  });
+
+  test('真机入口：DatabaseService 门面必须把权威 account 透出来', () {
+    // PointController.to 默认注入 DatabaseService.instance，不是 HttpPointRepository。
+    // 门面漏实现 PointAccountSource 时，真机只会拿截断的 50 条求和 —— 服务端
+    // 返回 773、界面显示 39，而且所有直接注入 HttpPointRepository 的单测全绿。
+    expect(
+      DatabaseService.instance,
+      isA<PointAccountSource>(),
+      reason: '门面不实现这个接口，控制器永远走不到服务端全表聚合',
+    );
   });
 }
 
