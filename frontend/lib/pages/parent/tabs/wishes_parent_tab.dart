@@ -8,6 +8,16 @@ import '../../../utils/date_utils.dart' as date_utils;
 import '../../../utils/pop_route.dart';
 import '../../../widgets/int_input_dialog.dart';
 
+/// 心愿卡的状态外观：主色 + 徽标图标 + 徽标短词。
+/// 三样绑在一起，避免出现「红框绿字」这种自相矛盾的配色。
+class _WishVisual {
+  const _WishVisual(this.accent, this.icon, this.label);
+
+  final Color accent;
+  final IconData icon;
+  final String label;
+}
+
 class WishesParentTab extends StatelessWidget {
   const WishesParentTab({super.key});
 
@@ -29,7 +39,7 @@ class WishesParentTab extends StatelessWidget {
             children: [
               const Text(
                 '公开心愿',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
               ),
               const Spacer(),
               // 家长在这里做定价与兑现决定，得先看得见孩子有多少分，
@@ -71,41 +81,158 @@ class WishesParentTab extends StatelessWidget {
                 ),
               ),
             ),
-          ...activeWishes.map(
-            (wish) => Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(16),
+          ...activeWishes.map((wish) {
+            final visual = _wishVisual(wish);
+            return Container(
+              key: ValueKey('wish-card-${wish.id}'),
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
+                // 与计划页 PlanTile 同一套彩色框：语义色 8% 叠白卡 +
+                // 35% 边框。不用纯色块，正文是深灰，纯色一重对比度就掉。
+                color: Color.alphaBlend(
+                  visual.accent.withValues(alpha: 0.08),
+                  AppColors.card,
+                ),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: visual.accent.withValues(alpha: 0.35)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    wish.title,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  // ① 徽标 + 标题同一行：标题不再独占一整行。
+                  Row(
+                    children: [
+                      _buildBadge(visual),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          wish.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(wish.description),
-                  if (wish.expectedDate != null) ...[
-                    const SizedBox(height: 8),
-                    _buildExpectedDateRow(wish),
+                  // ② 描述；空描述不占一行。
+                  if (wish.description.trim().isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      wish.description,
+                      style: const TextStyle(fontSize: 13, height: 1.3),
+                    ),
                   ],
-                  const SizedBox(height: 10),
-                  _buildCostChip(wish),
-                  const SizedBox(height: 10),
+                  // ③ 日期 + 积分合并一行（Wrap 窄屏自动折行）。
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (wish.expectedDate != null)
+                        _buildExpectedDateRow(wish),
+                      _buildCostChip(wish),
+                    ],
+                  ),
+                  // ④ 状态与操作。
+                  const SizedBox(height: 6),
                   _buildStatusRow(context, controller, wish),
                 ],
               ),
-            ),
-          ),
+            );
+          }),
         ],
       );
     });
+  }
+
+  /// 心愿距到期日的天数：无到期日 null，当天 0，逾期为负。
+  /// 徽标配色与日期行共用，避免两处逾期口径漂移。
+  int? _daysUntilExpected(dynamic wish) {
+    final expected = wish.expectedDate;
+    if (expected == null) return null;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return DateTime(
+      expected.year,
+      expected.month,
+      expected.day,
+    ).difference(today).inDays;
+  }
+
+  /// 卡片主色 / 徽标：按「家长现在要不要做事」分，与计划页 PlanTile 同一套
+  /// 语义色（橙=待处理、红=逾期、绿=已了结、蓝/青=在等对方）。
+  ///
+  /// 徽标文字刻意与状态行文案不同（`申请兑现` ≠ `孩子申请兑现`、`达成` ≠
+  /// `已兑现`）—— 否则同屏出现两遍，既啰嗦又会让按文案找控件的判据失效。
+  _WishVisual _wishVisual(dynamic wish) {
+    if (wish.isRedeemPending) {
+      return const _WishVisual(
+        AppColors.warning,
+        Icons.hourglass_top,
+        '申请兑现',
+      );
+    }
+    if (wish.isRedeemed) {
+      return const _WishVisual(
+        AppColors.success,
+        Icons.check_circle_outline,
+        '达成',
+      );
+    }
+    final bothConfirmed = wish.parentConfirmed && wish.studentConfirmed;
+    final diff = _daysUntilExpected(wish);
+    if (diff != null && diff < 0 && !bothConfirmed) {
+      return const _WishVisual(AppColors.danger, Icons.event_busy, '逾期');
+    }
+    if (!wish.parentConfirmed) {
+      return const _WishVisual(AppColors.primary, Icons.schedule, '待确认');
+    }
+    if (!wish.studentConfirmed) {
+      return const _WishVisual(
+        AppColors.accent,
+        Icons.pending_outlined,
+        '待学生',
+      );
+    }
+    return const _WishVisual(
+      AppColors.success,
+      Icons.verified_outlined,
+      '闭环',
+    );
+  }
+
+  /// 与计划页 PlanTile 左上角同款小徽标：语义色 16% 底 + 圆角 8 + 小图标。
+  Widget _buildBadge(_WishVisual visual) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: visual.accent.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(visual.icon, size: 13, color: visual.accent),
+          const SizedBox(width: 4),
+          Text(
+            visual.label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: visual.accent,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   /// 定价状态。
@@ -238,14 +365,7 @@ class WishesParentTab extends StatelessWidget {
   }
 
   Widget _buildExpectedDateRow(dynamic wish) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final expected = DateTime(
-      wish.expectedDate.year,
-      wish.expectedDate.month,
-      wish.expectedDate.day,
-    );
-    final diff = expected.difference(today).inDays;
+    final diff = _daysUntilExpected(wish) ?? 0;
     final bothConfirmed = wish.parentConfirmed && wish.studentConfirmed;
 
     Color? color;
