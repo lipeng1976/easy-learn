@@ -228,19 +228,20 @@ const badEnvLines = envExample.split(/\r?\n/)
 if (badEnvLines.length) failures.push(`.env.example 含非占位值：${badEnvLines.join(' | ')}`);
 else passes.push('.env.example 全部为占位符');
 
-// ── 8. 迁移文件序列 001~043 齐全 ─────────────────────────────────────────
+// ── 8. 迁移文件序列 001~044 齐全 ─────────────────────────────────────────
 // 031 行为扣分配置表、032 朗读打卡记录、033 朗读素材、034 录音播放类型、
 // 035 撤掉「同一天同一篇只能一条」的唯一约束、036 教师班级与作业分享、
 // 037 8 位班级号/任课老师/当天作业完成情况、038 班级公告、039 班级内学号、
 // 040 班级入班认证开关与待审名单受控函数、041 公告有效期、
-// 042 一条班级分享带多份作业项、043 花名册受控函数多放行 gender。
+// 042 一条班级分享带多份作业项、043 花名册受控函数多放行 gender、
+// 044 听写词库（语文课后「读读写写」公共只读表）。
 // 上限必须跟着最新迁移走；只盯 001~029 的话，漏掉新迁移也全绿。
 const migrationNames = fs.readdirSync(path.join(ROOT, 'db/migrations'))
   .filter((f) => f.endsWith('.sql')).sort().map((f) => f.slice(0, 3));
-const expected = Array.from({ length: 43 }, (_, i) => String(i + 1).padStart(3, '0'));
+const expected = Array.from({ length: 44 }, (_, i) => String(i + 1).padStart(3, '0'));
 const missingSeq = expected.filter((n) => !migrationNames.includes(n));
 if (missingSeq.length) failures.push(`增量迁移缺号：${missingSeq.join(', ')}`);
-else passes.push('db/migrations 001~043 序列完整');
+else passes.push('db/migrations 001~044 序列完整');
 
 // ── 9. 凭据字面量：禁止任何「可用的」口令 / 密钥硬编码 ───────────────────
 // 11-21 已收敛：SQL 口令由运行期 set_config 注入；开发栈凭据随机生成并持久化；
@@ -804,6 +805,154 @@ for (const [ok, label] of balanceContracts) {
 for (const [ok, label] of leakedSwitchContracts) {
   if (ok) passes.push(label);
   else failures.push(`切孩子/切账号漏网契约缺失：${label}`);
+}
+
+// ── 18. 听写功能契约（2026-12-10）────────────────────────────────────────
+// 词源是 PDF→MD 的 OCR 表格，错字会教错学生；播报中显示词会让听写失去意义；
+// 英语漏 student_id 会串孩子。三条都必须有静态契约盯着，别只靠肉眼。
+const dictationRouteSrc = read(path.join(ROOT, 'backend/data-service/src/routes/dictation.js'));
+const dictationSqlSrc = read(path.join(ROOT, 'db/migrations/044_dictation.sql'));
+const dictationRunnerSrc = read(path.join(ROOT, 'frontend/lib/controllers/dictation_runner.dart'));
+const dictationControllerSrc = read(path.join(ROOT, 'frontend/lib/controllers/dictation_controller.dart'));
+const dictationPageSrc = read(path.join(ROOT, 'frontend/lib/pages/shared/dictation_page.dart'));
+const dictationApiSrc = read(path.join(ROOT, 'frontend/lib/services/dictation_api.dart'));
+const dictationModelSrc = read(path.join(ROOT, 'frontend/lib/models/dictation_model.dart'));
+const serverTtsSrc = read(path.join(ROOT, 'frontend/lib/services/server_tts.dart'));
+const appRouteSrc = read(path.join(ROOT, 'backend/data-service/src/app.js'));
+const flutterAppSrc = read(path.join(ROOT, 'frontend/lib/app.dart'));
+const studentPlanSrc = read(path.join(ROOT, 'frontend/lib/pages/student/tabs/plan_tab.dart'));
+const parentPlanSrc = read(path.join(ROOT, 'frontend/lib/pages/parent/tabs/plans_tab.dart'));
+const dictationCardSrc = read(path.join(ROOT, 'frontend/lib/widgets/dictation_card.dart'));
+const readAloudCardSrc = read(path.join(ROOT, 'frontend/lib/widgets/read_aloud_card.dart'));
+const parentReadAloudCardSrc = read(path.join(ROOT, 'frontend/lib/widgets/parent_read_aloud_card.dart'));
+const dictationContracts = [
+  [dictationSqlSrc.includes('CREATE TABLE IF NOT EXISTS dictation_word')
+    && dictationSqlSrc.includes("'chinese-g7-shang', 18, '我的白鸽', '邋遢'")
+    && dictationSqlSrc.includes("'chinese-g7-shang', 19, '大雁归来', '缄默'")
+    && dictationSqlSrc.includes('邈遏→邋遢'),
+    '听写词库种子已按课本校对 OCR 错字（邋遢/缄默）'],
+  [dictationSqlSrc.includes('GRANT SELECT ON dictation_word TO app_rls')
+    && dictationSqlSrc.includes('FORCE ROW LEVEL SECURITY'),
+    '听写公共词表 RLS + 只读授权'],
+  [dictationRouteSrc.includes('scanSharedWordlists(reader, { grade, term })')
+    && dictationRouteSrc.includes('readStudentGradeTerm(client, studentId)')
+    && dictationRouteSrc.includes('const hit = scanned.files.find((one) => one.mediaId === mediaId)')
+    && dictationRouteSrc.includes('parseWordlist(bytes.toString(\'utf8\')'),
+    '英语听写按学生档案年级从公共词表取词，文件必须属于当前年级'],
+  [dictationRouteSrc.includes("from > to) throw badRequest('From 不能大于 To')"),
+    'From>To 400 而非 403'],
+  [dictationRunnerSrc.includes('void pause()')
+    && dictationRunnerSrc.includes('if (_phase == DictationPhase.playing) _phase = DictationPhase.paused;'),
+    '暂停冻结游标（可证伪：改成空实现则暂停判据红）'],
+  [dictationRunnerSrc.includes('List<String> get reportedWords')
+    && dictationRunnerSrc.includes('List<String>.unmodifiable(_reported)')
+    && !/correct|wrong|score/i.test(dictationRunnerSrc),
+    '清单只有词、无对错字段'],
+  [dictationPageSrc.includes("Text('第 $done / $total 个词'")
+    && !dictationPageSrc.includes('个词：${_c.currentWord}'),
+    '播报中不显示当前词（可证伪：显示则 UI 判据红）'],
+  [dictationPageSrc.includes("const Key('dictation_word_preview')")
+    && dictationPageSrc.includes("Key('dictation_reselect')")
+    && dictationPageSrc.includes("Key('dictation_add_word')")
+    && dictationPageSrc.includes('List<String> _currentWords()')
+    && dictationPageSrc.includes('unawaited(_c.start(words,')
+    && !dictationPageSrc.includes('unawaited(_c.start(set.orderedWords,'),
+    '语文找到词后先预览，可改可删可加可重选；开始时隐藏词表且按改后清单播报'],
+  [dictationPageSrc.includes('_wordRepo.listSharedBooks(_studentId)')
+    && dictationApiSrc.includes("'mediaId': mediaId")
+    && dictationRouteSrc.includes("await scanSharedWordlists(reader, { grade, term })"),
+    '英语从公共词表库按年级取词表，不再要求家长先导入'],
+  [dictationRouteSrc.includes('function optionalInt(')
+    && dictationRouteSrc.includes('const unitOrder = optionalInt(query?.unitOrder')
+    && dictationRouteSrc.includes('const lowest = from ?? entries[0]?.sortNo ?? 0')
+    && dictationRouteSrc.includes('const highest = to ?? entries[entries.length - 1]?.sortNo ?? 0')
+    && dictationRouteSrc.includes('units,'),
+    '英语 Unit/From/To 可缺：不选 From/To = 整个 Unit，并回传单元目录'],
+  [dictationPageSrc.includes("Key('dictation_from')")
+    && dictationPageSrc.includes("Key('dictation_to')")
+    && dictationPageSrc.includes('DropdownButtonFormField<int>')
+    && !dictationPageSrc.includes('_numberField('),
+    '英语 From/To 是选词下拉，不是填数字（可证伪：改回数字输入则红）'],
+  [dictationApiSrc.includes('UnavailableDictationRepository')
+    && dictationApiSrc.includes('const UnavailableDictationRepository()'),
+    '无云端时空仓储降级、不抛错'],
+  [appRouteSrc.includes("'/data/dictation/chinese-words'")
+    && appRouteSrc.includes("'/data/dictation/english-words'")
+    && flutterAppSrc.includes("name: '/dictation'"),
+    '听写端点与前端路由已注册'],
+  [studentPlanSrc.includes('const DictationCard()')
+    && parentPlanSrc.includes('const DictationCard()'),
+    '计划页家长端与学生端都有听写入口'],
+  // 12-11 真机：七上词表是 Starter Unit 1–3 + Unit 1–7 共 10 个 `##`，
+  // 顺序号 6 是 Starter Unit 3。按顺序号拼「Unit 6」= 选错单元，必须用标题原文。
+  [dictationModelSrc.includes('String get displayTitle =>') 
+    && dictationPageSrc.includes('u.displayTitle')
+    && !dictationPageSrc.includes("Text('Unit ${u.unitOrder}'"),
+    '英语单元下拉显示教材标题原文，不按顺序号拼 Unit 编号（可证伪：改回拼编号则红）'],
+  // 12-11：中文播报音色。Qwen「Cherry」念单个词被反馈生硬，中文改走
+  // 手机直连微软（云希男声）。改回只放行 en 就是听感退化，必须有闸门。
+  [serverTtsSrc.includes("language != 'en' && language != 'zh'")
+    && serverTtsSrc.includes('TtsVoices.localVoiceFor(lang)'),
+    '中文直连微软云希音色（可证伪：改回只放行 en 则红）'],
+  // 12-11 真机：改间隔曾「dispose 旧 controller 再新建」，页面 `late final`
+  // 字段二次赋值抛 LateInitializationError —— 表现是点开始毫无反应、没声音。
+  // 间隔改成可变字段；播报必须与伴读共用 ServerTts（同一套合成/播放）。
+  [dictationControllerSrc.includes('ServerTts.speak(word')
+    && dictationControllerSrc.includes('int intervalSeconds;')
+    && dictationPageSrc.includes('_c.intervalSeconds = _interval')
+    && !dictationPageSrc.includes('_c = DictationController('),
+    '听写播报与伴读共用 ServerTts；间隔可变不重建（可证伪：改回重建则红）'],
+  // 12-11 真机：每个词各自决定「直连还云端」⇒ 一节课忽男忽女（直连一失手就
+  // 变 Qwen 女声）；第一个词冷启动连接慢 ⇒ 「点了开始没声」。点开始先把
+  // 整份词单备成本地男声，播报期间不再联网。
+  // 12-11 晚：词多时全备完要几十秒 ⇒ 并行合成、前 5 个备好就开播，其余后台补；
+  // 播到还没备好的词走 `ensureWordPrepared`，绝不直接交给 speak（混音色）。
+  [serverTtsSrc.includes('static Future<void> prepareWords(')
+    && serverTtsSrc.includes('int concurrency = 3')
+    && serverTtsSrc.includes('static Future<void> ensureWordPrepared(')
+    && serverTtsSrc.includes('static final Map<String, Future<void>> _inflight')
+    && dictationControllerSrc.includes('await ServerTts.ensureWordPrepared(word, language)')
+    && dictationControllerSrc.indexOf('await ServerTts.ensureWordPrepared(word, language)')
+        < dictationControllerSrc.indexOf('await ServerTts.speak(word, language: language)')
+    && dictationPageSrc.includes('static const int _readyBatch = 5')
+    && dictationPageSrc.includes('void _checkFirstWords()')
+    && dictationPageSrc.includes('await gate.future.timeout(')
+    && dictationPageSrc.includes('正在准备语音'),
+    '备词并行 + 前 5 个备好就开播，缺词现场补备（可证伪：全备完才开播则红）'],
+  // 12-11：「同一个词念两遍」= 读完 → 停 1 秒 → 再读一遍，且**不同词之间的
+  // 间隔仍按第一遍的秒数算**。这两条只有源码能钉住：按固定秒数猜会叠音，
+  // 把重复读并进间隔则会让间隔越念越长。
+  [dictationControllerSrc.includes('int repeatCount;')
+    && dictationControllerSrc.includes('ServerTts.waitForSpeechEnd()')
+    && dictationControllerSrc.includes('await Future<void>.delayed(repeatGap)')
+    && dictationControllerSrc.includes('if (seq != _announceSeq) return;')
+    && dictationPageSrc.includes("Key('dictation_repeat_$n')")
+    && dictationPageSrc.includes('_c.repeatCount = _repeat')
+    && dictationPageSrc.includes("Text('每个词念几遍'"),
+    '同词重复读：念完停 1 秒再念，间隔仍按首遍算（可证伪：改回单遍/叠音则红）'],
+  // 12-11：「听写完成以后要能对照手写」——自然念完走 finished 出清单，
+  // 但真机常用的是「结束听写」按钮。它曾直接调 runner.stop()：状态回 idle、
+  // 不同步 controller、定时器也没停 ⇒ 界面退回选范围页，当次词语一个都看不到。
+  [dictationRunnerSrc.includes('void finish()')
+    && dictationControllerSrc.includes('void finishEarly()')
+    && dictationControllerSrc.includes('runner.value.finish()')
+    && dictationPageSrc.includes('_c.finishEarly()')
+    && dictationPageSrc.includes("Key('dictation_finish_early')")
+    && !dictationPageSrc.includes('onPressed: () => _c.runner.value.stop()'),
+    '提前结束也进 finished 出本次词语清单（可证伪：按钮改回 runner.stop 则页面判据红）'],
+  // 12-11：计划页两块日常入口卡（朗读 / 听写）标题加粗、边框分色。
+  // 都套默认灰边时，家长与孩子只能逐字读标题才知道点进去是哪件事。
+  [dictationCardSrc.includes('AppColors.dictation')
+    && dictationCardSrc.includes('fontWeight: FontWeight.w700')
+    && readAloudCardSrc.includes('AppColors.readAloud')
+    && readAloudCardSrc.includes('fontWeight: FontWeight.w700')
+    && parentReadAloudCardSrc.includes('AppColors.readAloud')
+    && !parentReadAloudCardSrc.includes('border: Border.all(color: AppColors.border)'),
+    '朗读/听写入口卡标题加粗、边框分色（可证伪：改回灰边或常规字重则红）'],
+];
+for (const [ok, label] of dictationContracts) {
+  if (ok) passes.push(label);
+  else failures.push(`听写功能契约缺失：${label}`);
 }
 
 // ── 输出 ────────────────────────────────────────────────────────────────

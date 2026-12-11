@@ -174,7 +174,7 @@ export async function listAvailableWordlists(client, ctx, query) {
  * 与教材的差别只有一处：词表**没有学科层**。词表目前只有英语，
  * 多一层空目录只会让人建错（而建错的症状是「目录明明有、列表是空的」）。
  */
-async function scanSharedWordlists(reader, { grade, term = '' }) {
+export async function scanSharedWordlists(reader, { grade, term = '' }) {
   const root = await findFolderByPath(reader, SHARED_WORDLIST_ROOT);
   if (!root) return { root: null, files: [] };
 

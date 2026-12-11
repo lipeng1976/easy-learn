@@ -42,6 +42,7 @@ import 'demo_seed.dart';
 import 'judgement_ab.dart';
 import 'local_database_service.dart';
 import '../models/word_checkin.dart';
+import 'dictation_api.dart';
 import 'word_api.dart';
 import 'subject_api.dart';
 import 'textbook_api.dart';
@@ -731,6 +732,16 @@ class DatabaseService
     return api != null
         ? HttpWordRepository(api)
         : const UnavailableWordRepository();
+  }
+
+  /// 听写取词（语文公共词表 / 英语导入词表区间）。
+  ///
+  /// 与 [word] 同一口径：没连云端时空仓储，听写入口显示「暂不可用」不报错。
+  static DictationRepository get dictation {
+    final api = _cloud?.api;
+    return api != null
+        ? HttpDictationRepository(api)
+        : const UnavailableDictationRepository();
   }
 
   /// 学科范围（家长配一次、出题直接用）。

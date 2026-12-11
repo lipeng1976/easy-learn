@@ -92,7 +92,8 @@ class _ParentReadAloudCardState extends State<ParentReadAloudCard> {
             padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border),
+              // 绿色边框：与下面紫色边框的听写卡区分（见 `AppColors.readAloud`）。
+              border: Border.all(color: AppColors.readAloud, width: 1.5),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

@@ -80,6 +80,9 @@ void main() {
       findsOneWidget,
       reason: '单词打卡入口必须也在计划页',
     );
+    // 新增听写卡后「学习计划」落到首屏下方；滚到它再断，但不改上面的卡断言。
+    await tester.scrollUntilVisible(find.text('学习计划'), 300);
+    await tester.pumpAndSettle();
     expect(find.text('学习计划'), findsOneWidget, reason: '长期计划还是自己一区');
   });
 

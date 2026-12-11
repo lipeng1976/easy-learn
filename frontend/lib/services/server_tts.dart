@@ -84,6 +84,13 @@ class ServerTtsException implements Exception {
 /// **男声 = 本机（缓存 / 直连微软），女声 = 云端 Qwen 兜底**，见 `tts_voice.dart`。
 /// 与语速不同，音色写进了音频字节，所以 [digestOf] 必须带音色版本，
 /// 且网关兜底那次不再把 wav 落进本地槽 —— 否则旧女声文件会被当成男声命中。
+///
+/// ## 听写为先备齐再播（12-11）
+///
+/// 听写把每个词当一段短文本逐个念，若每个词都临时决定「直连还是云端」，
+/// 就会出现一节课里忽男忽女、第一个词还没声。所以听写改走 [prepareWords]：
+/// 先把整份词单合成成本地男声文件，再交给播放器按间隔念 —— 播报期间**不再
+/// 联网**，音色与首声延迟都变成确定的。见该方法注释里的取舍。
 class ServerTts {
   ServerTts._();
 
@@ -190,6 +197,28 @@ class ServerTts {
     }
   }
 
+  /// 等当前这段**念完**（播放器回到 idle）。
+  ///
+  /// 听写选「念两遍」时要的是「读完 → 停 1 秒 → 再读」，而 [speak] 返回时
+  /// 只是**开始播放**。按固定秒数猜间隔，第二遍会叠在第一遍的声音上，
+  /// 孩子听到的是「连着念」，不是「念完、停一下、再念一遍」。
+  ///
+  /// 等不到（合成失败 / 播放器被打断 / 异常设备）就按已念完处理：
+  /// 听写绝不能因为一次等不到状态而卡死在同一个词上。
+  static Future<void> waitForSpeechEnd({
+    Duration timeout = const Duration(seconds: 20),
+    Duration tick = const Duration(milliseconds: 100),
+  }) async {
+    if (state.value == ServerSpeechState.idle) return;
+    final deadline = DateTime.now().add(timeout);
+    // 轮询而不是 addListener：`state` 是全局的，同一个词连念两遍时会反复
+    // 进出 preparing / playing / idle，监听器容易在下一轮里留下悬空回调。
+    while (state.value != ServerSpeechState.idle) {
+      if (DateTime.now().isAfter(deadline)) return;
+      await Future<void>.delayed(tick);
+    }
+  }
+
   /// 停止播放。**任何失败都不能阻断它** —— 停不下来比播错更糟。
   static Future<void> stop() async {
     _generation++;
@@ -203,6 +232,162 @@ class ServerTts {
     } catch (cause) {
       debugPrint('停止伴读失败（忽略）：$cause');
     }
+  }
+
+  /// 听写：把一整份词单**并行备到本机**，播报时全程命中本地缓存。
+  ///
+  /// 为什么必须「先备齐再开播」（2026-12-11 真机反馈两条）：
+  ///
+  /// · **音色不能忽男忽女**。听写每个词都是一次独立的 [speak]，也就是一个
+  ///   微软长连接。连念几个词时直连偶发超时/被拒，[speak] 就会静默退回
+  ///   网关，那个词的音色当场变成 Qwen 女声；冷却结束又变回云希男声。
+  ///   孩子听到的就是「一会儿男一会儿女」。备齐之后播报不再联网，
+  ///   整节课只用同一次合成的男声。
+  /// · **第一个词不能没声**。新进程第一次直连要先做 DNS / TLS，偶发吃掉
+  ///   十几秒，界面停在「第 1 个词」却没有声音。备齐之后点开始就是本地
+  ///   文件，出声只差一次 `setAudioSource`。
+  ///
+  /// 失败**不退回云端**：宁可让页面提示「再试一次」，也不要一节课两种音色。
+  /// 这里守「一致 > 可用」—— 混音色时用户根本不知道哪个声音才是对的。
+  ///
+  /// ## 并行与「够用就开播」（12-11 晚）
+  ///
+  /// 词多时逐个合成太慢（20 个词要二十秒）。这里按 [concurrency] 路并发合成，
+  /// 页面只需要等到**前几个词**落盘就可以开播，剩下的由本方法继续在后台补。
+  /// 单个词失败**不中断整批**：先把能备的备完，最后把第一个错误抛出去
+  /// （页面据此提示；已备好的词照样能念）。会在途合成按 digest 去重 ——
+  /// 页面播到还没备好的词时走 [ensureWordPrepared]，不会和后台重复连微软。
+  ///
+  /// [onProgress] 每备好一个词回调一次（缓存命中也算，按完成顺序）。
+  static Future<void> prepareWords(
+    List<String> words, {
+    String language = 'zh',
+    void Function(int done, int total)? onProgress,
+    int concurrency = 3,
+  }) async {
+    if (!isSupported) {
+      throw const ServerTtsException('网页版不支持听写，请在手机上使用');
+    }
+    final unique = <String>[];
+    for (final raw in words) {
+      final word = raw.trim();
+      if (word.isEmpty || unique.contains(word)) continue;
+      unique.add(word);
+    }
+    if (unique.isEmpty) return;
+
+    var done = 0;
+    var cursor = 0;
+    Object? firstError;
+    Future<void> worker() async {
+      while (true) {
+        final index = cursor++;
+        if (index >= unique.length) return;
+        try {
+          await ensureWordPrepared(unique[index], language);
+        } catch (cause) {
+          firstError ??= cause;
+        }
+        done++;
+        onProgress?.call(done, unique.length);
+      }
+    }
+
+    final lanes = concurrency < 1 ? 1 : concurrency;
+    await Future.wait(List.generate(
+      lanes < unique.length ? lanes : unique.length,
+      (_) => worker(),
+    ));
+    if (firstError != null) throw firstError!;
+  }
+
+  /// 在途合成：同一个词同时只连一次微软。
+  ///
+  /// 背景备词与「播到这个词时它还没备好」会撞车；没有这张表就是两路并发
+  /// 合成同一个词，既慢又容易触发限流。
+  static final Map<String, Future<void>> _inflight = <String, Future<void>>{};
+
+  /// 保证某个词在本机有语音。
+  ///
+  /// 听写播报前逐词调用：命中缓存立即返回；没命中就临时合成一次
+  /// （与 [prepareWords] 共用在途表）。失败照样抛 [ServerTtsException]，
+  /// **不退回网关** —— 混音色比缺一个词更难解释。
+  static Future<void> ensureWordPrepared(String word, String language) {
+    final trimmed = word.trim();
+    if (trimmed.isEmpty) return Future<void>.value();
+    final digest = digestOf(trimmed, language);
+    final running = _inflight[digest];
+    if (running != null) return running;
+
+    final job = _prepareOne(trimmed, language, digest);
+    _inflight[digest] = job;
+    // ⚠️ 收尾必须用块体：`(_) => _inflight.remove(digest)` 会把**同一个
+    // 已失败的 future** 当成返回值，then 结果继承那次错误 → 变成未处理异常。
+    void forget() {
+      if (identical(_inflight[digest], job)) _inflight.remove(digest);
+    }
+
+    job.then<void>((_) => forget(), onError: (Object _) => forget());
+    return job;
+  }
+
+  /// 单个词落盘：缓存命中直接返回，否则合成一轮。
+  static Future<void> _prepareOne(
+    String word,
+    String language,
+    String digest,
+  ) async {
+    final local = await audioCache.lookup(digest);
+    if (local == null || local.isEmpty) {
+      final bytes = await _synthesizeWord(word, language);
+      final file = await audioCache.putChunk(digest, 0, bytes);
+      if (file == null) {
+        throw ServerTtsException('「$word」的语音存不进本机，请检查存储空间');
+      }
+      await audioCache.commit(digest, 1);
+      // 这一轮直连是通的：把熔断清掉，别让伴读白等冷却。
+      _directDownUntil = null;
+    }
+  }
+
+  /// 合成单个词（本机音色 = 直连微软男声），失败重试一次。
+  ///
+  /// 重试那一次正是为「新进程第一次连接慢」准备的：冷启动的 DNS / TLS
+  /// 可能吃掉十几秒，第二次通常几毫秒就通。
+  /// 403 / 握手被拒不重试 —— 那是算法或 UA 被拒，不会自己好。
+  static Future<Uint8List> _synthesizeWord(String word, String language) async {
+    Object? last;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await edgeClient.synthesize(
+          text: word,
+          language: language,
+          voice: TtsVoices.localVoiceFor(language),
+          timeout: const Duration(seconds: 25),
+        );
+      } on EdgeTtsException catch (e) {
+        last = e;
+        if (e.code == 'forbidden' || e.code == 'handshake') break;
+        if (attempt == 0) {
+          await Future<void>.delayed(const Duration(milliseconds: 600));
+        }
+      }
+    }
+    throw ServerTtsException(
+      '语音准备失败（${_edgeReason(last)}），请检查网络后再试一次',
+      code: 'prepare_failed',
+    );
+  }
+
+  static String _edgeReason(Object? cause) {
+    if (cause is! EdgeTtsException) return '未知原因';
+    return switch (cause.code) {
+      'timeout' => '连接语音服务超时',
+      'network' || 'tls' => '网络连不上语音服务',
+      'forbidden' || 'handshake' => '语音服务拒绝了这次请求',
+      'empty_audio' => '语音服务没有返回声音',
+      _ => cause.message,
+    };
   }
 
   /// 把当前档位落到播放器。
@@ -307,7 +492,11 @@ class ServerTts {
     String language,
     String digest,
   ) async {
-    if (language != 'en') return null;
+    // 中文 12-11 起也走直连：听写念单个词时，网关那条的 Qwen「Cherry」
+    // 听感偏机械（虫子反馈「很生硬」）；微软 `zh-CN-YunxiNeural`（云希）
+    // 是神经网络音色，自然得多。任何失败都静默退回网关，功能不会因此不可用。
+    // 音色仍守「本机/直连 = 男声」的约定，与云端女声一听可分。
+    if (language != 'en' && language != 'zh') return null;
 
     final downUntil = _directDownUntil;
     if (downUntil != null && DateTime.now().isBefore(downUntil)) return null;

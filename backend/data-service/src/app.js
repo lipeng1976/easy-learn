@@ -28,6 +28,7 @@ import * as ima from './routes/ima.js';
 import * as checkin from './routes/checkin.js';
 import * as reading from './routes/reading.js';
 import * as word from './routes/word.js';
+import * as dictation from './routes/dictation.js';
 import * as subject from './routes/subject.js';
 import * as textbook from './routes/textbook.js';
 import * as exam from './routes/exam.js';
@@ -207,6 +208,12 @@ export function buildRoutes(updateRoutes) {
   { method: 'PUT', path: '/data/word/scope', handler: word.putWordScope },
   { method: 'POST', path: '/data/word/daily', handler: word.postWordDaily },
   { method: 'GET', path: '/data/word/daily', handler: word.listWordDaily },
+
+  // ===== 受保护：听写取词（计划页入口）=====
+  // 语文＝公共课后词语表（全员只读）；英语＝公共词表库按学生年级选的词表区间。
+  { method: 'GET', path: '/data/dictation/chinese-lessons', handler: dictation.listChineseLessons },
+  { method: 'GET', path: '/data/dictation/chinese-words', handler: dictation.listChineseWords },
+  { method: 'GET', path: '/data/dictation/english-words', handler: dictation.listEnglishWords },
 
   // ===== 受保护：学科范围（家长配一次，出题直接用）=====
   // 十科都预留：能配范围的是全部科目，本轮打通出题的只有数学（AI）

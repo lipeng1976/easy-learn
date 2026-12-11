@@ -23,6 +23,7 @@ import 'pages/shared/reading_logs_page.dart';
 import 'pages/shared/read_aloud_logs_page.dart';
 import 'pages/student/read_aloud_page.dart';
 import 'pages/shared/word_daily_logs_page.dart';
+import 'pages/shared/dictation_page.dart';
 import 'pages/student/checkin_page.dart';
 import 'pages/student/checkin_subject_page.dart';
 import 'pages/student/reading_page.dart';
@@ -230,6 +231,12 @@ class EasyLearnApp extends StatelessWidget {
         GetPage(
           name: '/word-daily-logs',
           page: () => const WordDailyLogsPage(),
+          middlewares: [AuthGuard()],
+        ),
+        // 听写：家长 / 学生同一个页面，选范围 → 服务端语音逐词播报 → 出清单。
+        GetPage(
+          name: '/dictation',
+          page: () => const DictationPage(),
           middlewares: [AuthGuard()],
         ),
         GetPage(

@@ -35,7 +35,8 @@ class TtsVoices {
   static const String localMaleEn = 'en-US-GuyNeural';
 
   /// Edge / 微软中文男声（云希）。
-  /// 中文目前不走直连（`_tryDirect` 只放行 `en`），留着给以后放开时用。
+  /// 12-11 起中文也走直连（听写/伴读的 Qwen 女声被反馈「生硬」），
+  /// 这条路与英文同一条 `_tryDirect`，失败静默退回网关。
   static const String localMaleZh = 'zh-CN-YunxiNeural';
 
   /// 百炼 `qwen3-tts-flash` 的女声「芊悦」。

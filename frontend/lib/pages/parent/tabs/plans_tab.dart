@@ -7,6 +7,7 @@ import '../../../models/plan_archive.dart';
 import '../../../models/study_plan_model.dart';
 import '../../../models/workout_model.dart';
 import '../../../widgets/plan_card.dart';
+import '../../../widgets/dictation_card.dart';
 import '../../../widgets/parent_read_aloud_card.dart';
 import '../../../widgets/reading_task_card.dart';
 import '../../../widgets/subject_board.dart';
@@ -530,6 +531,9 @@ class _PlansTabState extends State<PlansTab> {
           // 放这里而不是积分页：家长看这一页是问「今天孩子做了什么」，
           // 积分页是问「他还有多少分」。
           ParentReadAloudCard(studentId: controller.selectedStudentId.value),
+          const SizedBox(height: 12),
+          // 听写：家长也能进，选好范围交给孩子完成。
+          const DictationCard(),
 
           // ② 新建区 —— 两类计划各一个按钮，并排、不同颜色。
           //
