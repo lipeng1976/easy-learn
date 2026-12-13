@@ -148,6 +148,8 @@ class HttpReadingRepository implements ReadingRepository {
     required int lessonNo,
     required String day,
     String? studentId,
+    int durationSec = 0,
+    int basePoints = 0,
   }) async {
     final data = await _api.postJson(
       '/data/reading/tasks/read',
@@ -157,6 +159,10 @@ class HttpReadingRepository implements ReadingRepository {
         // 日期由客户端给（R4）：服务端按 UTC 算会在晚上 8 点后记到明天，
         // 而孩子刚读完那一篇，看到的是「今天没读」。
         'day': day,
+        // 时长与家长配置的基础分只作入参：发多少分服务端说了算，
+        // 回包里的 points / logId 才是入账依据。
+        'durationSec': durationSec,
+        'basePoints': basePoints,
         if (_sid(studentId) != null) 'studentId': _sid(studentId)!,
       },
     );
@@ -262,6 +268,8 @@ class UnavailableReadingRepository implements ReadingRepository {
     required int lessonNo,
     required String day,
     String? studentId,
+    int durationSec = 0,
+    int basePoints = 0,
   }) async =>
       throw _unavailable;
 

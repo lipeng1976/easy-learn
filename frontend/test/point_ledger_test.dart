@@ -391,13 +391,15 @@ void main() {
       expect(codes, contains('homeworkGraded'));
       expect(codes, contains('mistakeGraduated'));
       // 2026-11-16 起多了「每日练习完成 / 全对」两项：7 → 9；
-      // 2026-11-29 加「朗读打卡」（可配置基础分）：9 → 10。
+      // 2026-11-29 加「朗读打卡」（可配置基础分）：9 → 10；
+      // 2026-12-12 加「英文阅读完成」（每篇固定分、家长可调）：10 → 11。
       // 这里的数字刻意写死：新增动作时必须来改这一行，等于强制想一遍
       // 「它该不该出现在家长的分值设置里」。
       expect(codes, contains('checkinCompleted'));
       expect(codes, contains('checkinAllCorrect'));
+      expect(codes, contains('readingCompleted'));
       expect(codes, contains('readAloud'));
-      expect(codes, hasLength(10));
+      expect(codes, hasLength(11));
       expect(codes, isNot(contains('parentReward')));
       expect(codes, isNot(contains('wishRedeem')));
     });

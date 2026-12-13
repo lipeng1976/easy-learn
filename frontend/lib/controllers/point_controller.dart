@@ -558,6 +558,10 @@ class PointController extends GetxController {
   /// 同一个前缀会撞上部分唯一索引，症状是「完成有分、全对没分」且不报错。
   static String checkinCorrectKey(String quizId) => 'checkin_all_correct:$quizId';
 
+  /// 英文阅读：一篇打卡 = 一行 `reading_log`，键绑**那一行的 id**。
+  /// 断网重试 / 双端同时点同一课，服务端回的是同一个 id，于是记账天然幂等。
+  static String readingKey(String logId) => 'reading:$logId';
+
   static String reviewPaperKey(String paperId) => 'review_paper:$paperId';
 
   static String mistakeKey(String mistakeId) => 'mistake:$mistakeId';

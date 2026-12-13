@@ -36,7 +36,7 @@ class ReadingPage extends StatefulWidget {
   State<ReadingPage> createState() => _ReadingPageState();
 }
 
-class _ReadingPageState extends State<ReadingPage> {
+class _ReadingPageState extends State<ReadingPage> with WidgetsBindingObserver {
   late final ReadingController controller;
 
   /// 当前显示这一篇的课号。
@@ -53,6 +53,9 @@ class _ReadingPageState extends State<ReadingPage> {
     controller = Get.isRegistered<ReadingController>()
         ? Get.find<ReadingController>()
         : Get.put(ReadingController());
+    // 切后台、锁屏、被别的 App 盖住的时候不能算阅读时长：
+    // 不盯着生命周期，孩子把手机放一边十分钟回来就能直接打卡领分。
+    WidgetsBinding.instance.addObserver(this);
     // 伴读**中途**的失败没有 await 可以 catch —— 播放器那条流只能这么听。
     ServerTts.error.addListener(_onTtsError);
     // 语速是本机偏好，异步读；`SpeechRateSettings.load()` 自己会避开
@@ -123,10 +126,14 @@ class _ReadingPageState extends State<ReadingPage> {
       Get.snackbar(
         '整本书读完啦',
         '《${result.task.bookTitle}》${result.task.totalLessons} 篇全部读完，'
-        '等家长安排下一本。',
+        '${result.points > 0 ? '本次 +${result.points} 分，' : ''}等家长安排下一本。',
         snackPosition: SnackPosition.BOTTOM,
         duration: const Duration(seconds: 4),
       );
+    } else if (result.points > 0) {
+      // 发分要有看得见的回执，否则「有积分」这件事在界面上等于没发生。
+      Get.snackbar('阅读完成', '本次 +${result.points} 分',
+          snackPosition: SnackPosition.BOTTOM);
     }
   }
 
@@ -176,8 +183,21 @@ class _ReadingPageState extends State<ReadingPage> {
     }
   }
 
+  /// 回到前台接着计时（不清零），其它状态一律停表。
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      controller.resumeReadingTimer();
+    } else {
+      controller.pauseReadingTimer();
+    }
+    super.didChangeAppLifecycleState(state);
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    controller.pauseReadingTimer();
     ServerTts.error.removeListener(_onTtsError);
     // 页面没了声音还在放：学生退出后声音跟着去别的页面，是这一整类功能
     // 最常见的尴尬（讲解朗读那边也是这么处理的）。
@@ -295,6 +315,8 @@ class _ReadingPageState extends State<ReadingPage> {
               lessonNo: lesson.lessonNo,
               justMarked: _justMarked,
               busy: controller.busy.value,
+              // 在 Obx 的追踪区里读，计时每秒推进都会刷新底栏。
+              readingSeconds: controller.readingSeconds.value,
               onMark: _mark,
               onNext: _next,
               onListen: _toggleListen,
@@ -512,6 +534,7 @@ class _BottomBar extends StatelessWidget {
     required this.lessonNo,
     required this.justMarked,
     required this.busy,
+    required this.readingSeconds,
     required this.onMark,
     required this.onNext,
     required this.onListen,
@@ -527,9 +550,18 @@ class _BottomBar extends StatelessWidget {
   final int lessonNo;
   final bool justMarked;
   final bool busy;
+
+  /// 当前这一篇已读秒数（由外层 Obx 传入，每秒刷新底栏）。
+  final int readingSeconds;
   final Future<void> Function() onMark;
   final Future<void> Function() onNext;
   final Future<void> Function() onListen;
+
+  /// 秒 → `m:ss`。倒计时和进度共用一份格式化，别一处显示「5:00」另一处「300 秒」。
+  static String _clock(int seconds) {
+    final safe = seconds < 0 ? 0 : seconds;
+    return '${safe ~/ 60}:${(safe % 60).toString().padLeft(2, '0')}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -537,20 +569,26 @@ class _BottomBar extends StatelessWidget {
     // 一次幂等返回，那种「按了没反应」最让人困惑。
     final alreadyRead = justMarked || task.hasRead(lessonNo);
     final canNext = task.nextLessonNo != null;
+    // 读满 5 分钟才算一次有效阅读。按钮直接显示还差多久，而不是灰着不说话
+    // —— 孩子不知道自己在等什么，就会反复点、以为坏了。
+    final canMark = readingSeconds >= ReadingController.readingMinimumSec;
+    final remaining = ReadingController.readingMinimumSec - readingSeconds;
 
     final Widget? primary = alreadyRead
         ? (canNext
               ? FilledButton(onPressed: busy ? null : onNext, child: const Text('读下一篇'))
               : null)
         : FilledButton(
-            onPressed: busy ? null : onMark,
+            onPressed: (busy || !canMark) ? null : onMark,
             child: busy
                 ? const SizedBox(
                     width: 16,
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
-                : const Text('我读完了，打卡'),
+                : Text(canMark
+                    ? '我读完了，打卡'
+                    : '阅读中 ${_clock(readingSeconds)} / ${_clock(ReadingController.readingMinimumSec)}'),
           );
 
     return Container(
@@ -569,7 +607,9 @@ class _BottomBar extends StatelessWidget {
                 child: Text(
                   alreadyRead
                       ? (canNext ? '这一篇已打卡' : '全本读完了')
-                      : '读完后点右边的按钮打卡',
+                      : canMark
+                          ? '读完后点右边的按钮打卡'
+                          : '还需阅读 ${_clock(remaining)} 才能打卡',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12, color: AppColors.textMuted),

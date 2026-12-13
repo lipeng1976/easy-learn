@@ -161,6 +161,8 @@ try {
           'test/app_update.test.js',
           // 朗读打卡：时长阶梯（含差一秒反面）、跨栈阶梯一致、语文素材解析。
           'test/read-aloud.test.js',
+          // 英文阅读打卡：5 分钟门槛、服务端复算积分、logId 防重、跨栈门槛一致。
+          'test/reading-points.test.js',
 
           // 清单自身的守门人：每个 test/*.test.js 都必须在上面出现过。
           // 它自己也在清单里（自指不会递归，它只读文件、不 spawn）。

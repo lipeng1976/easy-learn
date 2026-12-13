@@ -34,7 +34,7 @@ const MATERIAL_TYPES = new Set(['app', 'self']);
 // 两份常量是刻意分开的（跨语言没有共享常量的干净办法），
 // 所以必须有一条跨栈对照判据盯住它们，改一处忘了另一处会立刻红。
 const TIERS = [
-  { seconds: 180, multiplier: 1 },
+  { seconds: 60, multiplier: 1 },
   { seconds: 300, multiplier: 2 },
   { seconds: 600, multiplier: 4 },
 ];
@@ -50,7 +50,7 @@ const TIERS = [
  */
 export const READ_ALOUD_DAILY_CAP = 30;
 
-/** 达到的最高一档倍数；没到 3 分钟返 0。 */
+/** 达到的最高一档倍数；没到 1 分钟（有效朗读门槛）返 0。 */
 export function readAloudMultiplier(durationSec) {
   let m = 0;
   for (const t of TIERS) {

@@ -25,14 +25,14 @@ import {
  *
  * ## 反面对照
  *
- * 每一组阶梯都测「差一秒」：179/180、299/300、599/600。
+ * 每一组阶梯都测「差一秒」：59/60、299/300、599/600。
  * 只测命中值的话，把 `>=` 写成 `>` 也能蒙混过关。
  */
 
 test('朗读积分阶梯：命中与差一秒都正确', () => {
   assert.equal(readAloudMultiplier(0), 0);
-  assert.equal(readAloudMultiplier(179), 0);
-  assert.equal(readAloudMultiplier(180), 1);
+  assert.equal(readAloudMultiplier(59), 0);
+  assert.equal(readAloudMultiplier(60), 1);
   assert.equal(readAloudMultiplier(299), 1);
   assert.equal(readAloudMultiplier(300), 2);
   assert.equal(readAloudMultiplier(599), 2);
@@ -51,7 +51,7 @@ test('跨栈一致：服务端 TIERS 与 Dart kReadAloudTiers 逐字对应', () 
   assert.ok(m, 'Dart 侧找不到 kReadAloudTiers');
   const pairs = [...m[1].matchAll(/seconds:\s*(\d+)[,\s]+multiplier:\s*(\d+)/g)]
     .map((x) => [Number(x[1]), Number(x[2])]);
-  assert.deepEqual(pairs, [[180, 1], [300, 2], [600, 4]]);
+  assert.deepEqual(pairs, [[60, 1], [300, 2], [600, 4]]);
 });
 
 test('语文素材解析：任意层级「第 N 课」都能切，层级漂移不漏课', () => {

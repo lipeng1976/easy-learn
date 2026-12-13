@@ -84,11 +84,17 @@ abstract class ReadingRepository {
   ///
   /// 重复读同一课不会报错（`already=true`），跳读会抛 `bad_request`
   /// 且消息里带「下一篇是第 N 课」。
+  ///
+  /// [durationSec] 是阅读页计的**本篇阅读时长**；[basePoints] 是家长给
+  /// `readingCompleted` 配的分值。两者都只是**入参**，实发多少分由服务端
+  /// 复算后放在 [ReadingReadResult.points] 回传（与朗读打卡同一条规矩）。
   Future<ReadingReadResult> readLesson({
     required String taskId,
     required int lessonNo,
     required String day,
     String? studentId,
+    int durationSec = 0,
+    int basePoints = 0,
   });
 
   /// 取消任务（仅家长）。

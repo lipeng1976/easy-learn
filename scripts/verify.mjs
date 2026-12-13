@@ -955,6 +955,67 @@ for (const [ok, label] of dictationContracts) {
   else failures.push(`听写功能契约缺失：${label}`);
 }
 
+// ── 19. 英文阅读积分 + 朗读 1 分钟有效门槛（2026-12-12）──────────────────
+// 「读满 5 分钟 = 一次有效阅读」和「录满 1 分钟 = 一次有效朗读」都是
+// 写错了不报错、只表现为分不对的规则。判据之外再用静态契约钉住接线：
+// 门槛两边一致、积分动作可配置、发分以服务端回值为准、切后台停表。
+const readingRouteSrc = read(path.join(ROOT, 'backend/data-service/src/routes/reading.js'));
+const readAloudRouteSrc = read(path.join(ROOT, 'backend/data-service/src/routes/read-aloud.js'));
+const readingControllerSrc = read(path.join(ROOT, 'frontend/lib/controllers/reading_controller.dart'));
+const readingPageSrc = read(path.join(ROOT, 'frontend/lib/pages/student/reading_page.dart'));
+const readingModelSrc = read(path.join(ROOT, 'frontend/lib/models/reading_models.dart'));
+const readingHttpSrc = read(path.join(ROOT, 'frontend/lib/services/http_reading_repository.dart'));
+const readingRepoContractSrc = read(path.join(ROOT, 'frontend/lib/repositories/reading_repository.dart'));
+const readingPointSql = read(path.join(ROOT, 'db/migrations/045_reading_points.sql'));
+const pointControllerSrc2 = read(path.join(ROOT, 'frontend/lib/controllers/point_controller.dart'));
+const pointWidgetsSrc = read(path.join(ROOT, 'frontend/lib/widgets/point_widgets.dart'));
+
+const minSecOf = (src, name) => {
+  const m = src.match(new RegExp(`${name}\\s*=\\s*(\\d+)`));
+  return m ? Number(m[1]) : -1;
+};
+
+const readingPointsContracts = [
+  [minSecOf(readingRouteSrc, 'READING_MIN_SECONDS') === 300
+    && minSecOf(readingControllerSrc, 'readingMinimumSec') === 300
+    && readingRouteSrc.includes('durationSec >= READING_MIN_SECONDS')
+    && readingControllerSrc.includes('if (!canMarkRead) return null'),
+    '5 分钟门槛前后端一致且两处都守（可证伪：改掉任一处则红）'],
+  [pointModelSrc.includes('readingCompleted,')
+    && pointModelSrc.includes('return 5;')
+    && pointModelSrc.includes('一篇英文读满 5 分钟')
+    && pointWidgetsSrc.includes('case PointAction.readingCompleted:')
+    && pointControllerSrc2.includes("static String readingKey(String logId) => 'reading:$logId';"),
+    '英文阅读完成是可配置动作，有图标与稳定防重键'],
+  [readingPageSrc.includes('WidgetsBindingObserver')
+    && readingPageSrc.includes('didChangeAppLifecycleState')
+    && readingPageSrc.includes('controller.pauseReadingTimer()')
+    && readingPageSrc.includes('controller.resumeReadingTimer()')
+    && readingPageSrc.includes('final canMark = readingSeconds >= ReadingController.readingMinimumSec')
+    && readingPageSrc.includes('onPressed: (busy || !canMark) ? null : onMark'),
+    '阅读页倒计时 + 切后台停表 + 未达标按钮不可点（可证伪：去掉 observer 或放开按钮则红）'],
+  [readingRouteSrc.includes('duration_sec, points')
+    && readingRouteSrc.includes('logId: log?.id')
+    && readingPointSql.includes('ADD COLUMN IF NOT EXISTS duration_sec')
+    && readingHttpSrc.includes("'durationSec': durationSec")
+    && readingRepoContractSrc.includes('int basePoints = 0')
+    && readingModelSrc.includes('final int points;')
+    && readingModelSrc.includes('json[\'points\']'),
+    '打卡写时长/积分、回传 logId，客户端以服务端复算值入账'],
+  [readingControllerSrc.includes('await _grantReadingPoints(result, sid')
+    && readingControllerSrc.includes('pointsOverride: result.points')
+    && readingControllerSrc.includes('idempotencyKey: PointController.readingKey(result.logId)'),
+    '发分绑 reading_log 行 id 且用服务端分值（可证伪：换成本地算的分则红）'],
+  [pointModelSrc.includes('(seconds: 60, multiplier: 1)')
+    && readAloudRouteSrc.includes('{ seconds: 60, multiplier: 1 }')
+    && pointModelSrc.includes('满 1 分钟 1 倍'),
+    '朗读最低档 1 分钟，前后端阶梯一致（可证伪：改回 180 则红）'],
+];
+for (const [ok, label] of readingPointsContracts) {
+  if (ok) passes.push(label);
+  else failures.push(`阅读/朗读积分契约缺失：${label}`);
+}
+
 // ── 输出 ────────────────────────────────────────────────────────────────
 for (const p of passes) console.log(`  ✅ ${p}`);
 for (const w of warnings) console.log(`  ⚠️  ${w}`);

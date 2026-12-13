@@ -44,6 +44,19 @@ import { planLessonRead, taskProgress } from '../reading_progress.js';
 const READING_FOLDER_PATH = ['教学资料', 'English'];
 
 /**
+ * 一次有效阅读的最短秒数（5 分钟）。
+ *
+ * 与前端 `ReadingController.readingMinimumSec` 必须一致，
+ * 判据 `reading-points.test.js` 做跨栈比对。门槛在这里复算一次不是为了
+ * 不信任界面，而是**积分必须服务端说了算**：客户端说「我读了 5 分钟」
+ * 就直接发分，等于把积分系统关掉（与 `read-aloud.js` 的 TIERS 同一条规矩）。
+ */
+export const READING_MIN_SECONDS = 300;
+
+/** 家长配置的基础分上限，防一个超大数被当成正常配置写进账本。 */
+const MAX_READING_BASE_POINTS = 100;
+
+/**
  * 单本书的字节上限。
  *
  * 实测一本书（96 课、含 311 张 base64 小图）3.4MB；20MB 给了 6 倍余量。
@@ -548,6 +561,7 @@ export async function listLogs(client, ctx, query) {
   // 不能因为拿不到标题就整条消失。
   const r = await client.query(
     `select l.id, l.task_id, l.book_id, l.lesson_no, l.day::text as day, l.read_at,
+            l.duration_sec, l.points,
             b.title as book_title,
             le.title as lesson_title, le.title_zh as lesson_title_zh
        from reading_log l
@@ -570,6 +584,8 @@ export async function listLogs(client, ctx, query) {
     lessonTitleZh: row.lesson_title_zh ?? '',
     day: row.day,
     readAt: row.read_at,
+    durationSec: Number(row.duration_sec ?? 0),
+    points: Number(row.points ?? 0),
   }));
 
   return { logs, total, hasMore: offset + logs.length < total };
@@ -650,6 +666,16 @@ export async function readLesson(client, ctx, body) {
   const day = String(toText(body?.day) ?? '').trim();
   if (day !== '' && !isDate(day)) throw badRequest('day 必须是 yyyy-MM-dd');
 
+  // 积分由服务端复算：客户端只上报「这一篇读了多久」和家长配置的基础分，
+  // 不能上报算好的分值（与 read-aloud.js 同一条规矩）。
+  const durationSec = toInt(body?.durationSec) ?? 0;
+  if (durationSec < 0 || durationSec > 4 * 3600) throw badRequest('durationSec 超出合理范围');
+  const basePoints = toInt(body?.basePoints) ?? 0;
+  if (basePoints < 0 || basePoints > MAX_READING_BASE_POINTS) {
+    throw badRequest('basePoints 超出合理范围');
+  }
+  const points = durationSec >= READING_MIN_SECONDS ? basePoints : 0;
+
   const task = await client.query(
     `select t.*, b.title as book_title
        from reading_task t join reading_book b on b.id = t.book_id
@@ -666,6 +692,10 @@ export async function readLesson(client, ctx, body) {
       already: true,
       taskDone: row.status === 'done',
       task: toTask(row, logs.rows.map((item) => Number(item.lesson_no))),
+      // 已结束的任务不再发分；空 logId 让客户端跳过记账那一步。
+      logId: '',
+      points: 0,
+      minimumSec: READING_MIN_SECONDS,
     };
   }
 
@@ -686,10 +716,14 @@ export async function readLesson(client, ctx, body) {
       // day 由客户端给（R4：服务端按 UTC 算会在晚上 8 点后记错一天）。
       // 老客户端不传时退到今天 —— 兜底一次，但绝不因此拒收整条打卡：
       // 「读了没记上」比「日期差一天」严重得多。
-      `insert into reading_log (id, task_id, student_id, book_id, lesson_no, day)
-       values ($1, $2, $3, $4, $5, coalesce($6::date, current_date))
+      `insert into reading_log
+         (id, task_id, student_id, book_id, lesson_no, day, duration_sec, points)
+       values ($1, $2, $3, $4, $5, coalesce($6::date, current_date), $7, $8)
        on conflict (task_id, lesson_no) do nothing`,
-      [`rg_${randomUUID()}`, taskId, studentId, row.book_id, lessonNo, day || null],
+      [
+        `rg_${randomUUID()}`, taskId, studentId, row.book_id, lessonNo, day || null,
+        durationSec, points,
+      ],
     );
   }
 
@@ -707,11 +741,20 @@ export async function readLesson(client, ctx, body) {
       where t.id = $1`,
     [taskId],
   );
-  const after = await client.query(`select lesson_no from reading_log where task_id = $1`, [taskId]);
+  const after = await client.query(
+    `select lesson_no, id, points from reading_log where task_id = $1`,
+    [taskId],
+  );
+  // 重复打卡（断网重试 / 双端同时点）要回**同一行**的 id 和分：客户端拿
+  // `reading:<logId>` 作防重键，才不会「进度没变、积分又记一笔」。
+  const log = after.rows.find((item) => Number(item.lesson_no) === lessonNo);
   return {
     already: plan.action === 'already',
     taskDone: plan.taskDone,
     task: toTask(fresh.rows[0], after.rows.map((item) => Number(item.lesson_no))),
+    logId: log?.id ?? '',
+    points: Number(log?.points ?? 0),
+    minimumSec: READING_MIN_SECONDS,
   };
 }
 

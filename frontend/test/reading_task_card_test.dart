@@ -349,6 +349,8 @@ class _FakeReadingRepo implements ReadingRepository {
     required int lessonNo,
     required String day,
     String? studentId,
+    int durationSec = 0,
+    int basePoints = 0,
   }) async =>
       _unused();
 

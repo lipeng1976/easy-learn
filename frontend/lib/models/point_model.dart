@@ -51,10 +51,16 @@ enum PointAction {
   /// 愿望兑换扣分。由家长定价、家长兑现时触发，**不进设置表**。
   wishRedeem,
 
+  /// 完成一次英文阅读（一篇课文读满 5 分钟，打卡时发分）。
+  ///
+  /// 与 [readAloud] 分开定价：朗读按录音时长阶梯、有每日封顶；
+  /// 阅读是「一篇一次」的固定分，挂在 `reading_log` 那一行上。
+  readingCompleted,
+
   /// 完成一次朗读打卡（英语 / 语文）。
   ///
   /// 分值是**按时长阶梯**算出来的（见 [kReadAloudTiers]），
-  /// 不是家长设置里的固定分 —— 设置里的分值只是「3 分钟档」的基础分。
+  /// 不是家长设置里的固定分 —— 设置里的分值只是「1 分钟档」的基础分。
   readAloud,
 
   /// 家长手动记录的行为扣分（迟到、旷课、自定义行为）。
@@ -94,6 +100,8 @@ extension PointActionX on PointAction {
         return '家长奖励';
       case PointAction.wishRedeem:
         return '愿望兑换';
+      case PointAction.readingCompleted:
+        return '英文阅读完成';
       case PointAction.readAloud:
         return '朗读打卡';
       case PointAction.behaviorDeduction:
@@ -129,8 +137,10 @@ extension PointActionX on PointAction {
         return '家长临时给的奖励，分值每次单独填写。';
       case PointAction.wishRedeem:
         return '兑现心愿时按家长定价扣除。';
+      case PointAction.readingCompleted:
+        return '一篇英文读满 5 分钟再打卡才算一次有效阅读，每篇记一次分。';
       case PointAction.readAloud:
-        return '完成一次朗读（英语/语文）后按录音时长给分：满 3 分钟 1 倍，5 分钟 2 倍，10 分钟 4 倍；同一天同一素材只记一次。';
+        return '完成一次朗读（英语/语文）后按录音时长给分：满 1 分钟 1 倍，5 分钟 2 倍，10 分钟 4 倍；每天最多 30 分。';
       case PointAction.behaviorDeduction:
         return '家长记录迟到、旷课等行为时扣除，分值按行为单独配置。';
     }
@@ -161,6 +171,8 @@ extension PointActionX on PointAction {
         return 0;
       case PointAction.wishRedeem:
         return 0;
+      case PointAction.readingCompleted:
+        return 5;
       case PointAction.readAloud:
         return 5;
       case PointAction.behaviorDeduction:
@@ -194,7 +206,7 @@ final List<PointAction> kConfigurablePointActions = PointAction.values
 /// ⚠️ 服务端 `routes/read-aloud.js` 的 `TIERS` 必须与此逐字一致。
 /// 跨语言没有干净的单点常量办法，所以靠跨栈对照判据盯住两边。
 const List<({int seconds, int multiplier})> kReadAloudTiers = [
-  (seconds: 180, multiplier: 1),
+  (seconds: 60, multiplier: 1),
   (seconds: 300, multiplier: 2),
   (seconds: 600, multiplier: 4),
 ];

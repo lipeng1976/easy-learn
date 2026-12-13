@@ -83,6 +83,8 @@ class _FakeReadingRepository implements ReadingRepository {
     required int lessonNo,
     required String day,
     String? studentId,
+    int durationSec = 0,
+    int basePoints = 0,
   }) async =>
       ReadingReadResult(
         task: ReadingTask(
@@ -210,6 +212,11 @@ void main() {
     Get.put(ReadingController(repository: repo));
     await tester.pumpWidget(const GetMaterialApp(home: ReadingPage()));
     await tester.pumpAndSettle();
+    // 这些用例验的是伴读 / 翻页，不是「读满 5 分钟」门槛；直接把本篇计时
+    // 推到已达标，门槛另有 reading_points_test.dart 专门盯。
+    Get.find<ReadingController>().readingSeconds.value =
+        ReadingController.readingMinimumSec;
+    await tester.pump();
     return repo;
   }
 

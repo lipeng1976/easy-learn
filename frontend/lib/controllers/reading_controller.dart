@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:get/get.dart';
 
+import '../models/point_model.dart';
 import '../models/reading_models.dart';
+import '../repositories/point_repository.dart';
 import '../repositories/reading_repository.dart';
 import '../services/data_api_client.dart';
 import '../services/database_service.dart';
 import 'checkin_controller.dart';
 import 'parent_controller.dart';
+import 'point_controller.dart';
 
 /// 英文阅读的状态。
 ///
@@ -34,12 +37,18 @@ class ReadingController extends GetxController {
   ReadingController({
     ReadingRepository? repository,
     DateTime Function()? clock,
+    PointRepository? pointRepository,
+    PointController? points,
   })  : _repo = repository ?? DatabaseService.reading,
+        _pointRepo = pointRepository ?? DatabaseService.instance,
+        _injectedPoints = points,
         _clock = clock ?? _defaultClock;
 
   static DateTime _defaultClock() => DateTime.now();
 
   final ReadingRepository _repo;
+  final PointRepository _pointRepo;
+  final PointController? _injectedPoints;
   final DateTime Function() _clock;
 
   /// 任务（进行中在前，服务端已排好序）。
@@ -75,6 +84,62 @@ class ReadingController extends GetxController {
 
   /// 「从 ima 导入」区的灰字说明（这次没读到 / 导入失败）。
   final RxnString availableHint = RxnString();
+
+  // ===== 本篇阅读计时 =====
+  //
+  // 「超过 5 分钟才算完成一次阅读」的门槛在这里计时，服务端在打卡时再复算
+  // 一次积分（见 routes/reading.js 的 READING_MIN_SECONDS）。两处刻意都有：
+  // 界面负责不让孩子随手点，服务端负责不让积分被客户端说了算。
+
+  /// 一次有效阅读的最短秒数（5 分钟）。
+  /// ⚠️ 服务端 `READING_MIN_SECONDS` 必须一致，后端 `reading-points.test.js` 跨栈比对。
+  static const int readingMinimumSec = 300;
+
+  /// 当前这一篇读了多少秒。切课 / 切孩子 / 退页归零。
+  final RxInt readingSeconds = 0.obs;
+
+  bool get canMarkRead => readingSeconds.value >= readingMinimumSec;
+
+  int get readingRemainingSec {
+    final left = readingMinimumSec - readingSeconds.value;
+    return left > 0 ? left : 0;
+  }
+
+  Timer? _readingTimer;
+
+  /// 打开新的一篇：从 0 起表。
+  void _startReadingTimer() {
+    _stopReadingTimer();
+    readingSeconds.value = 0;
+    _resumeReadingTimer();
+  }
+
+  /// 切后台：停表但**不清零**（回来接着读，之前读的不白读）。
+  void pauseReadingTimer() => _stopReadingTimer();
+
+  void resumeReadingTimer() => _resumeReadingTimer();
+
+  void _resumeReadingTimer() {
+    if (_readingTimer != null) return;
+    _readingTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      readingSeconds.value = readingSeconds.value + 1;
+    });
+  }
+
+  void _stopReadingTimer() {
+    _readingTimer?.cancel();
+    _readingTimer = null;
+  }
+
+  void resetReadingTimer() {
+    _stopReadingTimer();
+    readingSeconds.value = 0;
+  }
+
+  PointController get _points => _injectedPoints ??
+      (Get.isRegistered<PointController>()
+          ? Get.find<PointController>()
+          : Get.put(PointController()));
 
   // ===== 打卡记录 =====
   //
@@ -191,6 +256,7 @@ class ReadingController extends GetxController {
     _tasksGeneration++;
     _todayLogsGeneration++;
     _logsGeneration++;
+    resetReadingTimer(); // 上个孩子的阅读秒数不能带到新孩子身上
     tasks.clear();
     todayLogs.clear();
     logs.clear();
@@ -273,6 +339,7 @@ class ReadingController extends GetxController {
     _tasksGeneration++;
     _todayLogsGeneration++;
     _logsGeneration++;
+    resetReadingTimer();
     tasks.clear();
     todayLogs.clear();
     logs.clear();
@@ -298,6 +365,7 @@ class ReadingController extends GetxController {
 
   @override
   void onClose() {
+    _stopReadingTimer();
     _studentReady?.dispose();
     _studentReady = null;
     _studentSwitch?.dispose();
@@ -568,6 +636,8 @@ class ReadingController extends GetxController {
         lessonNo: lessonNo,
         studentId: studentId ?? targetStudentId(),
       );
+      // 课文真拿到了才起表：读取失败时界面是「重试」，那段不算阅读。
+      _startReadingTimer();
     } on DataApiException catch (e) {
       error.value = e.userMessage;
     } catch (e) {
@@ -587,6 +657,10 @@ class ReadingController extends GetxController {
   Future<ReadingReadResult?> markRead(ReadingTask task, {String? studentId}) async {
     final lessonNo = task.nextLessonNo;
     if (lessonNo == null || busy.value) return null;
+    // 界面已经把按钮挡住了，这里再守一次：页面状态过期、或者别的入口
+    // 调进来时，不能绕开「读满 5 分钟才算一次有效阅读」直接请求发分。
+    if (!canMarkRead) return null;
+    final sid = studentId ?? targetStudentId();
     busy.value = true;
     error.value = null;
     try {
@@ -594,14 +668,19 @@ class ReadingController extends GetxController {
         taskId: task.id,
         lessonNo: lessonNo,
         day: today,
-        studentId: studentId ?? targetStudentId(),
+        studentId: sid,
+        durationSec: readingSeconds.value,
+        basePoints: await _basePointsFor(sid),
       );
+      // 打完卡停表，别让「这一篇已打卡」的界面上秒数还在涨。
+      _stopReadingTimer();
       _upsertTask(result.task);
       currentTask.value = result.task;
+      await _grantReadingPoints(result, sid, lessonNo: lessonNo);
       // 打完卡立刻把「今天读了什么」刷一遍：计划页的卡是常驻的，
       // 只更新进度的话它仍会显示「今天还没读」，孩子刚打完卡就看到
       // 一句「没读」—— 会以为没记上，然后连点第二次。
-      unawaited(loadTodayLogs(studentId: studentId));
+      unawaited(loadTodayLogs(studentId: sid));
       return result;
     } on DataApiException catch (e) {
       // 「请按顺序读」这类 400 会带着服务端认为的下一篇课号。如实显示，
@@ -617,6 +696,54 @@ class ReadingController extends GetxController {
       return null;
     } finally {
       busy.value = false;
+    }
+  }
+
+  /// 家长给「英文阅读完成」配的分值。关掉这项 = 0，服务端也就不发分，
+  /// 不会出现「记录写着 +5、明细里找不到这 5 分」的怪账。
+  Future<int> _basePointsFor(String? studentId) async {
+    if (studentId == null || studentId.isEmpty) {
+      return PointAction.readingCompleted.defaultPoints;
+    }
+    try {
+      final rules = await _pointRepo.queryPointRules(studentId);
+      for (final rule in rules) {
+        if (rule.action == PointAction.readingCompleted) {
+          return rule.enabled ? rule.points : 0;
+        }
+      }
+    } catch (_) {
+      // 读不到配置就用默认值，不因为设置页的异常挡住打卡。
+    }
+    return PointAction.readingCompleted.defaultPoints;
+  }
+
+  /// 打卡成功后按**服务端回的分**入账。
+  ///
+  /// 幂等键绑 `reading_log` 那一行：断网重试、双端同时点同一课，服务端回的
+  /// 是同一个 logId，第二次 award 只会得到 duplicated，不会重复记账。
+  /// 记账失败不改打卡结果 —— 记录已经存好了，分是奖励不是真相。
+  Future<void> _grantReadingPoints(
+    ReadingReadResult result,
+    String? sid, {
+    required int lessonNo,
+  }) async {
+    final id = sid ?? targetStudentId();
+    if (id == null || id.isEmpty) return;
+    if (result.points <= 0 || result.logId.isEmpty) return;
+    try {
+      await _points.award(
+        action: PointAction.readingCompleted,
+        studentId: id,
+        reason: '英文阅读《${result.task.bookTitle}》第 $lessonNo 课',
+        idempotencyKey: PointController.readingKey(result.logId),
+        refType: 'reading',
+        refId: result.logId,
+        createdBy: id,
+        pointsOverride: result.points,
+      );
+    } catch (_) {
+      // 不把已经成功的打卡变成失败；积分明细下次刷新会显示真实账本。
     }
   }
 

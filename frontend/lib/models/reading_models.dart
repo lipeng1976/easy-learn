@@ -306,6 +306,8 @@ class ReadingLogEntry {
     this.lessonTitle = '',
     this.lessonTitleZh = '',
     this.readAt,
+    this.durationSec = 0,
+    this.points = 0,
   });
 
   final String id;
@@ -325,6 +327,13 @@ class ReadingLogEntry {
   /// 打卡时刻（带时区）。只用来显示「19:42」，不参与日期判断。
   final DateTime? readAt;
 
+  /// 这一篇实际阅读的秒数（阅读页计时，切后台/切课不计）。
+  final int durationSec;
+
+  /// 这一篇发了几分。未达 5 分钟 / 家长关了这项 = 0；
+  /// 历史行（迁移 045 之前）也是 0，不补发。
+  final int points;
+
   /// 显示用的标题：中文标题优先，其次英文。
   String get displayTitle =>
       lessonTitleZh.isNotEmpty ? lessonTitleZh : lessonTitle;
@@ -343,6 +352,8 @@ class ReadingLogEntry {
       readAt: rawAt is String && rawAt.isNotEmpty
           ? DateTime.tryParse(rawAt)?.toLocal()
           : null,
+      durationSec: (json['durationSec'] as num?)?.toInt() ?? 0,
+      points: (json['points'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -384,6 +395,8 @@ class ReadingReadResult {
     required this.task,
     this.already = false,
     this.taskDone = false,
+    this.logId = '',
+    this.points = 0,
   });
 
   final ReadingTask task;
@@ -395,9 +408,18 @@ class ReadingReadResult {
   /// 这一次之后整本书读完了。
   final bool taskDone;
 
+  /// 服务端回的 `reading_log` 行 id —— 积分防重键的锚点。
+  /// 重复打卡回的是同一行，客户端据此不会重复记账；空串 = 不发分。
+  final String logId;
+
+  /// 服务端复算后**实发**的积分。入账以它为准，不用客户端算的预期值。
+  final int points;
+
   factory ReadingReadResult.fromJson(Map<String, dynamic> json) => ReadingReadResult(
         task: ReadingTask.fromJson(Map<String, dynamic>.from(json['task'] as Map? ?? {})),
         already: json['already'] == true,
         taskDone: json['taskDone'] == true,
+        logId: json['logId'] as String? ?? '',
+        points: (json['points'] as num?)?.toInt() ?? 0,
       );
 }

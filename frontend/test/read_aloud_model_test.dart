@@ -8,13 +8,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// 所以必须逐条钉住，并且带差一秒 / 换一天的反面。
 void main() {
   group('朗读积分阶梯', () {
-    test('未到 3 分钟不发分', () {
+    test('未到 1 分钟不算有效朗读，不发分', () {
       expect(readAloudPoints(0, 5), 0);
-      expect(readAloudPoints(179, 5), 0);
+      expect(readAloudPoints(59, 5), 0);
     });
 
     test('取达到的最高一档，不累加', () {
-      expect(readAloudPoints(180, 5), 5);
+      expect(readAloudPoints(60, 5), 5);
       expect(readAloudPoints(299, 5), 5);
       expect(readAloudPoints(300, 5), 10);
       expect(readAloudPoints(599, 5), 10);
@@ -23,7 +23,7 @@ void main() {
     });
 
     test('基础分来自家长设置，不是写死 5', () {
-      expect(readAloudPoints(180, 8), 8);
+      expect(readAloudPoints(60, 8), 8);
       expect(readAloudPoints(600, 8), 32);
     });
   });
