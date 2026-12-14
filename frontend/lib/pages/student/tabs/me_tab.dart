@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../constants/app_colors.dart';
 import '../../../controllers/auth_controller.dart';
+import '../../../widgets/me_entry_tile.dart';
 import '../classroom_tab.dart';
 
 /// 学生端「我的」tab（2026-12-14 新增）。
@@ -11,8 +12,8 @@ import '../classroom_tab.dart';
 /// 四个图标收成入口行；② 低频的「班级（学校）」从一级 tab 降到这里的一个入口，
 /// 点进去仍是完整的 `ClassroomTab`，一件事没删。
 ///
-/// 🔴 可选能力不在这里铺开：ima 设置的入口仍在 `/profile`（那边已经处理了
-/// 「没有 ima 的人」这一支），不复制第二份，避免没开通的孩子点进来看到红条。
+/// 🔴 可选能力不在这里铺开：ima 同步与版本更新都收在「设置」(`/settings`) 里，
+/// 那边已经处理了「没有 ima 的人」这一支，不复制第二份，避免没开通的孩子点进来看到红条。
 class MeTab extends StatelessWidget {
   const MeTab({super.key});
 
@@ -73,31 +74,31 @@ class MeTab extends StatelessWidget {
         const SizedBox(height: 18),
         _sectionLabel('常用', '原来在右上角'),
         const SizedBox(height: 10),
-        _EntryTile(
+        MeEntryTile(
           icon: Icons.person_outline,
           title: '个人信息',
           subtitle: '资料、年级学期与安全设置',
           onTap: () => Get.toNamed('/profile'),
         ),
-        _EntryTile(
+        MeEntryTile(
           icon: Icons.settings_outlined,
           title: '设置',
           subtitle: '朗读设置 · ima 知识库同步 · 版本更新 · 测试版本验证',
           onTap: () => Get.toNamed('/settings'),
         ),
-        _EntryTile(
+        MeEntryTile(
           icon: Icons.group_add_outlined,
           title: '伴学结伴',
           subtitle: '申请加入班级、结伴关系',
           onTap: () => Get.toNamed('/binding'),
         ),
-        _EntryTile(
+        MeEntryTile(
           icon: Icons.chat_bubble_outline,
           title: '伴学消息',
           subtitle: '和家长 / 同学的聊天',
           onTap: () => Get.toNamed('/chat'),
         ),
-        _EntryTile(
+        MeEntryTile(
           icon: Icons.help_outline,
           title: '使用帮助',
           subtitle: '功能说明与常见问题',
@@ -111,7 +112,7 @@ class MeTab extends StatelessWidget {
           style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
         ),
         const SizedBox(height: 10),
-        _EntryTile(
+        MeEntryTile(
           icon: Icons.school_outlined,
           title: '班级',
           subtitle: '看公告与花名册 · 发布当天作业 · 接收同学发的作业',
@@ -130,35 +131,6 @@ class MeTab extends StatelessWidget {
         Text(trailing,
             style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
       ],
-    );
-  }
-}
-
-class _EntryTile extends StatelessWidget {
-  const _EntryTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      minTileHeight: 48,
-      leading: Icon(icon, color: AppColors.primary, size: 22),
-      title: Text(title,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-      subtitle: Text(subtitle,
-          style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
-      trailing: const Icon(Icons.chevron_right, size: 18),
-      onTap: onTap,
     );
   }
 }

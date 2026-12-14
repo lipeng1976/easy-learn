@@ -23,25 +23,28 @@ String read(String path) => File(path).readAsStringSync();
 void main() {
   Get.testMode = true;
 
-  group('家长端 4 tab 单一真值', () {
+  group('家长端 5 tab 单一真值', () {
     test('顺序 / 标签 / 标题与规格一致', () {
       expect(ParentTab.values.map((t) => t.name).toList(), [
         'overview',
         'plans',
         'review',
         'incentive',
+        'me',
       ]);
       expect(ParentTab.values.map((t) => t.label).toList(), [
         '概览',
         '计划',
         '复习',
         '激励',
+        '我的',
       ]);
       expect(ParentTab.values.map((t) => t.title).toList(), [
         '孩子概览',
         '计划',
         '复习',
         '激励',
+        '我的',
       ]);
     });
 
@@ -71,7 +74,7 @@ void main() {
           reason: '通知要能直接落到心愿态，状态不能在页面私有 setState 里');
     });
 
-    test('首页 4 页与枚举同序，底栏由枚举生成', () {
+    test('首页 5 页与枚举同序，底栏由枚举生成', () {
       final src = read('lib/pages/parent/parent_home_page.dart');
       final body = src.substring(src.indexOf('final List<Widget> pages'));
       var last = -1;
@@ -80,6 +83,7 @@ void main() {
         'PlansTab()',
         'ReviewParentTab()',
         'IncentiveTab()',
+        'ParentMeTab()',
       ]) {
         final i = body.indexOf(n);
         expect(i, greaterThan(last), reason: '$n 缺失或顺序不对');
@@ -111,7 +115,7 @@ void main() {
         .where((l) => !l.trimLeft().startsWith('//'))
         .join('\n');
 
-    test('顶栏只剩通知 + 我的，切孩子移到第二行常驻条', () {
+    test('顶栏只剩通知 + 个人信息，切孩子移到第二行常驻条', () {
       final bar = read('lib/pages/parent/widgets/parent_app_bar.dart');
       final context = read('lib/pages/parent/widgets/parent_context_bar.dart');
       final barCode = codeOnly(bar);
@@ -119,7 +123,9 @@ void main() {
       expect(barCode.contains('ParentContextBar('), isTrue);
       expect(barCode.contains('ChildSelectorDropdown('), isFalse,
           reason: '切孩子不该还留在第一行顶栏');
-      expect(barCode.contains("tooltip: '我的'"), isTrue);
+      expect(barCode.contains("tooltip: '个人信息'"), isTrue);
+      expect(barCode.contains('PopupMenuButton'), isFalse,
+          reason: '头像菜单五项已搬进「我的」tab，不该在顶栏再留一份');
       expect(codeOnly(context).contains('ChildSelectorDropdown('), isTrue,
           reason: '切孩子是全局真值，挪位置不等于删掉');
     });

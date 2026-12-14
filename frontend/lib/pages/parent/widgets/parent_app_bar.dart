@@ -8,8 +8,9 @@ import 'parent_context_bar.dart';
 
 /// 家长端顶栏（两行）。
 ///
-/// 第一行只剩**通知 + 我的头像**：原来的孩子下拉与每日点评都挪到第二行的
-/// [ParentContextBar]（48dp 常驻上下文条）。原因见那里 ——
+/// 第一行只剩**通知 + 个人信息**：原来的孩子下拉与每日点评都挪到第二行的
+/// [ParentContextBar]（48dp 常驻上下文条）；头像下拉里的五项在第五个一级
+/// tab「我的」里（[ParentMeTab] 的落地页）。原因见那里 ——
 /// 切孩子是全局真值，不该只在点开菜单时才看得见。
 ///
 /// ## 为什么仍然把两行做在同一个 PreferredSizeWidget 里
@@ -92,72 +93,14 @@ class ParentAppBar extends StatelessWidget implements PreferredSizeWidget {
               ),
           ],
         ),
-        // 低频设置收进头像：通知 / 档案 / 帮助 / ima 设置 / 伴学关系。
-        // 它们不该占底部四个一级入口的位置。
-        PopupMenuButton<String>(
-          tooltip: '我的',
-          icon: const Icon(Icons.account_circle_outlined),
-          onSelected: (value) {
-            switch (value) {
-              case 'binding':
-                Get.toNamed('/binding');
-              case 'chat':
-                Get.toNamed('/chat');
-              case 'profile':
-                Get.toNamed('/profile');
-              case 'help':
-                Get.toNamed('/help');
-              case 'ima':
-                Get.toNamed('/ima-settings');
-            }
-          },
-          itemBuilder: (context) => const [
-            PopupMenuItem(
-              value: 'chat',
-              child: ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.chat_bubble_outline),
-                title: Text('伴学消息'),
-              ),
-            ),
-            PopupMenuItem(
-              value: 'binding',
-              child: ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.group_outlined),
-                title: Text('伴学绑定'),
-              ),
-            ),
-            PopupMenuItem(
-              value: 'profile',
-              child: ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.person_outline),
-                title: Text('个人信息'),
-              ),
-            ),
-            PopupMenuItem(
-              value: 'ima',
-              child: ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.book_outlined),
-                title: Text('ima 设置'),
-              ),
-            ),
-            PopupMenuItem(
-              value: 'help',
-              child: ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.help_outline),
-                title: Text('使用帮助'),
-              ),
-            ),
-          ],
+        // 头像下拉整个撤掉：伴学消息 / 伴学绑定 / 个人信息 / ima 设置 /
+        // 使用帮助五项全部落到第五个一级 tab「我的」（ParentMeTab），
+        // 顶栏只留通知与个人信息两个随时要用的图标 —— 和学生端一致。
+        // ima 设置不再单列：它是「我的 > 设置」里 ima 同步卡的下一级。
+        IconButton(
+          onPressed: () => Get.toNamed('/profile'),
+          icon: const Icon(Icons.person_outline),
+          tooltip: '个人信息',
         ),
       ],
     );

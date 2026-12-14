@@ -11,6 +11,7 @@ import '../../widgets/offline_data_banner.dart';
 import 'widgets/parent_app_bar.dart';
 import 'tabs/incentive_tab.dart';
 import 'tabs/overview_tab.dart';
+import 'tabs/parent_me_tab.dart';
 import 'tabs/plans_tab.dart';
 import 'tabs/review_parent_tab.dart';
 
@@ -33,13 +34,15 @@ class _ParentHomePageState extends State<ParentHomePage>
   /// 一个陈旧的「已完成」会让家长做出错误判断，且他不会再回来核对。
   final DataStatusController dataStatus = Get.put(DataStatusController());
 
-  /// 四个一级页签，顺序必须与 [ParentTab] 一致。
-  /// 原「心愿」「积分」两页都在「激励」里，组件本身一行未删。
+  /// 五个一级页签，顺序必须与 [ParentTab] 一致。
+  /// 原「心愿」「积分」两页都在「激励」里，组件本身一行未删；
+  /// 第五页「我的」承接原头像下拉的五项，顺序排在最后。
   final List<Widget> pages = const [
     OverviewTab(),
     PlansTab(),
     ReviewParentTab(),
     IncentiveTab(),
+    ParentMeTab(),
   ];
 
   @override

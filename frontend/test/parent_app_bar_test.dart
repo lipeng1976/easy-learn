@@ -133,17 +133,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('收进「更多」的三个入口都还在，点得开', (tester) async {
+    testWidgets('头像菜单已撤，顶栏只留个人信息图标，其余入口在「我的」tab', (tester) async {
       await pumpAppBar(tester, width: 360);
 
-      // 为了给标题腾宽度，伴学消息 / 伴学绑定 / 个人信息从顶栏收进了这个菜单。
-      // 折叠是为了让路，**不是删功能** —— 所以这条要证明它们真的在里面。
-      await tester.tap(find.byTooltip('我的'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('伴学消息'), findsOneWidget);
-      expect(find.text('伴学绑定'), findsOneWidget);
-      expect(find.text('个人信息'), findsOneWidget);
+      // 头像下拉五项（伴学消息 / 伴学绑定 / 个人信息 / ima 设置 / 使用帮助）
+      // 已全搬到第五个 tab「我的」；顶栏只留随时要用的个人信息图标。
+      // 折叠成 tab 是让路，**不是删功能** —— 这里证明个人信息仍一键可达。
+      expect(find.byTooltip('个人信息'), findsOneWidget);
+      expect(find.byTooltip('我的'), findsNothing,
+          reason: '头像菜单整个撤掉，不该还挂在顶栏上');
     });
 
     testWidgets('有未读时铃铛上出现红点，没有时不出现', (tester) async {

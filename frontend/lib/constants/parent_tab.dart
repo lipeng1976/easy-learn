@@ -10,9 +10,13 @@ import '../models/notification_model.dart';
 /// 现在合成「激励」一页，页内两态由 [IncentivePanel] 决定，
 /// 原来的 `WishesParentTab` / `PointsTab` 组件一行未删。
 ///
-/// 枚举顺序就是下标，`ParentController.currentTab` 只认这里；
-/// 通知跳转必须走 [parentTabForNotification]，别在页面里写裸下标。
-enum ParentTab { overview, plans, review, incentive }
+/// 2026-12-14 追加第五页「我的」：原来头像下拉里的五项（个人信息 / 设置 /
+/// 伴学绑定 / 伴学消息 / 使用帮助）落到这一页，和学生端第五个 tab 对齐。
+/// 加页只动枚举与 `pages` 两处；通知跳转仍走 [parentTabForNotification]，
+/// 原来四类通知的落点一个不变（没有通知会落到「我的」）。
+///
+/// 枚举顺序就是下标，`ParentController.currentTab` 只认这里。
+enum ParentTab { overview, plans, review, incentive, me }
 
 /// 「激励」页内的两态。做成真值而不是页面 `setState` 里的私有 enum，
 /// 是为了让「点心愿通知要直接落在心愿那一态」有落点 ——
@@ -25,6 +29,7 @@ extension ParentTabX on ParentTab {
     ParentTab.plans => '计划',
     ParentTab.review => '复习',
     ParentTab.incentive => '激励',
+    ParentTab.me => '我的',
   };
 
   IconData get icon => switch (this) {
@@ -32,6 +37,7 @@ extension ParentTabX on ParentTab {
     ParentTab.plans => Icons.fact_check_outlined,
     ParentTab.review => Icons.library_books_outlined,
     ParentTab.incentive => Icons.card_giftcard_outlined,
+    ParentTab.me => Icons.person_outline,
   };
 
   /// 顶栏标题：不再用含糊的「首页」，直接说这一屏是什么。
@@ -40,6 +46,7 @@ extension ParentTabX on ParentTab {
     ParentTab.plans => '计划',
     ParentTab.review => '复习',
     ParentTab.incentive => '激励',
+    ParentTab.me => '我的',
   };
 }
 
