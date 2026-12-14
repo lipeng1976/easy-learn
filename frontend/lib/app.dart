@@ -30,6 +30,9 @@ import 'pages/student/reading_page.dart';
 import 'pages/student/daily_drill_page.dart';
 import 'pages/student/word_drill_page.dart';
 import 'pages/student/student_home_page.dart';
+import 'pages/student/tabs/boost_tab.dart';
+import 'pages/student/tabs/me_tab.dart';
+import 'pages/student/tabs/workout_tab.dart';
 import 'pages/teacher/teacher_home_page.dart';
 import 'services/database_service.dart';
 import 'services/sms_gateway.dart';
@@ -248,6 +251,25 @@ class EasyLearnApp extends StatelessWidget {
         GetPage(
           name: '/ai-observe',
           page: () => const AiObservePage(),
+          middlewares: [AuthGuard()],
+        ),
+        // 2026-12-14 UI 收敛：学生端 6 tab → 5 tab 后，原来的「运动 / 计划 /
+        // 班级」三个一级页面降为二级入口，页面组件本身一行没删。
+        // 走命名路由（而不是匿名 Get.to）是为了让它们和其他受保护页面一样
+        // 挂 AuthGuard，也方便通知 / 深链 / 判据引用。
+        GetPage(
+          name: '/boost-workout',
+          page: () => const WorkoutTab(),
+          middlewares: [AuthGuard()],
+        ),
+        GetPage(
+          name: '/boost-plan',
+          page: () => const PlanEntryPage(),
+          middlewares: [AuthGuard()],
+        ),
+        GetPage(
+          name: '/classroom',
+          page: () => const ClassroomEntryPage(),
           middlewares: [AuthGuard()],
         ),
       ],

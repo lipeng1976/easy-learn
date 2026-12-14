@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../constants/app_colors.dart';
+import '../../constants/student_tab.dart';
 import '../../controllers/ai_status_controller.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/data_status_controller.dart';
@@ -16,12 +17,11 @@ import '../../services/database_service.dart';
 import '../../services/image_storage_service.dart';
 import '../../widgets/ai_degraded_banner.dart';
 import '../../widgets/offline_data_banner.dart';
-import 'classroom_tab.dart';
+import 'tabs/boost_tab.dart';
 import 'tabs/homework_tab.dart';
-import 'tabs/plan_tab.dart';
+import 'tabs/me_tab.dart';
 import 'tabs/review_tab.dart';
 import 'tabs/wish_tab.dart';
-import 'tabs/workout_tab.dart';
 
 class StudentHomePage extends StatefulWidget {
   const StudentHomePage({super.key});
@@ -63,13 +63,16 @@ class _StudentHomePageState extends State<StudentHomePage>
   /// 后者说的是**时间**，混成一条之后两种情况都说不清。
   late final DataStatusController dataStatus;
 
+  /// 顺序 = [StudentTab] 的枚举顺序（唯一真值在 `constants/student_tab.dart`）。
+  ///
+  /// 6→5 收敛后「运动 / 计划」由 [BoostTab] 的两个入口进原页，「班级」由
+  /// [MeTab] 的一个入口进原页 —— 组件本身一行没删，功能不遗失。
   final List<Widget> pages = const [
-    HomeworkTab(),
-    WorkoutTab(),
-    ReviewTab(),
-    PlanTab(),
-    WishTab(),
-    ClassroomTab(),
+    HomeworkTab(), // StudentTab.homework
+    BoostTab(), // StudentTab.boost
+    ReviewTab(), // StudentTab.review
+    WishTab(), // StudentTab.wish
+    MeTab(), // StudentTab.me
   ];
 
   @override
@@ -214,11 +217,15 @@ class _StudentHomePageState extends State<StudentHomePage>
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      final selectedIndex = controller.currentTabIndex.value;
+      final rawIndex = controller.currentTabIndex.value;
+      // 6 tab 时代可能残留 5（班级）；收敛后不夹一下会直接越界崩在首页。
+      final selectedIndex = rawIndex < 0 || rawIndex >= pages.length
+          ? StudentTab.homework.index
+          : rawIndex;
       return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('伴学学习'),
+        title: Text(StudentTab.values[selectedIndex].title),
         actions: [
           Stack(
             alignment: Alignment.topRight,
@@ -246,25 +253,12 @@ class _StudentHomePageState extends State<StudentHomePage>
               ),
             ],
           ),
-          IconButton(
-            onPressed: () => Get.toNamed('/binding'),
-            icon: const Icon(Icons.group_add_outlined),
-            tooltip: '伴学结伴',
-          ),
+          // 顶栏 5→2：结伴 / 帮助 / 伴学消息收进「我的」tab（[MeTab]），
+          // 这里只留「消息通知」与「个人信息」两个真正随时要用的图标。
           IconButton(
             onPressed: () => Get.toNamed('/profile'),
             icon: const Icon(Icons.person_outline),
             tooltip: '个人信息',
-          ),
-          IconButton(
-            onPressed: () => Get.toNamed('/help'),
-            icon: const Icon(Icons.help_outline),
-            tooltip: '使用帮助',
-          ),
-          IconButton(
-            onPressed: () => Get.toNamed('/chat'),
-            icon: const Icon(Icons.chat_bubble_outline),
-            tooltip: '伴学消息',
           ),
         ],
       ),
@@ -295,22 +289,10 @@ class _StudentHomePageState extends State<StudentHomePage>
         onTap: (index) => controller.currentTabIndex.value = index,
         type: BottomNavigationBarType.fixed,
         selectedItemColor: AppColors.primary,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.task_alt), label: '作业'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.directions_run),
-            label: '运动',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.menu_book), label: '复习'),
-          BottomNavigationBarItem(icon: Icon(Icons.fact_check), label: '计划'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.favorite_border),
-            label: '心愿',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.school_outlined),
-            label: '班级',
-          ),
+        // 5 个一级入口，标签与图标都从 [StudentTab] 来，别在这里另写一份。
+        items: [
+          for (final tab in StudentTab.values)
+            BottomNavigationBarItem(icon: Icon(tab.icon), label: tab.label),
         ],
       ),
       );

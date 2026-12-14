@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../constants/app_colors.dart';
+import '../../constants/student_tab.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/notification_controller.dart';
 import '../../controllers/parent_controller.dart';
@@ -22,7 +23,8 @@ class NotificationsPage extends StatelessWidget {
   /// ## 第二轮（2026-09-25）：从「只接口愿」扩到两端主要类型
   ///
   /// 落点只用**已存在的页签**（底部导航的对应 tab），不新建页面：
-  /// - 学生端：作业 / 运动 / 复习 / 计划 / 心愿五个类型各有对应 tab；
+  /// - 学生端：作业 / 提升（运动、学习计划）/ 复习 / 心愿各有对应 tab；
+  ///   12-14 收敛成 5 tab 后，运动与学习计划两类都落「提升」，页内有入口回原页面；
   /// - 家长端：心愿之外，作业 → 总览、计划 → 计划、复习 → 复习。
   ///
   /// `dailyComment` 两端都**故意不接**：它该落在哪一屏还没定口径
@@ -67,16 +69,14 @@ class NotificationsPage extends StatelessWidget {
     if (Navigator.of(context).canPop()) popRoute(context);
   }
 
-  /// 学生端通知类型 → 首页 tab 下标（Homework/Workout/Review/Plan/Wish）。
+  /// 学生端通知类型 → 首页 tab 下标。
+  ///
+  /// 真值收敛到 [studentTabIndexForNotification]（`constants/student_tab.dart`）：
+  /// 6→5 之后「运动」「学习计划」都落到提升页，提升页顶部两个入口各回原页面。
+  /// 这里曾硬编码 0..4，改导航时漏一处就会跳到不相干的 tab 且不报错。
   /// 返回 null 表示「暂无落点」，只标已读。
-  int? _studentTabIndexFor(NotificationType type) => switch (type) {
-    NotificationType.homework => 0,
-    NotificationType.workout => 1,
-    NotificationType.review => 2,
-    NotificationType.studyPlan => 3,
-    NotificationType.wish => 4,
-    _ => null,
-  };
+  int? _studentTabIndexFor(NotificationType type) =>
+      studentTabIndexForNotification(type);
 
   /// 家长端通知类型 → 页签。心愿单独走（要当场决策 + 窄口径重拉）。
   ParentTab? _parentTabFor(NotificationType type) => switch (type) {

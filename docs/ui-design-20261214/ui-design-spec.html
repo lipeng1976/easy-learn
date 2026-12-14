@@ -342,7 +342,7 @@ footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--line);font:11
       <tr><td><strong>心愿</strong></td><td>我想要什么 / 攒了多少</td><td>心愿 tab + 积分页</td><td>余额 → 心愿列表 → 积分明细入口</td></tr>
       <tr><td><strong>我的</strong></td><td>设置与关系</td><td>顶栏 5 图标全部收进此处</td><td>消息中心、伴学结伴、个人信息、使用帮助、ima 设置</td></tr>
     </table>
-    <div class="note"><b>12-14 二次决策：首页不再分两块，直接就是作业。</b>"按任务来源分两个入口"虽然减了压迫感，却给每天最高频的动作（登记 / 交作业）多加了一次点击。最终取更直观的一层：<b>首页 = 学校作业</b>，主行动卡就是「＋ 登记作业」「📷 拍照提交」，下面只列今天要交的清单；<b>「提升」升为独立 tab</b>，把运动计划、学习计划以及概念 / 阅读 / 朗读 / 单词这些可选打卡收进去。复习仍是独立 tab，但 UI 按下面的三步闭环重排。<br><br><b>明确待定（不假装已实现）：</b>「学习计划 · 布置阅读」目前只是计划文本，<b>还没有与已有英文阅读打卡关联</b>。原型里标成「未关联」，作为后续设计点：学习计划如何映射到已有可操作的打卡（英文阅读 / 朗读 / 概念 / 运动）。在映射规则定下来之前，不做自动关联、不把计划计进今日完成数。</div>
+    <div class="note"><b>12-14 二次决策：首页不再分两块，直接就是作业。</b>"按任务来源分两个入口"虽然减了压迫感，却给每天最高频的动作（登记 / 交作业）多加了一次点击。最终取更直观的一层：<b>首页 = 学校作业</b>，主行动卡就是「＋ 登记作业」「📷 拍照提交」，下面只列今天要交的清单；<b>「提升」升为独立 tab</b>，把运动计划、学习计划以及概念 / 阅读 / 朗读 / 单词这些可选打卡收进去。复习仍是独立 tab，但 UI 按下面的三步闭环重排。<br><br><b>明确待定（不假装已实现）：</b>「学习计划 · 布置阅读」目前只是计划文本，<b>还没有与已有英文阅读打卡关联</b>。原型里标成「未关联」，作为后续设计点：学习计划如何映射到已有可操作的打卡（英文阅读 / 朗读 / 概念 / 运动）。在映射规则定下来之前，不做自动关联、不把计划计进今日完成数。<br><br><b style="color:var(--fg)">12-14 落地补充（Flutter 代码已按此调整）：</b>学校 / 班级这块用得少，从一级 tab 降为「我的」页里的一个入口（<code>/classroom</code>），原 <code>ClassroomTab</code> 一行未删；顶栏 5→2，结伴 / 帮助 / 伴学消息收进「我的」。新增 <code>constants/student_tab.dart</code> 作为 tab 顺序与通知跳转的<b>单一真值</b>（旧的 <code>currentTabIndex.value = 3</code> 与通知页硬编码 0..4 一并收口），新增 3 条带 <code>AuthGuard</code> 的命名路由（<code>/boost-workout</code> / <code>/boost-plan</code> / <code>/classroom</code>），31 条路由一条不少。「提升」页做成<b>入口页</b>而不是内嵌分段：运动 / 计划仍用原页面组件，日常打卡卡（<code>DailyPracticeBlock</code> 等）不复制第二份，避免规则漂移。复习页顶部加三步流程卡，四态分段与资料区保持原样。</div>
     <h3 style="margin-top:28px">复习页：把「错题 → 学会 → 举一反三 → 彻底解决」画成一条看得见的路</h3>
     <p>依据 <code>doc/复习模块设计.md</code> 与 <code>docs/review-vs-plan.md</code> 的真实口径：复习是<b style="color:var(--fg)">错题的消费端</b>（计划是生产端），状态机为 <code>pending → reviewing → verifying → mastered</code>。学生缺的不是再来一张错题清单，而是"这道题接下来该干什么、怎样才算真的会了"。所以复习页顶部换成一张<b style="color:var(--fg)">三步流程卡</b>，下面才是按状态分段的错题。</p>
     <table>
@@ -614,6 +614,11 @@ footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--line);font:11
                 <div class="p-list-row"><div class="t">📚 知识库设置<small>可选 · 未配置时不显示</small></div><span style="color:var(--p-pri);font-size:12px">›</span></div>
               </div>
               <div class="statusbar" style="font-size:11px"><i class="dot"></i><span>可选能力安静降级：未开通不报错、不占位</span></div>
+              <div class="p-sec"><b>学校 / 班级</b><span>低频，暂放这里</span></div>
+              <div class="p-card" style="padding:6px 14px">
+                <div class="p-list-row"><div class="t">🏫 班级<small>公告 / 花名册 · 发布当天作业 · 接收同学发的作业</small></div><span style="color:var(--p-pri);font-size:12px">›</span></div>
+              </div>
+              <div style="font-size:11px;color:var(--p-mut);text-align:center;margin-top:10px">原「班级」tab 降到这里，三件事一个没删</div>
             </div>
             <div class="p-nav" data-nav="student">
               <button data-screen="today" aria-selected="false"><span class="ic">📕</span>作业</button>
@@ -768,9 +773,9 @@ footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--line);font:11
       <p class="f">改动：app.dart · constants/app_colors.dart（改为引用 tokens）· 高频 widget 的硬编码数值<br>判据：新增 <code>design_tokens_test.dart</code>，断言色值 / 字阶 / 圆角只有一处定义，且所有文字级语义色对比度 ≥ 4.5:1（把判据写成真计算）；还原任一处应恰好让该条变红。</p>
     </div></div>
     <div class="phase"><div class="p">P1<small>导航收敛</small></div><div class="c">
-      <h3>4 tab 骨架 + 孩子上下文条</h3>
-      <p>学生端 6→4、顶栏 5→2；家长端 5→4 并加常驻上下文条；<code>Routes</code> 常量集中路由名，28 条先加别名再迁移。业务控制器、<code>AuthGuard</code>、<code>popRoute</code>、切孩子清 6 控制器的规则一概不动。</p>
-      <p class="f">改动：student_home_page.dart · parent_home_page.dart · parent_app_bar.dart · 新增 design/routes.dart<br>判据：widget 测试覆盖「每个旧入口仍可到达」（入口收敛不能丢功能）与「切孩子后上下文条更新且数据重拉」；断一条即红。</p>
+      <h3>5 tab 骨架（学生端已落地）</h3>
+      <p><b style="color:var(--fg)">已落地（学生端）：</b>6→5（作业 / 提升 / 复习 / 心愿 / 我的）、顶栏 5→2；<code>StudentTab</code> 枚举与 <code>studentTabIndexForNotification()</code> 收口 tab 下标，28 条原路由一条不动、新增 3 条二级入口路由（31 条）。业务控制器、<code>AuthGuard</code>、<code>popRoute</code>、切孩子清 6 控制器的规则一概不动。<b style="color:var(--fg)">家长端 5→4 与常驻上下文条仍是设计稿，未落代码。</b></p>
+      <p class="f">改动：student_home_page.dart · notifications_page.dart · homework_tab.dart · review_tab.dart · app.dart · 新增 constants/student_tab.dart、tabs/boost_tab.dart、tabs/me_tab.dart<br>判据：<code>test/student_navigation_map_test.dart</code> 8 条 —— 31 条路由集合、旧 6 个页面组件仍有引用、顶栏 4 个图标各有落点、旧下标跳转已收口、首页第一动作在概览/日历之前、复习流程卡与原分段同在。已做还原证伪：改回旧下标恰好 2 条变红，还原后 8 条全绿；全套 1824 项测试通过、analyze 无 error。</p>
     </div></div>
     <div class="phase"><div class="p">P2<small>反馈统一</small></div><div class="c">
       <h3>状态条合并 / 空错加载态 / 暗色 / 动效</h3>

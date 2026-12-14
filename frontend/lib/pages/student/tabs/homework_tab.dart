@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../constants/app_colors.dart';
+import '../../../constants/student_tab.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../controllers/student_controller.dart';
 import '../../../models/focus_session_model.dart';
@@ -138,6 +139,59 @@ class _HomeworkTabState extends State<HomeworkTab> {
       return ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // 12-14 UI 调整：把「作业录入」提到第一屏 —— 每天打开 APP 的第一件事
+          // 就是登记 / 提交作业。按钮与回调（_showHomeworkForm /
+          // _recognizeAndImport）一个没动，只从「学习日历」之后挪到这里。
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '今天老师布置了什么？',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 3),
+                const Text(
+                  '先记下来，做完再拍照提交 · 一分钟搞定',
+                  style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => _showHomeworkForm(
+                          context,
+                          controller,
+                          selectedDate,
+                        ),
+                        icon: const Icon(Icons.add_task),
+                        label: const Text('录入作业'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _recognizeAndImport(
+                          context,
+                          controller,
+                          selectedDate,
+                        ),
+                        icon: const Icon(Icons.document_scanner_outlined),
+                        label: const Text('拍照识别'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           // 今日学习计划打卡提示（有待打卡计划时显示，点击跳转计划页）
           if (controller.todayPlans.isNotEmpty &&
               controller.todayPendingCheckinCount > 0)
@@ -174,51 +228,6 @@ class _HomeworkTabState extends State<HomeworkTab> {
                 ? '今天的学习任务'
                 : '${selectedDate.month}月${selectedDate.day}日的学习记录',
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  '作业录入',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () => _showHomeworkForm(
-                          context,
-                          controller,
-                          selectedDate,
-                        ),
-                        icon: const Icon(Icons.add_task),
-                        label: const Text('录入作业'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _recognizeAndImport(
-                          context,
-                          controller,
-                          selectedDate,
-                        ),
-                        icon: const Icon(Icons.document_scanner_outlined),
-                        label: const Text('拍照识别'),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
           ),
           const SizedBox(height: 16),
           if (homework.isEmpty)
@@ -2167,7 +2176,11 @@ String _formatDateTime(DateTime value) {
   return '${local.month}月${local.day}日 ${two(local.hour)}:${two(local.minute)}';
 }
 
-/// 首页（作业页）顶部的今日学习计划打卡提示条，点击跳转计划页
+/// 首页（作业页）顶部的今日学习计划打卡提示条，点击跳转「提升」页
+///
+/// 12-14：这里原来写死 `controller.currentTabIndex.value = 3`（旧「计划」tab）。
+/// 6→5 收敛后 3 是「心愿」，不改就是「点了计划提示条跳到心愿」且不报错。
+/// 现在走 [studentBoostTabIndex] 这个单一真值，判据直接盯它。
 class _TodayPlanCheckinBanner extends StatelessWidget {
   const _TodayPlanCheckinBanner({required this.controller});
 
@@ -2180,7 +2193,7 @@ class _TodayPlanCheckinBanner extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () => controller.currentTabIndex.value = 3,
+        onTap: () => controller.currentTabIndex.value = studentBoostTabIndex,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(

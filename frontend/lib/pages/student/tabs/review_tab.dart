@@ -107,6 +107,17 @@ class _ReviewTabState extends State<ReviewTab> {
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
+          // 12-14 UI 调整：顶部先讲清「一道错题怎么被彻底解决」，再列清单。
+          // 只加一张说明卡，四态分段、资料区与所有详情页入口一个不动。
+          _ReviewFlowCard(
+            pending: counts[ReviewState.pending]!,
+            inFlight: counts[ReviewState.reviewing]! +
+                counts[ReviewState.verifying]!,
+            mastered: counts[ReviewState.mastered]!,
+            current: current,
+            onGoPending: () => setState(() => _segment = 0),
+          ),
+          const SizedBox(height: 12),
           // 这里曾经放着「今日概念训练」与「英语单词打卡」两块入口。
           // 2026-11-12 搬到**计划页**：那两块答的是「今天要做什么」，
           // 而这一页答的是「做错的题怎么复习」。混在一起的后果是孩子
@@ -1139,3 +1150,131 @@ String _formatDate(DateTime value) {
   String two(int v) => v < 10 ? '0$v' : '$v';
   return '${local.month}月${local.day}日 ${two(local.hour)}:${two(local.minute)}';
 }
+
+/// 「一道错题，三步彻底解决」流程卡（2026-12-14）。
+///
+/// 口径来自 `doc/复习模块设计.md` / `docs/review-vs-plan.md`：
+/// `pending → reviewing → verifying → mastered`，讲解不单独构成毕业，
+/// 毕业只看作答证据；错 ≥3 次需连续 2 轮通过。
+/// 这张卡**只做导航与说明**，不改状态、不写库、不重复实现闭环逻辑。
+class _ReviewFlowCard extends StatelessWidget {
+  const _ReviewFlowCard({
+    required this.pending,
+    required this.inFlight,
+    required this.mastered,
+    required this.current,
+    required this.onGoPending,
+  });
+
+  final int pending;
+  final int inFlight;
+  final int mastered;
+  final ReviewState current;
+  final VoidCallback onGoPending;
+
+  /// 当前分段对应三步里的哪一步（0-based）。
+  int get _step => switch (current) {
+    ReviewState.pending => 0,
+    ReviewState.reviewing => 1,
+    _ => 2, // verifying / mastered / 任何新增状态都落在「检查毕业」
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    const steps = ['① 看懂错在哪', '② 举一反三', '③ 检查毕业'];
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '一道错题，三步彻底解决',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            '待复习 $pending 道 · 进行中 $inFlight 道 · 已掌握 $mastered 道',
+            style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (var i = 0; i < steps.length; i++) ...[
+                if (i > 0)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 3),
+                    child: Icon(Icons.chevron_right,
+                        size: 14, color: AppColors.textMuted),
+                  ),
+                Expanded(child: _stepChip(steps[i], i == _step)),
+              ],
+            ],
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            '看懂 ≠ 会做：讲解不单独毕业，做对变式才算一轮通过；'
+            '错 ≥3 次需连续 2 轮通过，毕业只看作答证据。',
+            style: TextStyle(
+                fontSize: 11.5, color: AppColors.textMuted, height: 1.45),
+          ),
+          const SizedBox(height: 6),
+          Material(
+            color: AppColors.primary.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: onGoPending,
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                child: Row(
+                  children: [
+                    const Icon(Icons.play_arrow_rounded,
+                        size: 18, color: AppColors.primary),
+                    const SizedBox(width: 6),
+                    Text(
+                      pending > 0 ? '去看待复习 ($pending) ›' : '看待复习分段 ›',
+                      style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _stepChip(String label, bool active) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+      decoration: BoxDecoration(
+        color: active ? AppColors.primary.withValues(alpha: 0.1) : AppColors.card,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: active ? AppColors.primary : AppColors.border,
+          width: active ? 1.5 : 1,
+        ),
+      ),
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+          color: active ? AppColors.primary : AppColors.textMuted,
+        ),
+      ),
+    );
+  }
+}
+

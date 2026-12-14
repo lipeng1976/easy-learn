@@ -445,11 +445,16 @@ button{font-family:inherit;cursor:pointer}
   }
   function me(){
     var items=[['🔔','消息中心','2 条未读','notes'],['🤝','伴学结伴','绑定家长 / 老师','task'],['👤','个人信息','年级 · 学期','task'],['💬','伴学消息','','task'],['❓','使用帮助','','task'],['📚','知识库设置','可选 · 未配置时不显示','task']];
+    var school=[['🏫','班级 / 学校','低频 · 公告 / 花名册 / 发布当天作业','task']];
     var h=statusBar()+top('我的','设置与关系 · 顶栏图标收口于此')+'<div class="body">';
     h+='<div class="card" style="padding:4px 14px">';
     for(var i=0;i<items.length;i++) h+='<button class="row" data-act="'+(items[i][3]==='notes'?'notes':'task')+'"><span class="t">'+items[i][0]+' '+items[i][1]+'<small>'+items[i][2]+'</small></span><span class="go">›</span></button>';
     h+='</div>'+strip();
-    h+='<div class="hintline">可选能力安静降级：未开通不报错、不占位</div></div>'+navbar();
+    h+=sec('学校 / 班级','低频，暂放这里');
+    h+='<div class="card" style="padding:4px 14px">';
+    for(var j=0;j<school.length;j++) h+='<button class="row" data-act="'+school[j][3]+'"><span class="t">'+school[j][0]+' '+school[j][1]+'<small>'+school[j][2]+'</small></span><span class="go">›</span></button>';
+    h+='</div>';
+    h+='<div class="hintline">原「班级」tab 降到这里 · 公告 / 发布 / 接收三件事一个没删<br>顶栏 5→2 · 可选能力安静降级：未开通不报错、不占位</div></div>'+navbar();
     return h;
   }
   function paper(){
