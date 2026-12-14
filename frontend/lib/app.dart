@@ -17,6 +17,7 @@ import 'pages/shared/binding_page.dart';
 import 'pages/shared/chat_page.dart';
 import 'pages/shared/notifications_page.dart';
 import 'pages/shared/profile_page.dart';
+import 'pages/shared/settings_page.dart';
 import 'pages/shared/help_page.dart';
 import 'pages/shared/ima_settings_page.dart';
 import 'pages/shared/reading_logs_page.dart';
@@ -148,6 +149,13 @@ class EasyLearnApp extends StatelessWidget {
         GetPage(
           name: '/profile',
           page: () => const ProfilePage(),
+          middlewares: [AuthGuard()],
+        ),
+        // 「我的」tab 的设置聚合页：朗读 / ima / 版本更新 / 测试版本验证。
+        // 四张卡复用个人信息页那一份实现，不是搬走也不是复制。
+        GetPage(
+          name: '/settings',
+          page: () => const SettingsPage(),
           middlewares: [AuthGuard()],
         ),
         GetPage(

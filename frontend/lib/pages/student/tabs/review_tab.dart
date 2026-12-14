@@ -38,6 +38,29 @@ class _ReviewTabState extends State<ReviewTab> {
   final ReviewController controller = Get.find<ReviewController>();
   int _segment = 0;
 
+  /// 四态分段锚点：流程卡的「去看待复习」点了要真的把这一段滚进视野，
+  /// 而不是只 `setState` 一个本来就等于 0 的下标（那样点了毫无反应）。
+  final _segmentAnchor = GlobalKey();
+  final _scrollController = ScrollController();
+
+  /// 流程卡按钮：切到待复习段 + 滚动到分段处，让点击有看得见的落点。
+  void _goToPending() {
+    setState(() => _segment = 0);
+    // 等这一帧把分段 rebuild 出来再滚：锚点挂在分段容器上，
+    // 立刻滚的话拿到的还是旧布局位置。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ctx = _segmentAnchor.currentContext;
+      if (ctx == null || !_scrollController.hasClients) return;
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        alignment: 0.12,
+      );
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -45,6 +68,12 @@ class _ReviewTabState extends State<ReviewTab> {
     // 默认筛选只在这里定一次：放到 build 里会在用户切到「全部」之后
     // 又被重建拉回当前学期（Rx 写入还会触发「build 期间 setState」）。
     controller.ensureTermFilter();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   Future<void> _composeAndPrint() async {
@@ -105,6 +134,7 @@ class _ReviewTabState extends State<ReviewTab> {
       final current = _segmentStates[_segment];
 
       return ListView(
+        controller: _scrollController,
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
           // 12-14 UI 调整：顶部先讲清「一道错题怎么被彻底解决」，再列清单。
@@ -115,7 +145,7 @@ class _ReviewTabState extends State<ReviewTab> {
                 counts[ReviewState.verifying]!,
             mastered: counts[ReviewState.mastered]!,
             current: current,
-            onGoPending: () => setState(() => _segment = 0),
+            onGoPending: _goToPending,
           ),
           const SizedBox(height: 12),
           // 这里曾经放着「今日概念训练」与「英语单词打卡」两块入口。
@@ -427,6 +457,7 @@ class _ReviewTabState extends State<ReviewTab> {
   /// 它既不参与筛选、计数口径也和旁边两段不同，一眼就看得出是异类。
   Widget _segments(Map<ReviewState, int> counts) {
     return Container(
+      key: _segmentAnchor,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: AppColors.background,

@@ -10,7 +10,7 @@ import 'package:easy_learn_app/models/notification_model.dart';
 /// 光看「5 个 tab 全绿」证明不了任何东西：入口被悄悄删掉时也是绿的。
 /// 所以这里盯三件会静默出错的事：
 ///   ① 旧 6 个页面组件在新结构里仍有引用；
-///   ② app.dart 的 31 条命名路由一条不少（基线 28 + 新增 3 个二级入口）；
+///   ② app.dart 的 32 条命名路由一条不少（基线 28 + 3 个二级入口 + 设置页）；
 ///   ③ 所有按旧下标跳转的地方都改成单一真值，且首页第一动作真的是登记作业。
 String read(String path) => File(path).readAsStringSync();
 
@@ -53,7 +53,7 @@ void main() {
   });
 
   group('不遗失功能：路由清单', () {
-    test('app.dart 的 31 条命名路由一条不少', () {
+    test('app.dart 的 32 条命名路由一条不少', () {
       final src = read('lib/app.dart');
       final routes = RegExp(r"name:\s*'(/[a-z-]+)'")
           .allMatches(src)
@@ -70,13 +70,20 @@ void main() {
         '/dictation', '/help', '/ai-observe',
         // 6→5 收敛后新增的 3 个二级入口（AuthGuard 与其他页面一致）
         '/boost-workout', '/boost-plan', '/classroom',
+        // 12-14 二次决策：「我的 > 设置」聚合页
+        '/settings',
       };
-      expect(routes.length, 31);
+      expect(routes.length, 32);
       expect(routes.difference(expected), isEmpty,
           reason: '出现了清单外的路由，先确认是不是该进清单');
       expect(expected.difference(routes), isEmpty, reason: '有路由被删了');
-      // 新增三条必须和别的受保护页面一样挂守卫。
-      for (final r in ['/boost-workout', '/boost-plan', '/classroom']) {
+      // 新增四条必须和别的受保护页面一样挂守卫。
+      for (final r in [
+        '/boost-workout',
+        '/boost-plan',
+        '/classroom',
+        '/settings',
+      ]) {
         final i = src.indexOf("name: '$r'");
         expect(i, greaterThan(-1), reason: '$r 不见了');
         final tail = src.substring(i, (i + 220).clamp(0, src.length).toInt());
@@ -103,11 +110,18 @@ void main() {
 
     test('旧的运动 / 计划 / 班级三个页面组件都还有引用', () {
       final boost = read('lib/pages/student/tabs/boost_tab.dart');
+      final plan = read('lib/pages/student/tabs/plan_tab.dart');
+      final workoutCard = read('lib/pages/student/widgets/workout_entry_card.dart');
       final me = read('lib/pages/student/tabs/me_tab.dart');
       final app = read('lib/app.dart');
-      expect(boost.contains('const PlanTab()'), isTrue,
-          reason: '学习计划页（含全部日常打卡卡）不能丢');
-      expect(boost.contains("Get.toNamed('/boost-workout')"), isTrue);
+      // 提升页现在直接铺开计划内容（不是入口页），运动入口作为一张卡
+      // 提到 widgets/workout_entry_card.dart —— 两处都要盯，否则会静默丢功能。
+      expect(boost.contains('const PlanTab(showWorkoutEntry: true)'), isTrue,
+          reason: '提升页必须直接铺开计划页，且带上运动入口');
+      expect(plan.contains('if (widget.showWorkoutEntry)'), isTrue,
+          reason: '运动入口卡由计划页按开关插入，单独进计划页时不显示');
+      expect(workoutCard.contains("Get.toNamed('/boost-workout')"), isTrue,
+          reason: '运动页不能丢：入口从提升页挪到了这张公共卡');
       expect(app.contains('const WorkoutTab()'), isTrue,
           reason: '运动页不能丢');
       expect(me.contains('const ClassroomTab()'), isTrue,

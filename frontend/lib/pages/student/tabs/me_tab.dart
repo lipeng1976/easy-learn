@@ -80,6 +80,12 @@ class MeTab extends StatelessWidget {
           onTap: () => Get.toNamed('/profile'),
         ),
         _EntryTile(
+          icon: Icons.settings_outlined,
+          title: '设置',
+          subtitle: '朗读设置 · ima 知识库同步 · 版本更新 · 测试版本验证',
+          onTap: () => Get.toNamed('/settings'),
+        ),
+        _EntryTile(
           icon: Icons.group_add_outlined,
           title: '伴学结伴',
           subtitle: '申请加入班级、结伴关系',

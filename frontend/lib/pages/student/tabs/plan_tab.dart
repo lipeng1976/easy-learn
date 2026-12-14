@@ -19,9 +19,15 @@ import '../focus_timer_launcher.dart';
 import '../widgets/focus_quick_picker.dart';
 import '../widgets/focus_summary_card.dart';
 import '../widgets/focus_timer_entry.dart';
+import '../widgets/workout_entry_card.dart';
 
 class PlanTab extends StatefulWidget {
-  const PlanTab({super.key});
+  /// [showWorkoutEntry] 只由「提升」tab 传 true：那一页直接铺开计划内容，
+  /// 顶部补一条运动入口。从 `/boost-plan` 单独进计划页时不带这张卡 ——
+  /// 运动入口只有提升页这一处，不复制第二份。
+  const PlanTab({super.key, this.showWorkoutEntry = false});
+
+  final bool showWorkoutEntry;
 
   @override
   State<PlanTab> createState() => _PlanTabState();
@@ -57,6 +63,11 @@ class _PlanTabState extends State<PlanTab> {
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
+          // 提升页直接铺开本页内容，顶部补一条运动入口；单独进计划页时不显示。
+          if (widget.showWorkoutEntry) ...[
+            const WorkoutEntryCard(),
+            const SizedBox(height: 12),
+          ],
           _TodayCheckinBanner(controller: controller),
           const SizedBox(height: 12),
           FocusSummaryCard(controller: controller),
