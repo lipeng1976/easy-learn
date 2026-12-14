@@ -4,26 +4,24 @@ import 'package:get/get.dart';
 import '../../../constants/app_colors.dart';
 import '../../../controllers/parent_controller.dart';
 import '../../shared/daily_comment_page.dart';
-import 'child_selector.dart';
+import 'parent_context_bar.dart';
 
-/// 家长端顶栏。
+/// 家长端顶栏（两行）。
 ///
-/// ## 为什么单独抽成一个组件
+/// 第一行只剩**通知 + 我的头像**：原来的孩子下拉与每日点评都挪到第二行的
+/// [ParentContextBar]（48dp 常驻上下文条）。原因见那里 ——
+/// 切孩子是全局真值，不该只在点开菜单时才看得见。
 ///
-/// 这里原来藏着一个**只在真机上才看得见**的 bug：孩子多于 1 个时，标题换成
-/// 「孩子下拉选择器」，紧挨着它就会出现一个黄黑斜纹的
-/// 「OVERFLOWED BY 51 PIXELS」标记 —— 用户看到的是「一个看不懂的图标」。
+/// ## 为什么仍然把两行做在同一个 PreferredSizeWidget 里
 ///
-/// 它没法在页面上顺手修好，因为原因跨了两个地方：**AppBar 的 5 个按钮**
-/// 吃掉了 240dp（393dp 的机器只剩约 103dp 给标题），而**下拉控件本身**
-/// 在 `isExpanded == false` 时会按内容自然宽度撑开、不接受收缩
-/// （详见 `child_selector.dart` 里那段）。抽出来之后这个「宽度预算」
-/// 才是一个可以被测试钉住的东西：`test/parent_app_bar_test.dart` 直接按
-/// 真机宽度渲染它，断言既「不溢出」也「名字没被省略」——
-/// 只有前者的话，把名字藏起来（宽度 0）也能算通过。
+/// 这里原来藏着一个**只在真机上才看得见**的 bug：孩子多于 1 个时，
+/// 标题换成「孩子下拉选择器」，紧挨着它就会出现黄黑斜纹的
+/// 「OVERFLOWED BY 51 PIXELS」（AppBar 的按钮吃掉宽度 + 下拉不收缩）。
+/// 两行放进同一个组件后，宽度预算才是一个能被测试钉住的东西：
+/// `test/parent_app_bar_test.dart` 按真机宽度渲染，断言既不溢出、
+/// 名字也没被省略（只断前者的话，把名字藏起来也能通过）。
 ///
-/// 参数全是**普通值**、不是控制器：这样测试里给几个字面量就能渲染，
-/// 不需要连库、也不需要装一整套控制器。
+/// 参数全是普通值，不是控制器：测试给几个字面量就能渲染。
 class ParentAppBar extends StatelessWidget implements PreferredSizeWidget {
   const ParentAppBar({
     super.key,
@@ -31,10 +29,12 @@ class ParentAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.selectedId,
     required this.onSelect,
     required this.unreadCount,
+    this.title = '家长端',
+    this.lastUpdatedAt,
+    this.onDailyComment,
   });
 
-  /// 已结伴的孩子。**多于一个**时才把标题换成下拉选择器 ——
-  /// 只有一个孩子时那个下拉没有任何可切换的东西，只是白占宽度。
+  /// 已结伴的孩子。常驻条上多于一个才出现切换下拉。
   final List<ParentChild> students;
   final String selectedId;
   final ValueChanged<String> onSelect;
@@ -42,19 +42,33 @@ class ParentAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// 未读消息数，用于铃铛上的红点。
   final int unreadCount;
 
+  /// 顶栏标题由当前 tab 的单一真值给出（`ParentTab.title`）。
+  /// 默认值只在单独渲染组件的测试里用。
+  final String title;
+
+  /// 这份数据快照的刷新时刻，`null` = 尚未成功刷新过。
+  final DateTime? lastUpdatedAt;
+
+  /// 每日点评入口。挪到常驻条上，但功能一个不少。
+  final VoidCallback? onDailyComment;
+
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 48);
 
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      title: students.length > 1
-          ? ChildSelectorDropdown(
-              students: students,
-              selectedId: selectedId,
-              onSelect: onSelect,
-            )
-          : const Text('家长端'),
+      title: Text(title),
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(48),
+        child: ParentContextBar(
+          students: students,
+          selectedId: selectedId,
+          onSelect: onSelect,
+          lastUpdatedAt: lastUpdatedAt,
+          onDailyComment: onDailyComment ?? () => Get.to(() => const DailyCommentPage()),
+        ),
+      ),
       actions: [
         Stack(
           alignment: Alignment.topRight,
@@ -78,22 +92,11 @@ class ParentAppBar extends StatelessWidget implements PreferredSizeWidget {
               ),
           ],
         ),
-        // 家长每天都会做的一件事：看一眼孩子的今天，写一句点评。
-        // 它值得留在顶栏上。
-        IconButton(
-          onPressed: () => Get.to(() => const DailyCommentPage()),
-          icon: const Icon(Icons.edit_note_outlined),
-          tooltip: '每日点评',
-        ),
-        // 其余三个收进「更多」。
-        //
-        // 这不是审美取舍，是**宽度预算**：顶栏上每多一个按钮就少 48dp，
-        // 而标题那边要放下「头像 + 孩子名字 + 切换图标 + 下拉箭头」至少
-        // 需要约 121dp。5 个按钮时只剩 103dp —— 名字必然被省略，窄一点的
-        // 机器（360dp）甚至会被压到 0 宽度，等于看不见。3 个按钮留出
-        // 199dp，最长的名字也能完整显示。
+        // 低频设置收进头像：通知 / 档案 / 帮助 / ima 设置 / 伴学关系。
+        // 它们不该占底部四个一级入口的位置。
         PopupMenuButton<String>(
-          tooltip: '更多',
+          tooltip: '我的',
+          icon: const Icon(Icons.account_circle_outlined),
           onSelected: (value) {
             switch (value) {
               case 'binding':
@@ -104,6 +107,8 @@ class ParentAppBar extends StatelessWidget implements PreferredSizeWidget {
                 Get.toNamed('/profile');
               case 'help':
                 Get.toNamed('/help');
+              case 'ima':
+                Get.toNamed('/ima-settings');
             }
           },
           itemBuilder: (context) => const [
@@ -132,6 +137,15 @@ class ParentAppBar extends StatelessWidget implements PreferredSizeWidget {
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(Icons.person_outline),
                 title: Text('个人信息'),
+              ),
+            ),
+            PopupMenuItem(
+              value: 'ima',
+              child: ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.book_outlined),
+                title: Text('ima 设置'),
               ),
             ),
             PopupMenuItem(

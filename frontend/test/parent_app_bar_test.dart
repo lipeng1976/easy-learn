@@ -74,7 +74,12 @@ void main() {
         // 名字是这一屏唯一的信息：家长要靠它确认「我现在看的是哪个孩子」。
         // 断言打在**渲染出来的那一段文字**上，而不是「控件还在」——
         // 控件当然还在，它只是被压成了省略号。
-        final name = tester.renderObject<RenderParagraph>(find.text('林小宇'));
+        // 名字现在出现两处：常驻条上的标题 + 切孩子下拉的当前项。
+        // 断言必须限定在常驻条 —— 下拉那一份被压成省略号不代表家长看不到
+        // 「现在看的是哪个孩子」，常驻条那份被压没了才是真问题。
+        final name = tester.renderObject<RenderParagraph>(
+          find.byKey(const ValueKey('parent-context-name')),
+        );
         expect(
           name.didExceedMaxLines,
           isFalse,
@@ -104,7 +109,9 @@ void main() {
 
     expect(tester.takeException(), isNull, reason: '长名字不该把标题行撑破');
 
-    final name = tester.renderObject<RenderParagraph>(find.text('欧阳慕容慕容慕容慕容慕容慕容'));
+    final name = tester.renderObject<RenderParagraph>(
+      find.byKey(const ValueKey('parent-context-name')),
+    );
     expect(
       name.size.width,
       greaterThan(0),
@@ -131,7 +138,7 @@ void main() {
 
       // 为了给标题腾宽度，伴学消息 / 伴学绑定 / 个人信息从顶栏收进了这个菜单。
       // 折叠是为了让路，**不是删功能** —— 所以这条要证明它们真的在里面。
-      await tester.tap(find.byTooltip('更多'));
+      await tester.tap(find.byTooltip('我的'));
       await tester.pumpAndSettle();
 
       expect(find.text('伴学消息'), findsOneWidget);

@@ -1,3 +1,4 @@
+import 'package:easy_learn_app/constants/parent_tab.dart';
 import 'package:easy_learn_app/controllers/auth_controller.dart';
 import 'package:easy_learn_app/controllers/notification_controller.dart';
 import 'package:easy_learn_app/controllers/parent_controller.dart';
@@ -253,7 +254,7 @@ void main() {
 
       expect(
         parent.currentTab.value,
-        ParentTab.wishes,
+        ParentTab.incentive,
         reason: '通知说的是心愿，落点却停在别处 —— 等于只告诉了用户，没给路',
       );
       expect(

@@ -335,10 +335,11 @@ void _parentAppBarMatrix() {
           ),
         );
         _expectNoOverflow(tester, viewport, '顶栏（多孩子 + 未读红点）');
-        // 反面：名字没被省略。把标题压成 0 宽度也能不溢出，那是另一种坏法。
-        // 选中的是「李雨霏」—— 下拉当前值必须看得见。
+        // 反面：名字没被省略。把常驻条的名字压成 0 宽度也能不溢出，那是另一种坏法。
+        // 选中的是「李雨霏」—— 常驻条上的名字必须看得见。
+        // 用 key 限定：下拉当前项也渲染同一个名字，按文本找会撞两个。
         expect(
-          find.text('李雨霏'),
+          find.byKey(const ValueKey('parent-context-name')),
           findsOneWidget,
           reason: '顶栏溢出的代价通常就是名字被省略，这一条是它的反面',
         );

@@ -362,6 +362,7 @@ footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--line);font:11
       <tr><td><strong>我的</strong>（顶栏头像）</td><td>通知、档案、帮助、ima 设置收口</td><td>家长端低频，不占底部位置</td></tr>
     </table>
     <div class="note warn"><b>孩子上下文条是最关键的一处改动。</b><code>selectedStudentId</code> 是家长端的全局真值（切孩子要清 6 个控制器、点评草稿、进度卡 ever 重拉），现在却藏在一个 AppBar 下拉里。建议做成顶栏下方第二行常驻条：<code>头像 + 姓名 + 年级/学期 + 切孩子</code>，右侧显示 <code>更新于 14:20</code>。同时把「年级学期不匹配」的比对结果挂在这条上，不再散落到页面里。</div>
+    <div class="note"><b>12-14 落地补充（Flutter 代码已按此调整）：</b>常驻条已做，切孩子从 AppBar 下拉移到第二行，顶栏只剩通知与头像；右侧「更新于 HH:mm」来自 <code>ParentController.loadData()</code> 真跑完那一刻，没刷新过显示「尚未更新」。年级学期显示档案归一值（如「初一上学期」），没填就写「年级未填」。<b style="color:var(--fg)">一处按真值降级、不假装在：</b>全局「教材 vs 年级不匹配」没有可信单一数据源，未做全局横幅；教材页原有 <code>GradeTermMismatchNotice</code> 保持不动，这里不凭空造一个比对结论。每日点评入口从顶栏挪到常驻条，功能未删；头像菜单新增 ima 设置入口。</div>
     <h3 style="margin-top:26px">路由分组与传参</h3>
     <table>
       <tr><th>域</th><th>现有路由（示例）</th><th>约束</th></tr>
@@ -774,8 +775,9 @@ footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--line);font:11
     </div></div>
     <div class="phase"><div class="p">P1<small>导航收敛</small></div><div class="c">
       <h3>5 tab 骨架（学生端已落地）</h3>
-      <p><b style="color:var(--fg)">已落地（学生端）：</b>6→5（作业 / 提升 / 复习 / 心愿 / 我的）、顶栏 5→2；<code>StudentTab</code> 枚举与 <code>studentTabIndexForNotification()</code> 收口 tab 下标，28 条原路由一条不动、新增 3 条二级入口路由（31 条）。业务控制器、<code>AuthGuard</code>、<code>popRoute</code>、切孩子清 6 控制器的规则一概不动。<b style="color:var(--fg)">家长端 5→4 与常驻上下文条仍是设计稿，未落代码。</b></p>
+      <p><b style="color:var(--fg)">已落地（学生端）：</b>6→5（作业 / 提升 / 复习 / 心愿 / 我的）、顶栏 5→2；<code>StudentTab</code> 枚举与 <code>studentTabIndexForNotification()</code> 收口 tab 下标，28 条原路由一条不动、新增 3 条二级入口路由（31 条）。业务控制器、<code>AuthGuard</code>、<code>popRoute</code>、切孩子清 6 控制器的规则一概不动。<b style="color:var(--fg)">家长端也已落地：</b>5→4（概览 / 计划 / 复习 / 激励），心愿 + 积分合成「激励」页内两态；顶栏降为「通知 / 我的」两项，切孩子移到下方 48dp 常驻上下文条（头像 + 姓名 + 年级学期 + 切换 + 更新于）。</p>
       <p class="f">改动：student_home_page.dart · notifications_page.dart · homework_tab.dart · review_tab.dart · app.dart · 新增 constants/student_tab.dart、tabs/boost_tab.dart、tabs/me_tab.dart<br>判据：<code>test/student_navigation_map_test.dart</code> 8 条 —— 31 条路由集合、旧 6 个页面组件仍有引用、顶栏 4 个图标各有落点、旧下标跳转已收口、首页第一动作在概览/日历之前、复习流程卡与原分段同在。已做还原证伪：改回旧下标恰好 2 条变红，还原后 8 条全绿；全套 1824 项测试通过、analyze 无 error。</p>
+      <p class="f"><b>家长端落地（同日）：</b>新增 <code>constants/parent_tab.dart</code> 作为 4 tab 与通知跳转的单一真值，新增 <code>tabs/incentive_tab.dart</code>（复用原 <code>WishesParentTab</code> / <code>PointsTab</code>，一行未删）、<code>widgets/parent_context_bar.dart</code>。<code>ParentController</code> 加 <code>incentivePanel</code> 与 <code>lastRefreshedAt</code> —— 「更新于」只读 <code>loadData()</code> 真跑完的时刻，没刷新过写「尚未更新」，绝不现场取当前时间把旧快照装成刚取的。判据 <code>test/parent_navigation_map_test.dart</code> 9 条；两次还原证伪：现场取时间恰好 2 条红、删积分页引用恰好 1 条红。全套 1833 项通过、analyze 无 error（存量 4 info + 1 warning 未动）。</p>
     </div></div>
     <div class="phase"><div class="p">P2<small>反馈统一</small></div><div class="c">
       <h3>状态条合并 / 空错加载态 / 暗色 / 动效</h3>
@@ -783,7 +785,7 @@ footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--line);font:11
       <p class="f">改动：ai_degraded_banner.dart · offline_data_banner.dart · grade_term_mismatch.dart · app_theme.dart<br>判据：专门一条「无 ima / 无 AI 能力时不报错、不占位」的判据；三种状态同时触发时首屏只出现一条状态条；双主题下 10 个学科色块的文字对比度均 ≥ 4.5:1。</p>
     </div></div>
     <div class="note warn"><b>验收纪律（沿用项目规矩）：</b>「全绿」不是判据 —— 每个修复都要还原后恰好那几条变红、反面仍绿；先确认红的是断言不是编译。改服务端 / 控制器不属于本方案范围，本方案只定义界面与导航层规格。</div>
-    <div class="card" style="margin-top:24px"><div class="k">DELIVERABLE STATUS</div><p style="margin:0;font-size:13px">✅ 已完成：源码实测诊断、对比度计算、IA / token / 组件规格、双端双主题可交互原型、落地路线。<br>⬜ 未做（如实标注）：未改任何 Flutter 代码；原型是 HTML 规格演示，不是 Flutter 实现；未跑 <code>flutter analyze/test</code>，也未在真机 / 卓易通容器里走查。真机走查需要 P1 落地后出测试包（<code>manifest-beta.json</code>，默认不打正式包）。</p></div>
+    <div class="card" style="margin-top:24px"><div class="k">DELIVERABLE STATUS</div><p style="margin:0;font-size:13px">✅ 已完成：源码实测诊断、对比度计算、IA / token / 组件规格、双端双主题可交互原型、落地路线。<br>✅ 已做：两端导航已落 Flutter（学生 5 tab / 家长 4 tab + 常驻上下文条），规格页与真机原型可直接点；<code>flutter analyze</code> 无 error、全套 1833 项测试通过，判据做过还原证伪。<br>⬜ 未做（如实标注）：未在真机 / 卓易通容器里走查，所以不声称「真机已验证」；出包按纪律只打测试包（<code>manifest-beta.json</code>，默认不打正式包）。原型的视觉细节不等于 Flutter 逐像素一致。</p></div>
   </section>
 
   <footer>

@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../constants/app_colors.dart';
+import '../../constants/parent_tab.dart';
 import '../../controllers/data_status_controller.dart';
 import '../../controllers/notification_controller.dart';
 import '../../controllers/parent_controller.dart';
 import '../../controllers/reading_controller.dart';
 import '../../widgets/offline_data_banner.dart';
 import 'widgets/parent_app_bar.dart';
+import 'tabs/incentive_tab.dart';
 import 'tabs/overview_tab.dart';
 import 'tabs/plans_tab.dart';
-import 'tabs/points_tab.dart';
 import 'tabs/review_parent_tab.dart';
-import 'tabs/wishes_parent_tab.dart';
 
 class ParentHomePage extends StatefulWidget {
   const ParentHomePage({super.key});
@@ -33,12 +33,13 @@ class _ParentHomePageState extends State<ParentHomePage>
   /// 一个陈旧的「已完成」会让家长做出错误判断，且他不会再回来核对。
   final DataStatusController dataStatus = Get.put(DataStatusController());
 
+  /// 四个一级页签，顺序必须与 [ParentTab] 一致。
+  /// 原「心愿」「积分」两页都在「激励」里，组件本身一行未删。
   final List<Widget> pages = const [
     OverviewTab(),
     PlansTab(),
     ReviewParentTab(),
-    WishesParentTab(),
-    PointsTab(),
+    IncentiveTab(),
   ];
 
   @override
@@ -57,27 +58,29 @@ class _ParentHomePageState extends State<ParentHomePage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     controller.loadData();
-    // 积分页的数据来自另一个按需拉的入口（loadPointsForSelected），
-    // loadData 不覆盖它；当前正停在积分页时单独补一次。
-    if (controller.currentTab.value == ParentTab.points) {
+    // 积分账本来自另一个按需拉的入口（loadPointsForSelected），
+    // loadData 不覆盖它；当前正停在「激励」页时单独补一次。
+    if (controller.currentTab.value == ParentTab.incentive) {
       controller.loadPointsForSelected();
+      controller.refreshWishes();
     }
     notificationController.loadNotifications();
   }
 
   /// 切换底部页签。
   ///
-  /// 进「心愿」页时顺带重拉一次心愿与余额：心愿是家长端唯一一处
+  /// 进「激励」页时顺带重拉一次心愿与余额：心愿是家长端唯一一处
   /// **孩子在另一台设备上先动手、家长在这里等确认**的地方，
   /// 而家长端的数据是登录那一刻取的一份快照（见 `refreshWishes` 的说明）。
-  /// 其余四个页签是「查看」，交给下拉刷新，不在这里每次都拉一遍 ——
+  /// 另外三页是「查看」，交给下拉刷新，不在这里每次都拉一遍 ——
   /// `loadData()` 是一串串行查询，挂在每次切页上会让点按有明显的迟滞。
   void _onTabSelected(int index) {
     final next = ParentTab.values[index];
     final changed = controller.currentTab.value != next;
     controller.currentTab.value = next;
-    if (changed && next == ParentTab.wishes) {
+    if (changed && next == ParentTab.incentive) {
       controller.refreshWishes();
+      controller.loadPointsForSelected();
     }
     // 进「计划」页时重拉阅读任务与今天的打卡。
     //
@@ -112,10 +115,12 @@ class _ParentHomePageState extends State<ParentHomePage>
       return Scaffold(
         backgroundColor: AppColors.background,
         appBar: ParentAppBar(
+          title: controller.currentTab.value.title,
           students: controller.boundStudents.toList(),
           selectedId: controller.selectedStudentId.value,
           onSelect: (id) => controller.selectedStudentId.value = id,
           unreadCount: notificationController.unreadCount,
+          lastUpdatedAt: controller.lastRefreshedAt.value,
         ),
         body: Column(
           children: [
@@ -126,8 +131,9 @@ class _ParentHomePageState extends State<ParentHomePage>
               // 家长看到的是**孩子的**数据，而那份数据随时可能被孩子那一端
               // 改掉；此前整页没有任何重拉入口，家长只能杀掉应用重进。
               //
-              // 五个 tab 的根都是 `ListView`，挂在外面的 `RefreshIndicator`
-              // 一次就能管住全部，不必逐个 tab 去包。
+              // 四个 tab 都有可滚动内容（「激励」外层是 Column，滚动发生在
+              // 内部心愿 / 积分的 ListView），滚动通知会冒泡到外面这一个
+              // `RefreshIndicator`，不必逐个 tab 去包。
               //
               // 不需要给各 tab 的 ListView 加 `AlwaysScrollableScrollPhysics` ——
               // 实测（见 `test/parent_wish_redeem_flow_test.dart` 里的下拉用例）
@@ -146,15 +152,10 @@ class _ParentHomePageState extends State<ParentHomePage>
           onTap: _onTabSelected,
           type: BottomNavigationBarType.fixed,
           selectedItemColor: AppColors.primary,
-          items: const [
-            BottomNavigationBarItem(icon: Icon(Icons.dashboard), label: '首页'),
-            BottomNavigationBarItem(icon: Icon(Icons.fact_check), label: '计划'),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.library_books),
-              label: '复习',
-            ),
-            BottomNavigationBarItem(icon: Icon(Icons.favorite), label: '心愿'),
-            BottomNavigationBarItem(icon: Icon(Icons.stars), label: '积分'),
+          // 底栏由单一真值生成，别再在这里写第二份标签 / 顺序。
+          items: [
+            for (final tab in ParentTab.values)
+              BottomNavigationBarItem(icon: Icon(tab.icon), label: tab.label),
           ],
         ),
       );

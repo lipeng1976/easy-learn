@@ -1,5 +1,7 @@
 import 'package:get/get.dart';
 
+import '../constants/grades.dart';
+import '../constants/parent_tab.dart';
 import 'student_controller.dart';
 import 'notification_controller.dart';
 import 'auth_controller.dart';
@@ -112,6 +114,20 @@ class ParentController extends GetxController {
   /// 页面自己拿着 index 的话，通知那条路根本够不到它。
   final Rx<ParentTab> currentTab = Rx<ParentTab>(ParentTab.overview);
 
+  /// 「激励」页当前是哪一态。提到控制器里而不是留在页面 `setState`：
+  /// 点「孩子申请兑现」通知时，落点必须是**心愿那一态**，
+  /// 否则家长被通知了却停在积分面板，等于没跳（见 `notifications_page.dart`）。
+  final Rx<IncentivePanel> incentivePanel = IncentivePanel.wishes.obs;
+
+  /// 最近一次 `loadData()` 真正跑完的时刻 —— 常驻孩子上下文条上的
+  /// 「更新于 14:20」只能读这里。
+  ///
+  /// 🔴 不是 `DateTime.now()` 现场格式化：那样即使一次都没拉到数据，
+  /// 界面也会显示一个看起来很新的时间，而家长看到的是一份旧快照 ——
+  /// 「数据看着是刚更新的」正是最危险的一种静默失败。
+  /// `null` = 还没成功刷新过，上下文条如实写「尚未更新」。
+  final Rx<DateTime?> lastRefreshedAt = Rx<DateTime?>(null);
+
   @override
   void onInit() {
     super.onInit();
@@ -206,6 +222,9 @@ class ParentController extends GetxController {
     } catch (_) {
       // 账本读不出来不该拦住整个家长端
     }
+    // 只有整串加载真的走完才算「更新于」；每步的失败各自吞掉，
+    // 所以这里记的是「这次快照取到了」，不是「每个字段都完美」。
+    lastRefreshedAt.value = DateTime.now();
     _checkWishReminders();
   }
 
@@ -319,6 +338,10 @@ class ParentController extends GetxController {
           (user) => ParentChild(
             id: user['id'] as String,
             name: (user['name'] as String?) ?? '学生',
+            // 年级 / 学期是 app_user 的原始行字段（端上和云端都返回）。
+            // 归一只为展示：历史「七年级」和档案「初一」不得显示成两个年级。
+            grade: canonicalGrade((user['grade'] as String?) ?? ''),
+            term: (user['term'] as String?) ?? '',
           ),
         ),
       );
@@ -1098,14 +1121,20 @@ class ParentController extends GetxController {
 
 /// 家长端孩子信息（结伴学生）
 class ParentChild {
-  const ParentChild({required this.id, required this.name});
+  const ParentChild({
+    required this.id,
+    required this.name,
+    this.grade = '',
+    this.term = '',
+  });
 
   final String id;
   final String name;
-}
 
-/// 家长端底部导航页签。
-///
-/// 顺序必须与 `ParentHomePage` 里 `pages` 列表、`BottomNavigationBar.items`
-/// **逐一对应** —— 三处靠下标对齐，插一项就要三处一起改。
-enum ParentTab { overview, plans, review, wishes, points }
+  /// 档案年级（已归一）。空 / `未填写` = 不知道，上下文条如实显示「年级未填」，
+  /// 不猜一个年级出来 —— 猜错了教材比对会跟着错。
+  final String grade;
+
+  /// 学期：`上` / `下`，其余视为未填。
+  final String term;
+}
