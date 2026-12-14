@@ -770,8 +770,8 @@ footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--line);font:11
     <p>按「行为零变化」优先排序：先换皮不动骨，再动导航容器，最后动反馈与主题。每阶段验收口径一致：<code>flutter analyze</code> 无 error + <code>flutter test</code> 全绿 + 真机 4 屏走查。</p>
     <div class="phase"><div class="p">P0<small>换皮不动骨</small></div><div class="c">
       <h3>Token 单一真值</h3>
-      <p>新增 <code>lib/design/tokens.dart</code> / <code>app_theme.dart</code>，把 <code>app.dart</code> 的 <code>ColorScheme.fromSeed</code> 换成显式色板；按 8 级字阶、5 级圆角、8 级间距替换高频写法；文字级语义色改用 04 节的 AA 达标值，品牌色只做图形。</p>
-      <p class="f">改动：app.dart · constants/app_colors.dart（改为引用 tokens）· 高频 widget 的硬编码数值<br>判据：新增 <code>design_tokens_test.dart</code>，断言色值 / 字阶 / 圆角只有一处定义，且所有文字级语义色对比度 ≥ 4.5:1（把判据写成真计算）；还原任一处应恰好让该条变红。</p>
+      <p><b style="color:var(--fg)">已落地（2026-12-14 <code>917061e</code>）：</b>新增 <code>lib/design/tokens.dart</code>（颜色 / 8 级字阶 / 8 级间距 / 5 级圆角 / 3 级阴影 / 3 档动效）与 <code>app_theme.dart</code>（light + dark）；<code>app.dart</code> 弃用 <code>ColorScheme.fromSeed</code>，页面底改中性 <code>#F6F7FB</code>。落地前实测 19 种字号 933 处、61 种 hex 97 处、19 种圆角；本轮收敛 <b>919 处字号 / 41 处 hex / 395 处圆角 / 118 处文字色</b>。文字级语义色全换 04 节 AA 达标值（<code>#3B66E0</code> / <code>#137A3D</code> / <code>#996400</code> / <code>#C0392B</code>），品牌色只做图形与浅底；主行动按钮底色同步换文字级蓝，白字对比度 3.73:1 → 5.04:1。</p>
+      <p class="f"><b>学科色三端统一：</b>教师端 2026-12-02 那套截图取样色经虫子确认只是样例、不是第二套真值 —— 现全端共用 <code>AppPalette.subject*</code> 一份，<code>kSubjectColors</code> 与教师端色块都从它转发，10 科值不变。判据 <code>test/design_tokens_test.dart</code> 9 条（静态 5 + 真跑 4，含真算 WCAG 对比度与反面用例）；三次还原证伪：塞回裸 <code>fontSize: 22</code> 恰好 2 条红、教师端另立样例色板恰好 2 条红、把 AA 主色改回品牌蓝恰好 1 条红，还原后全绿。全套 <b>1870 项</b>通过、analyze 无 error（存量 4 info + 1 warning 未动）。⚠️ 全套并行偶发 sqflite 竞态红，单独跑与重跑自愈，未改断言。</p>
     </div></div>
     <div class="phase"><div class="p">P1<small>导航收敛</small></div><div class="c">
       <h3>5 tab 骨架（学生端已落地）</h3>
@@ -787,7 +787,7 @@ footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--line);font:11
       <p class="f">改动：ai_degraded_banner.dart · offline_data_banner.dart · grade_term_mismatch.dart · app_theme.dart<br>判据：专门一条「无 ima / 无 AI 能力时不报错、不占位」的判据；三种状态同时触发时首屏只出现一条状态条；双主题下 10 个学科色块的文字对比度均 ≥ 4.5:1。</p>
     </div></div>
     <div class="note warn"><b>验收纪律（沿用项目规矩）：</b>「全绿」不是判据 —— 每个修复都要还原后恰好那几条变红、反面仍绿；先确认红的是断言不是编译。改服务端 / 控制器不属于本方案范围，本方案只定义界面与导航层规格。</div>
-    <div class="card" style="margin-top:24px"><div class="k">DELIVERABLE STATUS</div><p style="margin:0;font-size:13px">✅ 已完成：源码实测诊断、对比度计算、IA / token / 组件规格、双端双主题可交互原型、落地路线。<br>✅ 已做：三端导航已落 Flutter（学生 5 tab / 家长 4 tab + 常驻孩子条 / 老师 4 页 + 常驻班级条），学生端另做三处二次调整（提升页铺计划内容、复习按钮真滚动、设置收进「我的」）与「提升」页计划过滤 / 历史归档 / 运动计划并列，家长端补第五个 tab「我的」，规格页与真机原型可直接点；<code>flutter analyze</code> 无 error、全套 1861 项测试通过，判据做过还原证伪。<br>⬜ 未做（如实标注）：未在真机 / 卓易通容器里走查，所以不声称「真机已验证」；出包按纪律只打测试包（<code>manifest-beta.json</code>，默认不打正式包）。原型的视觉细节不等于 Flutter 逐像素一致。</p></div>
+    <div class="card" style="margin-top:24px"><div class="k">DELIVERABLE STATUS</div><p style="margin:0;font-size:13px">✅ 已完成：源码实测诊断、对比度计算、IA / token / 组件规格、双端双主题可交互原型、落地路线。<br>✅ 已做：三端导航已落 Flutter（学生 5 tab / 家长 4 tab + 常驻孩子条 / 老师 4 页 + 常驻班级条），学生端另做三处二次调整（提升页铺计划内容、复习按钮真滚动、设置收进「我的」）与「提升」页计划过滤 / 历史归档 / 运动计划并列 / 全量设计令牌落地，家长端补第五个 tab「我的」，规格页与真机原型可直接点；<code>flutter analyze</code> 无 error、全套 1870 项测试通过，判据做过还原证伪；设计令牌全量落地、学科色三端统一。<br>⬜ 未做（如实标注）：未在真机 / 卓易通容器里走查，所以不声称「真机已验证」；出包按纪律只打测试包（<code>manifest-beta.json</code>，默认不打正式包）。原型的视觉细节不等于 Flutter 逐像素一致。</p></div>
   </section>
 
   <footer>
