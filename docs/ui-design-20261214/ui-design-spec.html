@@ -296,7 +296,7 @@ footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--line);font:11
           <tr><th>角色</th><th>典型场景</th><th>界面取向</th></tr>
           <tr><td><strong>学生</strong></td><td>小学生～高中，课桌上 / 手机上，碎片时间，注意力短</td><td>任务清单化、大按钮、明确进度、一次只做一件事</td></tr>
           <tr><td><strong>家长</strong></td><td>晚上看一眼、配范围、出题、确认心愿，跨设备看孩子数据</td><td>数据密度高、常驻孩子上下文、数据时效可见</td></tr>
-          <tr><td><strong>老师</strong></td><td>建班与成员列表，无可见学生</td><td>独立首页，不复用家长骨架（现有规则保留）</td></tr>
+          <tr><td><strong>老师</strong></td><td>建班与成员列表，无可见学生</td><td>独立首页 4 页（班级 / 作业检查 / 公告 / 花名册），不复用家长骨架；<code>TeacherTab</code> 单一真值 + 常驻「当前班级」条，现有规则保留</td></tr>
         </table>
         <div class="note" style="margin-bottom:0">设备约束：虫子的手机是纯血鸿蒙 + 卓易通容器，弱网 MTU 1280 下大图会卡死。方案限定<b>纯色 / 单层卡片 / 无模糊无大渐变</b>，图片沿用 <code>?w=</code> 缩图策略；不依赖系统 TTS 做视觉反馈。</div>
       </div>
@@ -305,8 +305,8 @@ footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--line);font:11
 
   <section id="ia">
     <div class="eyebrow">03 / INFORMATION ARCHITECTURE</div>
-    <h2>导航收敛：学生 5 / 家长 4</h2>
-    <p>不删功能，只改层级。所有业务页面和控制器保持原样，改的是「容器」：底部标签、顶栏、以及把孩子上下文从下拉框提升为常驻条。学生端最终 5 个一级入口（作业 / 提升 / 复习 / 心愿 / 我的）—— 多出的「提升」换来首页只做一件事：登记并交作业。</p>
+    <h2>导航收敛：学生 5 / 家长 4 / 老师 4</h2>
+    <p>不删功能，只改层级。所有业务页面和控制器保持原样，改的是「容器」：底部标签、顶栏、以及把孩子上下文从下拉框提升为常驻条。学生端最终 5 个一级入口（作业 / 提升 / 复习 / 心愿 / 我的）—— 多出的「提升」换来首页只做一件事：登记并交作业。老师端保持独立首页 4 页，只把散落的下标收成 <code>TeacherTab</code> 单一真值、把三页重复的班级选择器提为常驻班级条；功能不增不减。</p>
     <div class="split">
       <div class="box"><div class="hd"><span>现状 · 学生 6 + 顶栏 5 / 家长 5</span><span style="color:var(--rose)">入口过载</span></div>
         <div class="tree">
@@ -775,9 +775,10 @@ footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--line);font:11
     </div></div>
     <div class="phase"><div class="p">P1<small>导航收敛</small></div><div class="c">
       <h3>5 tab 骨架（学生端已落地）</h3>
-      <p><b style="color:var(--fg)">已落地（学生端）：</b>6→5（作业 / 提升 / 复习 / 心愿 / 我的）、顶栏 5→2；<code>StudentTab</code> 枚举与 <code>studentTabIndexForNotification()</code> 收口 tab 下标，28 条原路由一条不动、新增 3 条二级入口路由（31 条）。业务控制器、<code>AuthGuard</code>、<code>popRoute</code>、切孩子清 6 控制器的规则一概不动。<b style="color:var(--fg)">家长端也已落地：</b>5→4（概览 / 计划 / 复习 / 激励），心愿 + 积分合成「激励」页内两态；顶栏降为「通知 / 我的」两项，切孩子移到下方 48dp 常驻上下文条（头像 + 姓名 + 年级学期 + 切换 + 更新于）。</p>
+      <p><b style="color:var(--fg)">已落地（学生端）：</b>6→5（作业 / 提升 / 复习 / 心愿 / 我的）、顶栏 5→2；<code>StudentTab</code> 枚举与 <code>studentTabIndexForNotification()</code> 收口 tab 下标，28 条原路由一条不动、新增 3 条二级入口路由（31 条）。业务控制器、<code>AuthGuard</code>、<code>popRoute</code>、切孩子清 6 控制器的规则一概不动。<b style="color:var(--fg)">家长端也已落地：</b>5→4（概览 / 计划 / 复习 / 激励），心愿 + 积分合成「激励」页内两态；顶栏降为「通知 / 我的」两项，切孩子移到下方 48dp 常驻上下文条（头像 + 姓名 + 年级学期 + 切换 + 更新于）。<b style="color:var(--fg)">老师端也已落地：</b>独立首页 4 页（班级 / 作业检查 / 公告 / 花名册）不动，新增 <code>constants/teacher_tab.dart</code> 收口下标，三页重复的班级选择器提为 body 顶部常驻 <code>TeacherContextBar</code>（班级名 / 班主任或任课老师 / 班级号 / 人数 / 就地切班）；切班统一走 <code>_openSelected()</code>，成员、老师、待确认、完成度、公告一起重拉。</p>
       <p class="f">改动：student_home_page.dart · notifications_page.dart · homework_tab.dart · review_tab.dart · app.dart · 新增 constants/student_tab.dart、tabs/boost_tab.dart、tabs/me_tab.dart<br>判据：<code>test/student_navigation_map_test.dart</code> 8 条 —— 31 条路由集合、旧 6 个页面组件仍有引用、顶栏 4 个图标各有落点、旧下标跳转已收口、首页第一动作在概览/日历之前、复习流程卡与原分段同在。已做还原证伪：改回旧下标恰好 2 条变红，还原后 8 条全绿；全套 1824 项测试通过、analyze 无 error。</p>
       <p class="f"><b>家长端落地（同日）：</b>新增 <code>constants/parent_tab.dart</code> 作为 4 tab 与通知跳转的单一真值，新增 <code>tabs/incentive_tab.dart</code>（复用原 <code>WishesParentTab</code> / <code>PointsTab</code>，一行未删）、<code>widgets/parent_context_bar.dart</code>。<code>ParentController</code> 加 <code>incentivePanel</code> 与 <code>lastRefreshedAt</code> —— 「更新于」只读 <code>loadData()</code> 真跑完的时刻，没刷新过写「尚未更新」，绝不现场取当前时间把旧快照装成刚取的。判据 <code>test/parent_navigation_map_test.dart</code> 9 条；两次还原证伪：现场取时间恰好 2 条红、删积分页引用恰好 1 条红。全套 1833 项通过、analyze 无 error（存量 4 info + 1 warning 未动）。</p>
+      <p class="f"><b>老师端落地（同日）：</b>判据 <code>test/teacher_navigation_map_test.dart</code> 5 条 —— 四页由枚举生成、四页构建函数都在、常驻条四页常显且显示真实班级号与身份、切班真的重拉成员/公告、无班时安静空态。两次还原证伪：底栏退回手写恰好 1 条红、切班改成空转恰好 1 条红。原 <code>teacher_page_layout_test.dart</code> 的班名断言改成「当前班两处、其他班一处」，不是放松而是把常驻条写进预期。全套 1838 项通过、analyze 无 error（存量 info/warning 未动）。</p>
     </div></div>
     <div class="phase"><div class="p">P2<small>反馈统一</small></div><div class="c">
       <h3>状态条合并 / 空错加载态 / 暗色 / 动效</h3>
@@ -785,7 +786,7 @@ footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--line);font:11
       <p class="f">改动：ai_degraded_banner.dart · offline_data_banner.dart · grade_term_mismatch.dart · app_theme.dart<br>判据：专门一条「无 ima / 无 AI 能力时不报错、不占位」的判据；三种状态同时触发时首屏只出现一条状态条；双主题下 10 个学科色块的文字对比度均 ≥ 4.5:1。</p>
     </div></div>
     <div class="note warn"><b>验收纪律（沿用项目规矩）：</b>「全绿」不是判据 —— 每个修复都要还原后恰好那几条变红、反面仍绿；先确认红的是断言不是编译。改服务端 / 控制器不属于本方案范围，本方案只定义界面与导航层规格。</div>
-    <div class="card" style="margin-top:24px"><div class="k">DELIVERABLE STATUS</div><p style="margin:0;font-size:13px">✅ 已完成：源码实测诊断、对比度计算、IA / token / 组件规格、双端双主题可交互原型、落地路线。<br>✅ 已做：两端导航已落 Flutter（学生 5 tab / 家长 4 tab + 常驻上下文条），规格页与真机原型可直接点；<code>flutter analyze</code> 无 error、全套 1833 项测试通过，判据做过还原证伪。<br>⬜ 未做（如实标注）：未在真机 / 卓易通容器里走查，所以不声称「真机已验证」；出包按纪律只打测试包（<code>manifest-beta.json</code>，默认不打正式包）。原型的视觉细节不等于 Flutter 逐像素一致。</p></div>
+    <div class="card" style="margin-top:24px"><div class="k">DELIVERABLE STATUS</div><p style="margin:0;font-size:13px">✅ 已完成：源码实测诊断、对比度计算、IA / token / 组件规格、双端双主题可交互原型、落地路线。<br>✅ 已做：三端导航已落 Flutter（学生 5 tab / 家长 4 tab + 常驻孩子条 / 老师 4 页 + 常驻班级条），规格页与真机原型可直接点；<code>flutter analyze</code> 无 error、全套 1838 项测试通过，判据做过还原证伪。<br>⬜ 未做（如实标注）：未在真机 / 卓易通容器里走查，所以不声称「真机已验证」；出包按纪律只打测试包（<code>manifest-beta.json</code>，默认不打正式包）。原型的视觉细节不等于 Flutter 逐像素一致。</p></div>
   </section>
 
   <footer>

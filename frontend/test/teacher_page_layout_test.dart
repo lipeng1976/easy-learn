@@ -240,7 +240,10 @@ void main() {
     expect(find.text('本班概况'), findsOneWidget);
     expect(find.text('待确认的学生申请'), findsOneWidget);
     // 两个班都在同一块面板里，选中行右侧是勾而不是箭头。
-    expect(find.text('三年级二班'), findsOneWidget);
+    // 常驻条也会显示当前班名 —— 各一份是有意为之：条上给「现在在看哪班」，
+    // 面板给「我有哪些班、可以点哪个」。少一份就是其中一处没渲染。
+    expect(find.text('三年级二班'), findsNWidgets(2));
+    // 另一个班只在面板里：常驻条只显示「现在在看哪个班」。
     expect(find.text('三年级三班'), findsOneWidget);
   });
 

@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../constants/app_colors.dart';
+import '../../constants/teacher_tab.dart';
 import '../../controllers/classroom_controller.dart';
 import '../../models/classroom_model.dart';
 import '../../models/subject_scope.dart';
 import '../../services/http_classroom_repository.dart';
 import '../../widgets/day_calendar.dart';
 import '../../widgets/roster_table.dart';
+import 'widgets/teacher_context_bar.dart';
 export '../../widgets/roster_table.dart';
 
 /// 科目分组：两级列表（分组 → 科目），每个科目前面是可勾选的 Checkbox。
@@ -86,7 +88,7 @@ class TeacherHomePage extends StatefulWidget {
 
 class _TeacherHomePageState extends State<TeacherHomePage> {
   late final ClassroomController controller;
-  int _tabIndex = 0;
+  TeacherTab _tab = TeacherTab.classroom;
   String? _selectedClassId;
 
   /// 作业检查的日期：与学生端同款周历 + 月历，**实例字段**（不是 static，
@@ -161,11 +163,11 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
     );
   }
 
-  void _goToTab(int index, ClassroomModel room) {
-    setState(() => _tabIndex = index);
-    if (index == 1) {
+  void _goToTab(TeacherTab tab, ClassroomModel room) {
+    setState(() => _tab = tab);
+    if (tab == TeacherTab.homework) {
       controller.loadProgress(room.id, date: DayUtil.dayKey(_selectedDate));
-    } else if (index == 3) {
+    } else if (tab == TeacherTab.roster) {
       controller.loadMembers(room.id);
     }
   }
@@ -287,7 +289,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
         ],
       ),
       // 建班是「班级管理」页的动作，别在检查/公告页也摆一个「+」。
-      floatingActionButton: _tabIndex == 0
+      floatingActionButton: _tab == TeacherTab.classroom
           ? FloatingActionButton(
               backgroundColor: _planBlue,
               foregroundColor: Colors.white,
@@ -296,15 +298,16 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
             )
           : null,
       bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _tabIndex,
+        currentIndex: _tab.index,
         onTap: (index) async {
+          final tab = TeacherTab.values[index];
           // 上一个菜单的操作结果（「已开启入班认证」之类）不该跟着贴到
           // 新菜单上；每次切菜单先清掉，页面只显示本页真正发生的事。
           controller.message.value = '';
-          setState(() => _tabIndex = index);
+          setState(() => _tab = tab);
           // 切到新菜单时按已选班级拉数据；没选过就取第一个班。
           // 不在 build 里拉：build 会重跑很多次，那样每个按钮都触发一次网络。
-          if (index == 1 || index == 2 || index == 3) {
+          if (tab != TeacherTab.classroom) {
             final id =
                 _selectedClassId ??
                 (controller.classrooms.isEmpty
@@ -312,88 +315,51 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                     : controller.classrooms.first.id);
             if (id == null) return;
             _selectedClassId = id;
-            if (index == 1) {
+            if (tab == TeacherTab.homework) {
               await controller.loadProgress(
                 id,
                 date: DayUtil.dayKey(_selectedDate),
               );
             }
-            if (index == 2) await controller.loadAnnouncements(id);
-            if (index == 3) await controller.loadMembers(id);
+            if (tab == TeacherTab.notice) await controller.loadAnnouncements(id);
+            if (tab == TeacherTab.roster) await controller.loadMembers(id);
           }
         },
         type: BottomNavigationBarType.fixed,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.class_outlined),
-            label: '班级',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.fact_check_outlined),
-            label: '作业检查',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.campaign_outlined),
-            label: '公告',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.people_outline),
-            label: '花名册',
-          ),
+        items: [
+          for (final tab in TeacherTab.values)
+            BottomNavigationBarItem(icon: Icon(tab.icon), label: tab.label),
         ],
       ),
-      body: _buildTab(),
+      // 班级上下文是老师端的第二行「常驻」：切班一次，四页共用同一份选择。
+      // 之前三页各画一份选择器，切了 A 页再进 B 页还是旧班 —— 那是静默串页。
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Obx(
+            () => TeacherContextBar(
+              classrooms: controller.classrooms.toList(),
+              selectedId: _selectedClassId,
+              onSelect: (id) => _openSelected(id),
+            ),
+          ),
+          Expanded(child: _buildTab()),
+        ],
+      ),
     );
   }
 
   Widget _buildTab() {
-    switch (_tabIndex) {
-      case 1:
-        return _buildCheckPage();
-      case 2:
-        return _buildNoticePage();
-      case 3:
-        return _buildRosterPage();
-      default:
-        return _buildClassPage();
-    }
+    return switch (_tab) {
+      TeacherTab.classroom => _buildClassPage(),
+      TeacherTab.homework => _buildCheckPage(),
+      TeacherTab.notice => _buildNoticePage(),
+      TeacherTab.roster => _buildRosterPage(),
+    };
   }
 
-  /// 各菜单共用的班级选择：计划页同款分组面板，一行一个班。
-  ///
-  /// 不用 ChoiceChip：胶囊在浅蓝底上像临时筛选项，跟班级页的
-  /// 「面板 + 行」是两套语言。切班级与切菜单本来就该是同一个动作。
-  Widget _classSelector() {
-    final rooms = controller.classrooms;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _PlanSectionHeader(title: '班级', meta: '共 ${rooms.length} 个班'),
-        const SizedBox(height: 10),
-        _PlanPanel(
-          children: [
-            for (var i = 0; i < rooms.length; i++)
-              _PlanRow(
-                selected: rooms[i].id == _selectedClassId,
-                leading: _planSwatch(
-                  _classRowSwatches[i % _classRowSwatches.length],
-                ),
-                title: rooms[i].name,
-                subtitle: '班级号 ${rooms[i].code} · ${rooms[i].memberCount} 名学生',
-                trailing: rooms[i].id == _selectedClassId
-                    ? const Icon(Icons.check_circle, size: 18, color: _planBlue)
-                    : const Icon(
-                        Icons.chevron_right,
-                        size: 18,
-                        color: _planMuted,
-                      ),
-                onTap: () => _openSelected(rooms[i].id),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
+  // 班级选择已提升到 body 顶部的常驻 TeacherContextBar：四页共用一份选择，
+  // 不再在检查 / 公告 / 花名册各画一份（那会让切班在页间串掉）。
 
   /// 还没有班级时的整页提示。三张菜单共用，别各自写一套灰字。
   Widget _noClassHint() => const Center(
@@ -536,8 +502,6 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                   : '$dayLabel · $finished/$total 完成',
             ),
             const SizedBox(height: 20),
-            _classSelector(),
-            const SizedBox(height: 18),
             WeekStrip(
               selectedDate: _selectedDate,
               today: DateTime.now(),
@@ -653,7 +617,6 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
               meta: '${controller.announcements.length} 条',
             ),
             const SizedBox(height: 20),
-            _classSelector(),
             if (controller.message.value.isNotEmpty) ...[
               const SizedBox(height: 14),
               _planMessageBanner(),
@@ -894,7 +857,6 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
               meta: '${controller.members.length} 人',
             ),
             const SizedBox(height: 20),
-            _classSelector(),
             if (controller.message.value.isNotEmpty) ...[
               const SizedBox(height: 14),
               _planMessageBanner(),
@@ -998,7 +960,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                 background: _planCardBlueBg,
                 border: _planCardBlueBorder,
                 accent: _planBlue,
-                onTap: () => _goToTab(3, room),
+                onTap: () => _goToTab(TeacherTab.roster, room),
               ),
             ),
             const SizedBox(width: 10),
@@ -1011,7 +973,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                 background: _planCardTanBg,
                 border: _planCardTanBorder,
                 accent: _planTan,
-                onTap: () => _goToTab(1, room),
+                onTap: () => _goToTab(TeacherTab.homework, room),
               ),
             ),
           ],
