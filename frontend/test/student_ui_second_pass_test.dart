@@ -38,17 +38,22 @@ void main() {
       }
     });
 
-    test('运动入口只在公共卡里一处，计划页按开关显示', () {
+    test('运动区与学习计划并列，且仍由开关控制只在提升页出现', () {
       final card =
           codeOnly(read('lib/pages/student/widgets/workout_entry_card.dart'));
       final plan = codeOnly(read('lib/pages/student/tabs/plan_tab.dart'));
       expect(card.contains("Get.toNamed('/boost-workout')"), isTrue);
       expect(plan.contains('if (widget.showWorkoutEntry)'), isTrue);
-      expect(plan.contains('const WorkoutEntryCard()'), isTrue);
-      // 计划页单独进入时不应无条件挂着运动卡。
-      expect(plan.contains('WorkoutEntryCard()') &&
-              plan.contains('widget.showWorkoutEntry'),
-          isTrue);
+      // 2026-12-14 三改：单张运动入口卡退役，改为与学习计划并列的标题行 +
+      // 有效计划列表；进入运动页的入口收进页底按钮，仍只有一处。
+      expect(plan.contains('const WorkoutEntryCard()'), isFalse);
+      expect(plan.contains("_sectionHeader('运动计划', controller)"), isTrue);
+      expect(plan.contains("Get.toNamed('/boost-workout')"), isTrue);
+      // 计划页单独进入时不应无条件挂着运动区。
+      final guardAt = plan.indexOf('if (widget.showWorkoutEntry)');
+      final sectionAt =
+          plan.indexOf("_sectionHeader('运动计划', controller)");
+      expect(guardAt, lessThan(sectionAt));
     });
   });
 

@@ -116,18 +116,30 @@ void main() {
       );
     });
 
-    test('运动入口与计划卡都在页底', () {
+    test('运动区与学习计划区并列且都在页底', () {
       final src = codeOnly(read('lib/pages/student/tabs/plan_tab.dart'));
       final plansAt = src.indexOf('...plans.map(');
-      final workoutAt = src.indexOf('const WorkoutEntryCard()');
+      final workoutAt = src.indexOf("_sectionHeader('运动计划', controller)");
       final bannerAt = src.indexOf('_TodayCheckinBanner(controller: controller)');
       expect(plansAt, greaterThan(0));
       expect(
         workoutAt,
         greaterThan(plansAt),
-        reason: '运动卡要在计划卡之后，不能再占首屏',
+        reason: '运动区要在学习计划卡之后，不能再占首屏',
       );
       expect(bannerAt, lessThan(workoutAt));
+      expect(src.contains("_sectionHeader('学习计划', controller)"), isTrue,
+          reason: '两类计划必须共用同一个标题行组件，不许各画一份');
+      expect(src.contains('const WorkoutEntryCard()'), isFalse,
+          reason: '旧的单张运动入口卡已由并列标题行取代');
+    });
+
+    test('有效运动计划口径来自 plan_archive.dart', () {
+      final src = codeOnly(read('lib/pages/student/tabs/plan_tab.dart'));
+      expect(src.contains('activeWorkoutPlans(controller.workoutPlans)'), isTrue,
+          reason: '有效运动计划必须复用统一口径，不能就地写 isActive 判断');
+      expect(src.contains('_emptyPlanCard()'), isTrue,
+          reason: '空态卡必须与学习计划共用一份');
     });
   });
 
@@ -154,8 +166,17 @@ void main() {
     expect(find.text('恢复计划'), findsOneWidget);
   });
 
-  Future<void> pumpBoost(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1080, 2600);
+  /// [configure] 在 loadData 的异步 I/O 跑完之后才注入测试数据。
+  ///
+  /// 🔴 必须在之后：StudentController.onInit → loadData 会异步重写
+  /// studyPlans / workoutPlans，先 assign 再 pump 会被种子静默覆盖 ——
+  /// 页面看着有内容，其实是种子内容，断言于是假绿 / 假红。
+  Future<void> pumpBoost(
+    WidgetTester tester, {
+    void Function(StudentController student)? configure,
+  }) async {
+    // 页底多了一整个运动区（标题 + 卡 + 入口），视口要够高才真 build 到它。
+    tester.view.physicalSize = const Size(1080, 12000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -172,15 +193,20 @@ void main() {
       );
       await tester.pump();
     }
+    configure?.call(Get.find<StudentController>());
+    await tester.pump();
   }
 
   testWidgets('提升页：有效计划显示，已结束的不在主页，空框不再出现', (tester) async {
-    final student = Get.put(StudentController(aiCheckDelay: Duration.zero));
-    student.studyPlans.assignAll([
-      study('s1', '进行中的学习计划', StudyPlanStatus.active, past: true),
-      study('s2', '已完成的学习计划', StudyPlanStatus.completed, past: true),
-    ]);
-    await pumpBoost(tester);
+    Get.put(StudentController(aiCheckDelay: Duration.zero));
+    await pumpBoost(tester, configure: (student) {
+      student.studyPlans.assignAll([
+        study('s1', '进行中的学习计划', StudyPlanStatus.active, past: true),
+        study('s2', '已完成的学习计划', StudyPlanStatus.completed, past: true),
+      ]);
+      // 显式清空：控制器可能带本机种子运动计划，不能让它混进这条断言。
+      student.workoutPlans.assignAll([]);
+    });
 
     expect(find.text('进行中的学习计划'), findsOneWidget);
     expect(find.text('已完成的学习计划'), findsNothing,
@@ -189,19 +215,70 @@ void main() {
         reason: '页顶空框必须消失');
   });
 
-  testWidgets('空计划时说「今天没有需要执行的计划」，点历史能进归档', (tester) async {
-    final student = Get.put(StudentController(aiCheckDelay: Duration.zero));
-    student.studyPlans.assignAll([
-      study('s2', '已完成的学习计划', StudyPlanStatus.completed, past: true),
-    ]);
-    await pumpBoost(tester);
+  testWidgets('两类计划都空时同一句话出现两次，两个历史入口都能进归档', (tester) async {
+    Get.put(StudentController(aiCheckDelay: Duration.zero));
+    await pumpBoost(tester, configure: (student) {
+      student.studyPlans.assignAll([
+        study('s2', '已完成的学习计划', StudyPlanStatus.completed, past: true),
+      ]);
+      student.workoutPlans.assignAll([
+        workout('w2', '已暂停的运动', active: false),
+      ]);
+    });
 
-    expect(find.text('今天没有需要执行的计划'), findsOneWidget);
+    expect(find.text('今天没有需要执行的计划'), findsNWidgets(2),
+        reason: '运动区空态与学习计划是同一句话');
     expect(find.text('今天没有需要执行的学习计划'), findsNothing);
+    expect(find.text('历史计划'), findsNWidgets(2));
 
     await tester.tap(find.text('历史计划').first);
     await tester.pumpAndSettle();
     expect(find.text('已结束的计划'), findsOneWidget);
     expect(find.text('已完成的学习计划'), findsOneWidget);
+    expect(find.text('已暂停的运动'), findsOneWidget);
+  });
+
+  testWidgets('运动计划与学习计划并列：有效运动列出、暂停的不列', (tester) async {
+    Get.put(StudentController(aiCheckDelay: Duration.zero));
+    await pumpBoost(tester, configure: (student) {
+      student.studyPlans.assignAll([
+        study('s1', '进行中的学习计划', StudyPlanStatus.active, past: true),
+      ]);
+      student.workoutPlans.assignAll([
+        workout('w1', '有效的运动计划', active: true),
+        workout('w2', '已暂停的运动计划', active: false),
+      ]);
+    });
+
+    expect(find.text('学习计划'), findsOneWidget);
+    expect(find.text('运动计划'), findsOneWidget);
+    expect(find.text('历史计划'), findsNWidgets(2));
+    expect(find.text('有效的运动计划'), findsOneWidget);
+    expect(find.text('已暂停的运动计划'), findsNothing,
+        reason: '暂停的运动计划只能在历史里看');
+    expect(find.text('今天没有需要执行的计划'), findsNothing,
+        reason: '两区都有有效计划，不该出现空态');
+
+    await tester.tap(find.text('历史计划').last);
+    await tester.pumpAndSettle();
+    expect(find.text('已结束的计划'), findsOneWidget);
+    expect(find.text('已暂停的运动计划'), findsOneWidget);
+  });
+
+  testWidgets('只有运动区空时：同一句话只出现一次', (tester) async {
+    Get.put(StudentController(aiCheckDelay: Duration.zero));
+    await pumpBoost(tester, configure: (student) {
+      student.studyPlans.assignAll([
+        study('s1', '进行中的学习计划', StudyPlanStatus.active, past: true),
+      ]);
+      student.workoutPlans.assignAll([
+        workout('w2', '已暂停的运动计划', active: false),
+      ]);
+    });
+
+    expect(find.text('进行中的学习计划'), findsOneWidget);
+    expect(find.text('今天没有需要执行的计划'), findsOneWidget,
+        reason: '只有运动区空，空态来自运动区');
+    expect(find.text('已暂停的运动计划'), findsNothing);
   });
 }

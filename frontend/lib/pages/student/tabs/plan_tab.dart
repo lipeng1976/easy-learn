@@ -21,7 +21,6 @@ import '../focus_timer_launcher.dart';
 import '../widgets/focus_quick_picker.dart';
 import '../widgets/focus_summary_card.dart';
 import '../widgets/focus_timer_entry.dart';
-import '../widgets/workout_entry_card.dart';
 
 class PlanTab extends StatefulWidget {
   /// [showWorkoutEntry] 只由「提升」tab 传 true：那一页直接铺开计划内容，
@@ -52,6 +51,7 @@ class _PlanTabState extends State<PlanTab> {
       // 🔴 只展示还会推进的计划（待学生确认 + 已生效）。已完成 / 拒绝 / 撤回
       // 一律收进「历史计划」入口 —— 口径取自 plan_archive.dart，不在这里
       // 另写一遍 status 判断（漏一个状态就会「卡还在、计数里却没有」）。
+      final workouts = activeWorkoutPlans(controller.workoutPlans);
       final plans = activeStudyPlans(controller.studyPlans)
         ..sort((a, b) {
           const pendingOrder = {StudyPlanStatus.pendingStudentConfirm: 0};
@@ -98,16 +98,9 @@ class _PlanTabState extends State<PlanTab> {
           const ReadingTaskCard(),
           const SizedBox(height: 18),
           // ===== 学习计划（页底：只放有效计划，已结束的走「历史计划」） =====
-          _planSectionHeader(controller),
+          _sectionHeader('学习计划', controller),
           if (plans.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Text('今天没有需要执行的计划'),
-            )
+            _emptyPlanCard()
           else ...[
             // 计划页的「某一天」= **那天该做哪些计划 + 打了没有**，
             // 不是「那天创建了哪些计划」—— 计划本身是跨时间的规则（方案 §2.3）。
@@ -259,15 +252,30 @@ class _PlanTabState extends State<PlanTab> {
               ),
             ),
           ],
-          // 运动入口与学习计划一起放到页底：页顶只回答「今天做什么」。
+          // ===== 运动计划（与学习计划并列） =====
+          //
+          // 运动和学习是两类并列的计划：标题行长得一样（左标题 + 右历史计划），
+          // 主列表也只放还会执行的（isActive）——「已结束」由 plan_archive.dart
+          // 一处判定，这里不再写第二遍。空态与学习计划同一句话。
           if (widget.showWorkoutEntry) ...[
             const SizedBox(height: 18),
-            _archiveLink(
-              '历史计划',
-              () => PlansArchivePage.open(context, student: controller),
+            _sectionHeader('运动计划', controller),
+            if (workouts.isEmpty)
+              _emptyPlanCard()
+            else
+              ...workouts.map(
+                (plan) => _workoutCard(controller, plan),
+              ),
+            // 打卡表单、日历和历史记录都在专用运动页，这里只留一条入口，
+            // 不能因为主列表改成并列卡片就把「记一次运动」的路弄丢。
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => Get.toNamed('/boost-workout'),
+                icon: const Icon(Icons.fitness_center, size: 16),
+                label: const Text('运动打卡 / 新增计划'),
+              ),
             ),
-            const SizedBox(height: 6),
-            const WorkoutEntryCard(),
           ],
         ],
       );
@@ -380,18 +388,18 @@ class _PlanTabState extends State<PlanTab> {
     );
   }
 
-  /// 「学习计划」标题 + 右侧「历史计划」入口。
+  /// 两类计划共用的标题行：左边标题，右边并排「历史计划」入口。
   ///
-  /// 用户原话：学习计划标签的后面可以有历史计划的标签，点进去看已经关闭的
-  /// 学习计划。这里不复制第二份归档页：只把学生控制器交给共用的
+  /// 虫子原话：运动计划和学习计划并列，要长得一样。所以标题行只写一份，
+  /// 两边各传自己的名字；归档页也不复制第二份，只把学生控制器交给共用的
   /// PlansArchivePage，「哪些算已结束」仍只有 plan_archive.dart 一处。
-  Widget _planSectionHeader(StudentController controller) => Padding(
+  Widget _sectionHeader(String title, StudentController controller) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Row(
           children: [
-            const Text(
-              '学习计划',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+            Text(
+              title,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
             ),
             const Spacer(),
             _archiveLink(
@@ -401,6 +409,91 @@ class _PlanTabState extends State<PlanTab> {
           ],
         ),
       );
+
+  /// 两类计划共用的空态：同一句话、同一张卡（用户明确要求「一样」）。
+  Widget _emptyPlanCard() => Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: const Text('今天没有需要执行的计划'),
+      );
+
+  /// 提升页里的运动计划卡：只展示还会执行的计划，打卡仍去专用运动页
+  /// （那里有表单 / 日历 / 记录，主列表不复制第二套打卡规则）。
+  Widget _workoutCard(StudentController controller, WorkoutPlan plan) {
+    final checkedIn = controller.isWorkoutPlanCheckedIn(
+      plan.id,
+      DateTime.now(),
+    );
+    final record = controller.workoutRecordForPlan(plan.id, DateTime.now());
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  plan.title,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: (checkedIn ? AppColors.success : AppColors.warning)
+                      .withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  checkedIn ? '已打卡' : '待打卡',
+                  style: TextStyle(
+                    color: checkedIn ? AppColors.success : AppColors.warning,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text('项目：${plan.project}'),
+          Text('时间段：${plan.startTime} ~ ${plan.endTime}'),
+          Text('目标时长：${plan.targetMinutes} 分钟'),
+          Text('周期：${plan.cycleType.label}'),
+          if (plan.cycleType == WorkoutCycleType.weekly &&
+              plan.customWeekdays.isNotEmpty)
+            Text('执行日：${plan.customWeekdays.join(', ')}'),
+          if (checkedIn && record != null)
+            Text('今天已记 ${record.minutes} 分钟'),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              onPressed: () => Get.toNamed('/boost-workout'),
+              icon: const Icon(Icons.fitness_center, size: 16),
+              label: Text(checkedIn ? '修改打卡' : '去打卡'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   /// 历史入口小标签：与所属标题同一行，点进去看已结束的计划。
   Widget _archiveLink(String label, VoidCallback onTap) => Material(
