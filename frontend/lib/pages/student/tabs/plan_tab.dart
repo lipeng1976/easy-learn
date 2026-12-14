@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../constants/app_colors.dart';
 import '../../../controllers/student_controller.dart';
 import '../../../models/focus_session_model.dart';
+import '../../../models/plan_archive.dart';
 import '../../../models/study_plan_checkin_model.dart';
 import '../../../models/study_plan_model.dart';
 import '../../../models/workout_model.dart';
@@ -12,6 +13,7 @@ import '../../../widgets/dictation_card.dart';
 import '../../../widgets/reading_task_card.dart';
 import '../../../widgets/read_aloud_card.dart';
 import '../../../widgets/day_calendar.dart';
+import '../../parent/plans_archive_page.dart';
 import '../../shared/plan_history.dart';
 import '../../shared/plan_history_view.dart';
 import '../../shared/study_plan_execution.dart';
@@ -47,8 +49,10 @@ class _PlanTabState extends State<PlanTab> {
     final controller = Get.find<StudentController>();
 
     return Obx(() {
-      // 待确认的计划排在最前，确保学生第一时间看到
-      final plans = [...controller.studyPlans]
+      // 🔴 只展示还会推进的计划（待学生确认 + 已生效）。已完成 / 拒绝 / 撤回
+      // 一律收进「历史计划」入口 —— 口径取自 plan_archive.dart，不在这里
+      // 另写一遍 status 判断（漏一个状态就会「卡还在、计数里却没有」）。
+      final plans = activeStudyPlans(controller.studyPlans)
         ..sort((a, b) {
           const pendingOrder = {StudyPlanStatus.pendingStudentConfirm: 0};
           return (pendingOrder[a.status] ?? 1).compareTo(
@@ -63,11 +67,6 @@ class _PlanTabState extends State<PlanTab> {
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
-          // 提升页直接铺开本页内容，顶部补一条运动入口；单独进计划页时不显示。
-          if (widget.showWorkoutEntry) ...[
-            const WorkoutEntryCard(),
-            const SizedBox(height: 12),
-          ],
           _TodayCheckinBanner(controller: controller),
           const SizedBox(height: 12),
           FocusSummaryCard(controller: controller),
@@ -98,16 +97,16 @@ class _PlanTabState extends State<PlanTab> {
           // 合成一块会让「今天还剩几件事」这个数字一半按天算、一半按书算。
           const ReadingTaskCard(),
           const SizedBox(height: 18),
-          // ===== 学习计划 =====
-          _sectionLabel('学习计划', trailing: '长期规则'),
-          if (controller.studyPlans.isEmpty)
+          // ===== 学习计划（页底：只放有效计划，已结束的走「历史计划」） =====
+          _planSectionHeader(controller),
+          if (plans.isEmpty)
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const Text('暂无学习计划'),
+              child: const Text('今天没有需要执行的计划'),
             )
           else ...[
             // 计划页的「某一天」= **那天该做哪些计划 + 打了没有**，
@@ -122,9 +121,8 @@ class _PlanTabState extends State<PlanTab> {
             PlanHistorySection(
               day: _historyForSelectedDate(controller),
             ),
-          ],
-          const SizedBox(height: 12),
-          ...plans.map(
+            const SizedBox(height: 12),
+            ...plans.map(
               (plan) => Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(16),
@@ -260,6 +258,17 @@ class _PlanTabState extends State<PlanTab> {
                 ),
               ),
             ),
+          ],
+          // 运动入口与学习计划一起放到页底：页顶只回答「今天做什么」。
+          if (widget.showWorkoutEntry) ...[
+            const SizedBox(height: 18),
+            _archiveLink(
+              '历史计划',
+              () => PlansArchivePage.open(context, student: controller),
+            ),
+            const SizedBox(height: 6),
+            const WorkoutEntryCard(),
+          ],
         ],
       );
     });
@@ -371,23 +380,54 @@ class _PlanTabState extends State<PlanTab> {
     );
   }
 
-  /// 分区标题。与家长端「今天练什么」同一套写法（小标题 + 右侧一句解释），
-  /// 同一类信息在两处长得不一样，用户就得重新学一遍怎么读页面。
-  Widget _sectionLabel(String text, {String? trailing}) => Padding(
+  /// 「学习计划」标题 + 右侧「历史计划」入口。
+  ///
+  /// 用户原话：学习计划标签的后面可以有历史计划的标签，点进去看已经关闭的
+  /// 学习计划。这里不复制第二份归档页：只把学生控制器交给共用的
+  /// PlansArchivePage，「哪些算已结束」仍只有 plan_archive.dart 一处。
+  Widget _planSectionHeader(StudentController controller) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Row(
           children: [
-            Text(
-              text,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+            const Text(
+              '学习计划',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
             ),
             const Spacer(),
-            if (trailing != null)
-              Text(
-                trailing,
-                style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
-              ),
+            _archiveLink(
+              '历史计划',
+              () => PlansArchivePage.open(context, student: controller),
+            ),
           ],
+        ),
+      );
+
+  /// 历史入口小标签：与所属标题同一行，点进去看已结束的计划。
+  Widget _archiveLink(String label, VoidCallback onTap) => Material(
+        // 自带透明 Material：PlanTab 是纯 ListView，单独渲染它的测试没有
+        // Scaffold 祖先，裸 InkWell 会抛「No Material widget found」。
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.history, size: 14, color: AppColors.textMuted),
+                const SizedBox(width: 3),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       );
 
@@ -431,24 +471,9 @@ class _TodayCheckinBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final todays = controller.todayPlans;
-    if (todays.isEmpty) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: const Row(
-          children: [
-            Icon(Icons.event_available, color: AppColors.textMuted),
-            SizedBox(width: 8),
-            Expanded(child: Text('今天没有需要执行的学习计划')),
-          ],
-        ),
-      );
-    }
+    // 空态不画方框：下面「学习计划」区已经如实写了「今天没有需要执行的计划」，
+    // 页顶再摆一个空框只会把首屏变成两块空白（虫子 2026-12-14 明确要求）。
+    if (todays.isEmpty) return const SizedBox.shrink();
 
     final pending = controller.todayPendingCheckinCount;
     final allDone = pending == 0;
