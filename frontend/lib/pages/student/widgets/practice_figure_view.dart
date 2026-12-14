@@ -153,7 +153,7 @@ class _FigurePainter extends CustomPainter {
   // 只有 `_fill`（多边形填充）没有对应常量 —— 它是主色的浅底，
   // 用途单一，写死在这里比再往 `AppColors` 里加一个只此一处的名字更清楚。
   static const Color _ink = AppColors.text;
-  static const Color _fill = Color(0xFFEEF3FF);
+  static const Color _fill = AppColors.coolSurface;
   static const Color _dimColor = AppColors.textMuted;
 
   @override

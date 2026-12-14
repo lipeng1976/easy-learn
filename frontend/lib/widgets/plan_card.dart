@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../models/study_plan_model.dart';
 import '../models/workout_model.dart';
+import '../design/tokens.dart';
 
 /// 计划卡片的公共外壳与正文 —— 主列表与「已结束」详情页共用。
 ///
@@ -58,7 +59,7 @@ class PlanTile extends StatelessWidget {
         // 底色 = 类型色 8% 叠在白卡上。不用纯色块：正文是深灰，
         // 底色一重对比度就掉；8% 足够「一眼分两堆」，又不影响读字。
         color: Color.alphaBlend(accent.withValues(alpha: 0.08), AppColors.card),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: accent.withValues(alpha: 0.35)),
       ),
       child: Column(
@@ -68,7 +69,7 @@ class PlanTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
               color: accent.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -78,7 +79,7 @@ class PlanTile extends StatelessWidget {
                 Text(
                   label,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: AppType.captionSize,
                     fontWeight: FontWeight.w800,
                     color: accent,
                   ),
@@ -111,7 +112,7 @@ class StudyPlanInfo extends StatelessWidget {
       children: [
         Text(
           plan.title,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: AppType.titleSize, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
         Text(plan.content),
@@ -127,7 +128,7 @@ class StudyPlanInfo extends StatelessWidget {
             plan.rejectReason.isNotEmpty)
           Text(
             '拒绝理由：${plan.rejectReason}',
-            style: const TextStyle(color: AppColors.danger),
+            style: const TextStyle(color: AppColors.dangerText),
           ),
       ],
     );
@@ -160,7 +161,7 @@ class WorkoutPlanInfo extends StatelessWidget {
               child: Text(
                 plan.title,
                 style: const TextStyle(
-                  fontSize: 18,
+                  fontSize: AppType.titleSize,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -172,7 +173,7 @@ class WorkoutPlanInfo extends StatelessWidget {
                   color: plan.isActive
                       ? AppColors.primary
                       : AppColors.textMuted,
-                  fontSize: 12,
+                  fontSize: AppType.labelSize,
                 ),
               ),
           ],

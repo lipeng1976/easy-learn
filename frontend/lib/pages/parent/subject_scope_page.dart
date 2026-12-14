@@ -14,6 +14,7 @@ import '../../services/subject_api.dart';
 import '../../services/textbook_api.dart';
 import '../../utils/pop_route.dart';
 import '../../widgets/grade_term_mismatch.dart';
+import '../../design/tokens.dart';
 
 /// 家长端「学科范围」配置：**配一次，出题时不用再选**。
 ///
@@ -287,7 +288,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
                 children: [
                   const Text(
                     '公共教材库',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -297,7 +298,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
                         : _shared.grade.isEmpty
                             ? '按孩子档案的年级筛选'
                             : '孩子档案里没填学期，上下册一起列出；按学期看标题选',
-                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                    style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                   ),
                 ],
               ),
@@ -308,7 +309,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
                   padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
                   child: Text(
                     group.label,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontSize: AppType.labelSize, fontWeight: FontWeight.w600),
                   ),
                 ),
               for (final one in group.books)
@@ -320,7 +321,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
                       if (!group.showHeader) gradeTermLabel(one.grade, one.term),
                       if (one.imported) '已导入 · 再选会覆盖章节',
                     ].where((one) => one.isNotEmpty).join(' · '),
-                    style: const TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: AppType.labelSize),
                   ),
                   onTap: () => Navigator.of(context).pop(one),
                 ),
@@ -385,7 +386,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
               padding: EdgeInsets.fromLTRB(18, 10, 18, 6),
               child: Text(
                 '从 ima 导入教材',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
               ),
             ),
             for (final one in candidates)
@@ -393,7 +394,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
                 title: Text(one.fileName),
                 subtitle: Text(
                   one.imported ? '已导入 · 再导一次会覆盖章节' : '未导入',
-                  style: const TextStyle(fontSize: 12),
+                  style: const TextStyle(fontSize: AppType.labelSize),
                 ),
                 onTap: () => Navigator.of(context).pop(one),
               ),
@@ -463,14 +464,14 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
               padding: EdgeInsets.fromLTRB(18, 10, 18, 6),
               child: Text(
                 '删除已导入的教材',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
               ),
             ),
             const Padding(
               padding: EdgeInsets.fromLTRB(18, 0, 18, 8),
               child: Text(
                 '只删 App 里这份导入记录，ima 里的原文件不受影响，以后还能重新导入。',
-                style: TextStyle(fontSize: 12, height: 1.5),
+                style: TextStyle(fontSize: AppType.labelSize, height: 1.5),
               ),
             ),
             for (final book in books)
@@ -480,7 +481,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
                   book.id == _scope.bookId
                       ? '${book.unitCount} 节 · 当前正在使用'
                       : '${book.unitCount} 节',
-                  style: const TextStyle(fontSize: 12),
+                  style: const TextStyle(fontSize: AppType.labelSize),
                 ),
                 onTap: () => popRoute(context, book),
               ),
@@ -689,7 +690,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     _difficultyHint(_scope.difficulty),
-                    style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                    style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -700,7 +701,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
                     '顺序就是优先级：出题时先考前面的。错题本里出现过的列在下面，'
                     '教材上还没考到的自己加一条。',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppType.labelSize,
                       color: AppColors.textMuted,
                       height: 1.5,
                     ),
@@ -736,7 +737,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
                   const SizedBox(height: 12),
                   Text(
                     '错题本里出现过的',
-                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                    style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                   ),
                   const SizedBox(height: 6),
                   Wrap(
@@ -757,7 +758,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
                     child: Text(
                       _tip!,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: AppType.bodySize,
                         color: _tipIsSuccess
                             ? accent
                             : (_saving ? AppColors.textMuted : AppColors.danger),
@@ -773,7 +774,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
                 const Text(
                   '配一次就够了：以后在计划页点科目色块直接出题，不用再选。',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                 ),
               ],
             ),
@@ -784,7 +785,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: accent.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: accent.withValues(alpha: 0.35)),
         ),
         child: Row(
@@ -794,7 +795,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
               height: 34,
               decoration: BoxDecoration(
                 color: accent,
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
             ),
             const SizedBox(width: 12),
@@ -805,7 +806,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
                   Text(
                     _subject,
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: AppType.bodySize,
                       fontWeight: FontWeight.w800,
                       color: accent,
                     ),
@@ -813,14 +814,14 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
                   const SizedBox(height: 4),
                   const Text(
                     '这是「每次出什么」的默认值；改完保存，出题时直接用。',
-                    style: TextStyle(fontSize: 12, height: 1.5),
+                    style: TextStyle(fontSize: AppType.labelSize, height: 1.5),
                   ),
                   const SizedBox(height: 2),
                   // 题型先写在这里：家长看到「每天 5 题」时最想问的就是
                   // 「出什么题」，不说清就会以为是整张卷子（有解答题）。
                   Text(
                     kCheckinQuestionTypesLabel,
-                    style: TextStyle(fontSize: 12, height: 1.5, color: accent),
+                    style: TextStyle(fontSize: AppType.labelSize, height: 1.5, color: accent),
                   ),
                 ],
               ),
@@ -831,7 +832,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
 
   Widget _sectionTitle(String text) => Text(
         text,
-        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppType.bodySize),
       );
 
   // ===== 教材 =====
@@ -853,7 +854,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
               ? '想按课本进度出题：先在孩子档案里填好年级，再从公共教材库选书。'
               : '没有连接 ima 也不影响：用下面的手填范围一样能出题。'
                   '想按课本进度出题，可以在孩子自己的 ima 里放一本教材。',
-          style: TextStyle(fontSize: 12, color: AppColors.textMuted, height: 1.5),
+          style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted, height: 1.5),
         ),
       );
     }
@@ -868,7 +869,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
             const SizedBox(width: 6),
             Text(
               '可选',
-              style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+              style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
             ),
             const Spacer(),
             // 公共库是系统资产，私有导入是兜底：两条并存，互不依赖。
@@ -894,7 +895,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
                   : (_library.connected
                       ? 'ima 的「${_library.folderPath}」里放一份教材骨架 md，再从这里导入。'
                       : '还没有导入过教材。'),
-              style: TextStyle(fontSize: 12, color: AppColors.textMuted, height: 1.5),
+              style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted, height: 1.5),
             ),
           )
         else
@@ -929,7 +930,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
           if (_units.isEmpty)
             Text(
               '这本书的章节没读出来（可能刚删了或网络抖动）。点书名可以取消选书。',
-              style: TextStyle(fontSize: 12, color: AppColors.textMuted, height: 1.5),
+              style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted, height: 1.5),
             )
           else ...[
             DropdownButtonFormField<int>(
@@ -961,7 +962,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
             const SizedBox(height: 10),
             Row(
               children: [
-                Text('每天几节', style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                Text('每天几节', style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted)),
                 const SizedBox(width: 10),
                 for (final perDay in const <int>[1, 2, 3]) ...[
                   ChoiceChip(
@@ -980,7 +981,7 @@ class _SubjectScopePageState extends State<SubjectScopePage> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 '选了教材就按课本走：出题只用这几节的考点，下面手填的「${subjectPointLabel(_subject)}」暂时不参与。',
-                style: TextStyle(fontSize: 12, color: accent, height: 1.5),
+                style: TextStyle(fontSize: AppType.labelSize, color: accent, height: 1.5),
               ),
             ),
           ],

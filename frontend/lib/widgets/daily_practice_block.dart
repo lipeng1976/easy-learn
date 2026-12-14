@@ -10,6 +10,7 @@ import '../controllers/word_drill_controller.dart';
 import '../models/checkin_models.dart';
 import '../services/database_service.dart';
 import '../utils/checkin_label.dart';
+import '../design/tokens.dart';
 
 /// 学生端计划页的「今日打卡」**一个大方块**，里面逐个列出今天的几件小练。
 ///
@@ -96,7 +97,7 @@ class _DailyPracticeBlockState extends State<DailyPracticeBlock> {
     return Card(
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         side: const BorderSide(color: AppColors.border),
       ),
       child: Column(
@@ -110,12 +111,12 @@ class _DailyPracticeBlockState extends State<DailyPracticeBlock> {
               children: [
                 Text(
                   '今日打卡',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                  style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w800),
                 ),
                 Spacer(),
                 Text(
                   '每天做一遍 · 每次几分钟',
-                  style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
                 ),
               ],
             ),
@@ -201,9 +202,9 @@ class _DailyPracticeBlockState extends State<DailyPracticeBlock> {
             child: Text(
               '还有 ${quizzes.length - _maxQuizRows} 份 ›',
               style: const TextStyle(
-                fontSize: 11.5,
+                fontSize: AppType.captionSize,
                 fontWeight: FontWeight.w700,
-                color: AppColors.primary,
+                color: AppColors.primaryText,
               ),
             ),
           ),
@@ -236,7 +237,7 @@ class _DailyPracticeBlockState extends State<DailyPracticeBlock> {
 
     return _PracticeRow(
       icon: Icons.translate,
-      color: const Color(0xFF7C5CFF),
+      color: AppColors.violet,
       title: '今日概念训练',
       subtitle: subtitle,
       status: status,
@@ -313,7 +314,7 @@ class _PracticeRow extends StatelessWidget {
               height: 34,
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Icon(icon, size: 19, color: color),
             ),
@@ -327,7 +328,7 @@ class _PracticeRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: AppType.bodySize,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -337,7 +338,7 @@ class _PracticeRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppType.captionSize,
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -354,7 +355,7 @@ class _PracticeRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: AppType.captionSize,
                   fontWeight: FontWeight.w700,
                   color: statusColor,
                 ),
@@ -400,7 +401,7 @@ class _QuizRow extends StatelessWidget {
               height: 26,
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.35),
-                borderRadius: BorderRadius.circular(1),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
             ),
             const SizedBox(width: 10),
@@ -413,7 +414,7 @@ class _QuizRow extends StatelessWidget {
             Text(
               subject,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: AppType.labelSize,
                 fontWeight: FontWeight.w700,
                 color: color,
               ),
@@ -424,13 +425,13 @@ class _QuizRow extends StatelessWidget {
                 meta,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
               ),
             ),
             Text(
               '去做',
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: AppType.captionSize,
                 fontWeight: FontWeight.w700,
                 color: color,
               ),

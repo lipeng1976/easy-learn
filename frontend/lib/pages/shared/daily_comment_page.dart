@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../constants/app_colors.dart';
 import '../../controllers/parent_controller.dart';
 import '../parent/widgets/child_selector.dart';
+import '../../design/tokens.dart';
 
 class DailyCommentPage extends StatefulWidget {
   const DailyCommentPage({super.key});
@@ -96,7 +97,7 @@ class _DailyCommentPageState extends State<DailyCommentPage> {
                 margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(
                   color: AppColors.primary.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Row(
                   children: [
@@ -109,9 +110,9 @@ class _DailyCommentPageState extends State<DailyCommentPage> {
                     Text(
                       '点评对象：$childName',
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: AppType.bodySize,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
+                        color: AppColors.primaryText,
                       ),
                     ),
                   ],
@@ -120,7 +121,7 @@ class _DailyCommentPageState extends State<DailyCommentPage> {
             }),
             const Text(
               '快捷评级',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: AppType.titleSize, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -190,7 +191,7 @@ class _DailyCommentPageState extends State<DailyCommentPage> {
             const SizedBox(height: 24),
             const Text(
               '最近点评',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: AppType.titleSize, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
             Expanded(
@@ -200,7 +201,7 @@ class _DailyCommentPageState extends State<DailyCommentPage> {
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       color: AppColors.card,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                     ),
                     child: const Center(child: Text('暂无点评记录')),
                   );
@@ -215,7 +216,7 @@ class _DailyCommentPageState extends State<DailyCommentPage> {
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,7 +224,7 @@ class _DailyCommentPageState extends State<DailyCommentPage> {
                           Text(
                             item.rating,
                             style: const TextStyle(
-                              fontSize: 18,
+                              fontSize: AppType.titleSize,
                               fontWeight: FontWeight.w700,
                             ),
                           ),

@@ -13,6 +13,7 @@ import '../../../widgets/reading_task_card.dart';
 import '../../../widgets/subject_board.dart';
 import '../../shared/study_plan_execution.dart';
 import '../plans_archive_page.dart';
+import '../../../design/tokens.dart';
 
 class PlansTab extends StatefulWidget {
   const PlansTab({super.key});
@@ -508,7 +509,7 @@ class _PlansTabState extends State<PlansTab> {
         children: [
           const Text(
             '计划',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: AppType.headlineSize, fontWeight: FontWeight.w700),
           ),
 
           // ① 出题区 —— 这一页最上面。
@@ -659,13 +660,13 @@ Widget _sectionLabel(String title, {String? trailing}) {
       children: [
         Text(
           title,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w800),
         ),
         const Spacer(),
         if (trailing != null)
           Text(
             trailing,
-            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
           ),
       ],
     ),
@@ -687,14 +688,14 @@ class _EndedPlansEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.card,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(color: AppColors.border),
           ),
           child: Row(
@@ -709,7 +710,7 @@ class _EndedPlansEntry extends StatelessWidget {
                 child: Text(
                   '已结束 · ${counts.breakdown}',
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: AppType.bodySize,
                     color: AppColors.textMuted,
                   ),
                   maxLines: 1,
@@ -719,7 +720,7 @@ class _EndedPlansEntry extends StatelessWidget {
               Text(
                 '${counts.total} 项',
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: AppType.bodySize,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textMuted,
                 ),
@@ -747,7 +748,7 @@ Widget _noActivePlans() {
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
       color: AppColors.card,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       border: Border.all(color: AppColors.border),
     ),
     child: const Text(
@@ -783,7 +784,7 @@ class _NewPlanButton extends StatelessWidget {
       style: FilledButton.styleFrom(
         backgroundColor: color.withValues(alpha: 0.12),
         padding: const EdgeInsets.symmetric(vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       ),
     );
   }
@@ -799,7 +800,7 @@ Widget _emptyPlans() {
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
       color: AppColors.card,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       border: Border.all(color: AppColors.border),
     ),
     child: const Text(

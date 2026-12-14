@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../constants/app_colors.dart';
+import '../../../design/tokens.dart';
 
 /// 「提升」页里的运动入口卡（2026-12-14）。
 ///
@@ -15,14 +16,14 @@ class WorkoutEntryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.card,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: () => Get.toNamed('/boost-workout'),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(color: AppColors.border),
           ),
           child: Row(
@@ -31,11 +32,11 @@ class WorkoutEntryCard extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF97C459).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+                  color: AppColors.biology.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: const Icon(Icons.directions_run,
-                    color: Color(0xFF97C459), size: 22),
+                    color: AppColors.biology, size: 22),
               ),
               const SizedBox(width: 12),
               const Expanded(
@@ -44,11 +45,11 @@ class WorkoutEntryCard extends StatelessWidget {
                   children: [
                     Text('运动计划',
                         style: TextStyle(
-                            fontSize: 14.5, fontWeight: FontWeight.w700)),
+                            fontSize: AppType.bodySize, fontWeight: FontWeight.w700)),
                     SizedBox(height: 3),
                     Text('每天的运动安排与完成打卡',
                         style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: AppType.captionSize,
                             color: AppColors.textMuted,
                             height: 1.35)),
                   ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../constants/app_colors.dart';
 import '../../../services/tts_service.dart';
+import '../../../design/tokens.dart';
 
 /// 打开「朗读设置」面板。
 ///
@@ -30,7 +31,7 @@ class TtsSettingsTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         leading: const Icon(
@@ -39,11 +40,11 @@ class TtsSettingsTile extends StatelessWidget {
         ),
         title: const Text(
           '朗读设置',
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppType.bodySize),
         ),
         subtitle: const Text(
           '讲题的声音和语速，设一次就记住',
-          style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+          style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
         ),
         trailing: const Icon(Icons.chevron_right, color: AppColors.textMuted),
         onTap: () => showTtsSettingsSheet(context),
@@ -322,7 +323,7 @@ class _TtsSettingsSheetState extends State<_TtsSettingsSheet> {
       height: 4,
       decoration: BoxDecoration(
         color: AppColors.textMuted.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
     ),
   );
@@ -337,12 +338,12 @@ class _TtsSettingsSheetState extends State<_TtsSettingsSheet> {
             children: [
               Text(
                 '朗读设置',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
               ),
               SizedBox(height: 2),
               Text(
                 '声音是手机系统的语音引擎念的，这里换一个试试',
-                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
               ),
             ],
           ),
@@ -369,7 +370,7 @@ class _TtsSettingsSheetState extends State<_TtsSettingsSheet> {
         Text(
           message,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+          style: const TextStyle(fontSize: AppType.bodySize, color: AppColors.textMuted),
         ),
         const SizedBox(height: 14),
         OutlinedButton(onPressed: () => _load(), child: const Text('重试')),
@@ -412,7 +413,7 @@ class _TtsSettingsSheetState extends State<_TtsSettingsSheet> {
     padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
     decoration: BoxDecoration(
       color: AppColors.primary.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
     ),
     child: const Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -424,7 +425,7 @@ class _TtsSettingsSheetState extends State<_TtsSettingsSheet> {
             '这台设备没有报告可用的中文语音数据，'
             '正在用系统默认的声音朗读（题照样能念出来）。'
             '想换声音，去系统设置 → 语言和输入法 → 文字转语音里装一个中文语音包。',
-            style: TextStyle(fontSize: 12, height: 1.5),
+            style: TextStyle(fontSize: AppType.labelSize, height: 1.5),
           ),
         ),
       ],
@@ -435,7 +436,7 @@ class _TtsSettingsSheetState extends State<_TtsSettingsSheet> {
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
     child: Text(
       text,
-      style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+      style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
     ),
   );
 
@@ -446,7 +447,7 @@ class _TtsSettingsSheetState extends State<_TtsSettingsSheet> {
       children: [
         Text(
           message,
-          style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+          style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
         ),
         const SizedBox(height: 8),
         OutlinedButton(
@@ -477,7 +478,7 @@ class _TtsSettingsSheetState extends State<_TtsSettingsSheet> {
           const Text(
             '诊断',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppType.labelSize,
               fontWeight: FontWeight.w600,
               color: AppColors.textMuted,
             ),
@@ -485,13 +486,13 @@ class _TtsSettingsSheetState extends State<_TtsSettingsSheet> {
           const SizedBox(height: 6),
           Text(
             '设备：${d.manufacturer} ${d.model} · Android ${d.sdk}',
-            style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
           ),
           Text(
             '引擎：${d.engineCount} 个 · 中文${d.languageReady ? '可用' : '不可用'} · '
             '状态 ${_stateLabel(d.state)}'
             '${d.initStatus == _ttsInitSuccess || d.initStatus == -1 ? '' : '（初始化返回 ${d.initStatus}）'}',
-            style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
           ),
           if (looksLikeContainer) ...[
             const SizedBox(height: 8),
@@ -500,7 +501,7 @@ class _TtsSettingsSheetState extends State<_TtsSettingsSheet> {
               '鸿蒙（应用通过卓易通安装）就是这种情况：'
               '那边没有实现安卓的 TTS，装中文语音包也不会生效 —— '
               '这类设备上朗读出不了声，只能用眼睛看讲解。',
-              style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+              style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
             ),
           ] else if (d.initStatus == _ttsInitSuccess && !d.languageReady) ...[
             // 引擎好着，只是没报告中文数据 —— 这是**降级**，不是故障。
@@ -509,7 +510,7 @@ class _TtsSettingsSheetState extends State<_TtsSettingsSheet> {
             const Text(
               '引擎能启动，只是没报告中文语音数据；'
               '这种情况下会用系统默认的声音继续朗读。',
-              style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+              style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
             ),
           ],
         ],
@@ -532,7 +533,7 @@ class _TtsSettingsSheetState extends State<_TtsSettingsSheet> {
     child: Text(
       text,
       style: const TextStyle(
-        fontSize: 12,
+        fontSize: AppType.labelSize,
         fontWeight: FontWeight.w600,
         color: AppColors.textMuted,
       ),
@@ -551,10 +552,10 @@ class _TtsSettingsSheetState extends State<_TtsSettingsSheet> {
         size: 18,
         color: selected ? AppColors.primary : AppColors.textMuted,
       ),
-      title: Text(engine.label, style: const TextStyle(fontSize: 14)),
+      title: Text(engine.label, style: const TextStyle(fontSize: AppType.bodySize)),
       subtitle: Text(
         engine.isDefault ? '系统默认' : engine.name,
-        style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+        style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
       ),
       onTap: _saving ? null : () => _apply(engine: engine.name),
     );
@@ -574,12 +575,12 @@ class _TtsSettingsSheetState extends State<_TtsSettingsSheet> {
       ),
       title: Text(
         '${voice.label}（${voice.suffix}）',
-        style: const TextStyle(fontSize: 14),
+        style: const TextStyle(fontSize: AppType.bodySize),
       ),
       subtitle: voice.network
           ? const Text(
               '需要联网才能念 —— 断网时会退回别的音色',
-              style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+              style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
             )
           : null,
       onTap: _saving ? null : () => _apply(voice: voice.name),
@@ -597,7 +598,7 @@ class _TtsSettingsSheetState extends State<_TtsSettingsSheet> {
               child: Text(
                 '语速',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: AppType.labelSize,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textMuted,
                 ),
@@ -605,7 +606,7 @@ class _TtsSettingsSheetState extends State<_TtsSettingsSheet> {
             ),
             Text(
               '${(_rate * 100).round()}%',
-              style: const TextStyle(fontSize: 12, color: AppColors.primary),
+              style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.primaryText),
             ),
           ],
         ),
@@ -622,7 +623,7 @@ class _TtsSettingsSheetState extends State<_TtsSettingsSheet> {
         ),
         const Text(
           '讲推导时 90%~100% 比较好跟；只想快速过一遍可以调到 120%。',
-          style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+          style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
         ),
       ],
     ),

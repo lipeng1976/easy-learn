@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../constants/app_colors.dart';
 import '../controllers/read_aloud_controller.dart';
+import '../design/tokens.dart';
 
 /// 计划页的朗读打卡入口卡。
 ///
@@ -38,13 +39,13 @@ class _ReadAloudCardState extends State<ReadAloudCard> {
       final doneToday = c.logs.any((l) => l.submittedAt.startsWith(key));
       return Material(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
           onTap: () => Get.toNamed('/read-aloud'),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(color: AppColors.readAloud, width: 1.5),
             ),
             child: ListTile(

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import 'controllers/auth_controller.dart';
 import 'controllers/notification_controller.dart';
+import 'design/app_theme.dart';
 import 'models/user_model.dart';
 import 'pages/auth/login_page.dart';
 import 'pages/auth/register_page.dart';
@@ -67,19 +68,10 @@ class EasyLearnApp extends StatelessWidget {
     return GetMaterialApp(
       title: '伴学APP',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF5F7FF),
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF4D7CFE),
-          brightness: Brightness.light,
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black87,
-          elevation: 0,
-        ),
-      ),
+      // 色值只有一个答案：不再用 ColorScheme.fromSeed 派生第二套色板。
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
       home: _firstScreen(restored),
       // 受保护页面统一挂 [AuthGuard]。
       //

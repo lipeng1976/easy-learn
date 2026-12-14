@@ -8,6 +8,7 @@ import '../pages/student/widgets/review_badges.dart';
 import 'homework_image_viewer.dart';
 import 'math_text.dart';
 import 'review_components.dart';
+import '../design/tokens.dart';
 
 /// 一张错题卡：题目、状态、知识点、错因、作答照片、来源作业。
 ///
@@ -45,7 +46,7 @@ class MistakeCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -58,7 +59,7 @@ class MistakeCard extends StatelessWidget {
                 child: MathText(
                   mistake.title,
                   style: const TextStyle(
-                    fontSize: 14.5,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                     height: 1.4,
                   ),
@@ -100,7 +101,7 @@ class MistakeCard extends StatelessWidget {
             MathText(
               '错因：${mistake.wrongReason}',
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: AppType.labelSize,
                 color: AppColors.text,
                 height: 1.5,
               ),
@@ -122,7 +123,7 @@ class MistakeCard extends StatelessWidget {
                 Text(
                   '孩子的作答照片（${answerPhotos.length} 张）',
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppType.labelSize,
                     fontWeight: FontWeight.w600,
                     color: AppColors.text,
                   ),
@@ -130,7 +131,7 @@ class MistakeCard extends StatelessWidget {
                 const Spacer(),
                 const Text(
                   '复习这道题时拍的',
-                  style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
                 ),
               ],
             ),
@@ -145,7 +146,7 @@ class MistakeCard extends StatelessWidget {
                 '${formatReviewDateTime(mistake.masteredAt!)} 移出错题库'
                 '${mistake.masteredBySelf ? '（孩子自评，未经过检查）' : ''}',
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: AppType.captionSize,
                   color: AppColors.textMuted,
                 ),
               ),
@@ -159,7 +160,7 @@ class MistakeCard extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
               ),
               icon: const Icon(Icons.link, size: 16),
-              label: const Text('查看来源作业', style: TextStyle(fontSize: 12.5)),
+              label: const Text('查看来源作业', style: TextStyle(fontSize: AppType.labelSize)),
             ),
           ],
         ],

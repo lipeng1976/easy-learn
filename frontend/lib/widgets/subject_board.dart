@@ -8,6 +8,7 @@ import '../controllers/subject_board_controller.dart';
 import '../models/checkin_models.dart';
 import '../models/subject_scope.dart';
 import '../services/database_service.dart';
+import '../design/tokens.dart';
 
 /// 家长端计划页的「今天练什么」：**上半配置、下半出题**。
 ///
@@ -142,7 +143,7 @@ class _SubjectBoardState extends State<SubjectBoard> {
               padding: const EdgeInsets.only(top: 10),
               child: Text(
                 controller.hint.value!,
-                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
               ),
             ),
           const SizedBox(height: 10),
@@ -182,7 +183,7 @@ class _SubjectBoardState extends State<SubjectBoard> {
               const SizedBox(height: 6),
               const Text(
                 '先配一科：选好题量、难度和范围，之后每天点色块就能出题，不用再选。',
-                style: TextStyle(fontSize: 12, color: AppColors.textMuted, height: 1.5),
+                style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted, height: 1.5),
               ),
               const SizedBox(height: 10),
               SizedBox(
@@ -325,13 +326,13 @@ class _SubjectBoardState extends State<SubjectBoard> {
     // 「去配置 ›」却没有反应 —— 这比没有入口更糟。出题中不可重复点。
     final tappable = !busy;
     final actionStyle = TextStyle(
-      fontSize: 12,
+      fontSize: AppType.labelSize,
       fontWeight: FontWeight.w700,
       color: color.withValues(alpha: tappable ? 1 : 0.55),
     );
 
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       onTap: !tappable ? null : () => _onTileTap(subject),
       child: Container(
         padding: const EdgeInsets.all(12),
@@ -339,7 +340,7 @@ class _SubjectBoardState extends State<SubjectBoard> {
           // 浅底从 0.12 提到 0.18：页面底色本身就是淡蓝灰，同色系的
           // 浅底叠上去几乎看不出颜色（数学那块尤其明显）。
           color: color.withValues(alpha: tappable ? 0.18 : 0.10),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: color.withValues(alpha: tappable ? 0.45 : 0.22)),
         ),
         child: Column(
@@ -350,7 +351,7 @@ class _SubjectBoardState extends State<SubjectBoard> {
                 Container(
                   width: 8,
                   height: 8,
-                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
+                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadius.sm)),
                 ),
                 const SizedBox(width: 6),
                 // 科目名必须写着：只靠底色区分，色弱的人分不出哪块是哪科。
@@ -362,7 +363,7 @@ class _SubjectBoardState extends State<SubjectBoard> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppType.bodySize,
                       fontWeight: FontWeight.w800,
                       color: color,
                     ),
@@ -375,7 +376,7 @@ class _SubjectBoardState extends State<SubjectBoard> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.right,
-                    style: TextStyle(fontSize: 11, color: color),
+                    style: TextStyle(fontSize: AppType.captionSize, color: color),
                   ),
                 ),
               ],
@@ -385,7 +386,7 @@ class _SubjectBoardState extends State<SubjectBoard> {
               body,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: AppColors.text, height: 1.45),
+              style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.text, height: 1.45),
             ),
             const SizedBox(height: 8),
             if (isEnglish)
@@ -452,7 +453,7 @@ class _SubjectBoardState extends State<SubjectBoard> {
           ),
           label: Text(
             scope.configured ? '${scope.subject} · 已配' : scope.subject,
-            style: TextStyle(fontSize: 12, color: color),
+            style: TextStyle(fontSize: AppType.labelSize, color: color),
           ),
           onPressed: () => _openConfig(scope.subject),
         );
@@ -466,7 +467,7 @@ class _SubjectBoardState extends State<SubjectBoard> {
           children: [
             Text(
               text,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w800),
             ),
             if (trailing != null) ...[
               const SizedBox(width: 8),
@@ -478,7 +479,7 @@ class _SubjectBoardState extends State<SubjectBoard> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.right,
-                  style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                  style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
                 ),
               ),
             ],
@@ -514,7 +515,7 @@ class _ScopeRow extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: Text(text, style: TextStyle(fontSize: 12, color: color)),
+          child: Text(text, style: TextStyle(fontSize: AppType.labelSize, color: color)),
         ),
       );
 
@@ -532,14 +533,14 @@ class _ScopeRow extends StatelessWidget {
                 Container(
                   width: 8,
                   height: 8,
-                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
+                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadius.sm)),
                 ),
                 const SizedBox(width: 8),
                 SizedBox(
                   width: 30,
                   child: Text(
                     scope.subject,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
                   ),
                 ),
                 const SizedBox(width: 4),
@@ -549,7 +550,7 @@ class _ScopeRow extends StatelessWidget {
                           summary,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                          style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                         )
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -559,13 +560,13 @@ class _ScopeRow extends StatelessWidget {
                               summary,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                              style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                             ),
                             Text(
                               secondarySummary!,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                              style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                             ),
                           ],
                         ),
@@ -574,7 +575,7 @@ class _ScopeRow extends StatelessWidget {
                   _actionLabel('词表', onEdit, color),
                   _actionLabel(secondaryLabel ?? '配置', onEditSecondary!, color),
                 ] else
-                  Text('配置', style: TextStyle(fontSize: 12, color: color)),
+                  Text('配置', style: TextStyle(fontSize: AppType.labelSize, color: color)),
               ],
             ),
           ),

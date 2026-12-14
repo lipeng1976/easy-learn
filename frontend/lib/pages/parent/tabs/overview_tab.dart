@@ -11,6 +11,7 @@ import '../../../services/database_service.dart';
 import '../../../widgets/day_calendar.dart';
 import '../../../widgets/homework_status.dart';
 import '../homework_detail_page.dart';
+import '../../../design/tokens.dart';
 
 class OverviewTab extends StatefulWidget {
   const OverviewTab({super.key});
@@ -67,7 +68,7 @@ class _OverviewTabState extends State<OverviewTab> {
               margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
                 color: AppColors.warning.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
               child: const Row(
                 children: [
@@ -76,7 +77,7 @@ class _OverviewTabState extends State<OverviewTab> {
                   Expanded(
                     child: Text(
                       '尚未与任何学生结伴，结伴后即可查看孩子的作业信息',
-                      style: TextStyle(fontSize: 13),
+                      style: TextStyle(fontSize: AppType.bodySize),
                     ),
                   ),
                 ],
@@ -210,18 +211,18 @@ class _LatestSubmissionCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: onTap,
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF6C8FE8), AppColors.primary],
+              colors: [AppColors.gradientBlue, AppColors.primary],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,7 +238,7 @@ class _LatestSubmissionCard extends StatelessWidget {
                   const Text(
                     '最近一次提交',
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: AppType.bodySize,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                     ),
@@ -246,7 +247,7 @@ class _LatestSubmissionCard extends StatelessWidget {
                   Text(
                     '今天已交 $todaySubmittedCount 份',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppType.labelSize,
                       color: Colors.white.withValues(alpha: 0.85),
                     ),
                   ),
@@ -256,7 +257,7 @@ class _LatestSubmissionCard extends StatelessWidget {
               Text(
                 homework.title,
                 style: const TextStyle(
-                  fontSize: 18,
+                  fontSize: AppType.titleSize,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
                 ),
@@ -266,7 +267,7 @@ class _LatestSubmissionCard extends StatelessWidget {
                 '${_formatDateTime(homework.submittedAt!)} 提交'
                 '${attachmentText.isEmpty ? ' · 未上传附件' : ' · $attachmentText'}',
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppType.labelSize,
                   color: Colors.white.withValues(alpha: 0.9),
                 ),
               ),
@@ -277,7 +278,7 @@ class _LatestSubmissionCard extends StatelessWidget {
                       ? 'AI 得分 ${homework.score} · 错题 ${homework.wrongCount} 道'
                       : 'AI 得分 ${homework.score} · 全部正确',
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppType.labelSize,
                     fontWeight: FontWeight.w700,
                     color: Colors.white.withValues(alpha: 0.95),
                   ),
@@ -292,7 +293,7 @@ class _LatestSubmissionCard extends StatelessWidget {
                           ? '还有 $needFixCount 份作业等待孩子更正'
                           : '孩子没有待更正的作业',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppType.labelSize,
                         color: Colors.white.withValues(alpha: 0.9),
                       ),
                     ),
@@ -357,7 +358,7 @@ class _HomeworkProgressSection extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -367,14 +368,14 @@ class _HomeworkProgressSection extends StatelessWidget {
             isToday
                 ? '今日作业完成情况'
                 : '${selectedDate.month}月${selectedDate.day}日作业情况',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: AppType.titleSize, fontWeight: FontWeight.w700),
           ),
           if (total > 0) ...[
             const SizedBox(height: 6),
             Text(
               '孩子已提交 $submittedCount / $total 份',
               style: TextStyle(
-                fontSize: 13,
+                fontSize: AppType.bodySize,
                 fontWeight: FontWeight.w600,
                 color: submittedCount == 0
                     ? AppColors.warning
@@ -437,7 +438,7 @@ class _ProgressBar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (total == 0) return const SizedBox.shrink();
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppRadius.sm),
       child: SizedBox(
         height: 12,
         child: Row(
@@ -474,7 +475,7 @@ class _StatChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -490,7 +491,7 @@ class _StatChip extends StatelessWidget {
             style: TextStyle(
               color: color,
               fontWeight: FontWeight.w600,
-              fontSize: 13,
+              fontSize: AppType.bodySize,
             ),
           ),
         ],
@@ -528,7 +529,7 @@ class _HomeworkRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: AppColors.background,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Row(
           children: [
@@ -553,7 +554,7 @@ class _HomeworkRow extends StatelessWidget {
                   Text(
                     subtitle,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppType.labelSize,
                       color: item.hasSubmission
                           ? AppColors.success
                           : AppColors.textMuted,
@@ -568,13 +569,13 @@ class _HomeworkRow extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: AppColors.danger.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: Text(
                   '错${item.wrongCount}',
                   style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.danger,
+                    fontSize: AppType.captionSize,
+                    color: AppColors.dangerText,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -616,11 +617,11 @@ class _AiSummarySection extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF6C8FE8), AppColors.primary],
+          colors: [AppColors.gradientBlue, AppColors.primary],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -632,7 +633,7 @@ class _AiSummarySection extends StatelessWidget {
               const Text(
                 'AI 批改总结',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: AppType.bodySize,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
                 ),
@@ -642,12 +643,12 @@ class _AiSummarySection extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: const Text(
                   'AI',
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: AppType.captionSize,
                     color: Colors.white,
                     fontWeight: FontWeight.w700,
                   ),
@@ -659,7 +660,7 @@ class _AiSummarySection extends StatelessWidget {
           Text(
             summary,
             style: const TextStyle(
-              fontSize: 14,
+              fontSize: AppType.bodySize,
               color: Colors.white,
               height: 1.6,
             ),
@@ -743,7 +744,7 @@ class _WorkoutSection extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -762,7 +763,7 @@ class _WorkoutSection extends StatelessWidget {
                     ? '今日运动情况'
                     : '${selectedDate.month}月${selectedDate.day}日运动情况',
                 style: const TextStyle(
-                  fontSize: 18,
+                  fontSize: AppType.titleSize,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -820,7 +821,7 @@ class _WorkoutStatBar extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             child: SizedBox(
               height: 8,
               child: LinearProgressIndicator(
@@ -836,7 +837,7 @@ class _WorkoutStatBar extends StatelessWidget {
           '${(rate * 100).toInt()}%',
           style: const TextStyle(
             fontWeight: FontWeight.w700,
-            color: AppColors.success,
+            color: AppColors.successText,
           ),
         ),
       ],
@@ -864,7 +865,7 @@ class _WorkoutPlanRow extends StatelessWidget {
         color: isDone
             ? AppColors.success.withValues(alpha: 0.06)
             : AppColors.background,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         children: [
@@ -886,7 +887,7 @@ class _WorkoutPlanRow extends StatelessWidget {
                 Text(
                   '${plan.project} · ${plan.startTime}-${plan.endTime} · 目标${plan.targetMinutes}分钟',
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: AppType.labelSize,
                     color: AppColors.textMuted,
                   ),
                 ),
@@ -895,8 +896,8 @@ class _WorkoutPlanRow extends StatelessWidget {
                   Text(
                     '实际${record!.minutes}分钟 · ${record!.feedback}',
                     style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.success,
+                      fontSize: AppType.labelSize,
+                      color: AppColors.successText,
                     ),
                   ),
                 ],
@@ -908,14 +909,14 @@ class _WorkoutPlanRow extends StatelessWidget {
             decoration: BoxDecoration(
               color: (isDone ? AppColors.success : AppColors.warning)
                   .withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
             child: Text(
               isDone ? '已完成' : '未完成',
               style: TextStyle(
                 color: isDone ? AppColors.success : AppColors.warning,
                 fontWeight: FontWeight.w600,
-                fontSize: 12,
+                fontSize: AppType.labelSize,
               ),
             ),
           ),
@@ -937,7 +938,7 @@ class _WorkoutRecordRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.success.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         children: [
@@ -955,7 +956,7 @@ class _WorkoutRecordRow extends StatelessWidget {
                 Text(
                   '${record.minutes}分钟 · ${record.feedback}',
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: AppType.labelSize,
                     color: AppColors.textMuted,
                   ),
                 ),
@@ -980,11 +981,11 @@ class _ObserveEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () => Get.toNamed('/ai-observe'),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: AppColors.border),
         ),
         child: const Row(
@@ -997,12 +998,12 @@ class _ObserveEntry extends StatelessWidget {
                 children: [
                   Text(
                     '运行观察',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppType.bodySize),
                   ),
                   SizedBox(height: 2),
                   Text(
                     '云端用量与成本、判定一致率、降级记录',
-                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                    style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                   ),
                 ],
               ),

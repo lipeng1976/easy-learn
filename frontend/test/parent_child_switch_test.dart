@@ -1,5 +1,6 @@
 import 'package:easy_learn_app/controllers/auth_controller.dart';
 import 'package:easy_learn_app/controllers/parent_controller.dart';
+import 'package:easy_learn_app/design/tokens.dart';
 import 'package:easy_learn_app/models/user_model.dart';
 import 'package:easy_learn_app/pages/parent/parent_home_page.dart';
 import 'package:easy_learn_app/pages/parent/widgets/child_selector.dart';
@@ -85,7 +86,8 @@ void main() {
         matching: find.text('林小宇'),
       ),
     );
-    expect(name.style?.fontSize, 13, reason: '和「计划」页一样的粗体小字');
+    expect(name.style?.fontSize, AppType.bodySize,
+        reason: '字阶收敛后与「计划」页同类小字共用 body 档，不再各写 13/14');
     expect(name.style?.fontWeight, FontWeight.w700);
   });
 

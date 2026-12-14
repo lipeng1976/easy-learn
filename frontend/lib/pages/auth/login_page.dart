@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../constants/app_colors.dart';
 import '../../controllers/auth_controller.dart';
+import '../../design/tokens.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -45,7 +46,7 @@ class _LoginPageState extends State<LoginPage> {
             padding: const EdgeInsets.all(24),
             child: Card(
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -57,16 +58,16 @@ class _LoginPageState extends State<LoginPage> {
                       const Text(
                         '伴学APP',
                         style: TextStyle(
-                          fontSize: 30,
+                          fontSize: AppType.headlineSize,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.primary,
+                          color: AppColors.primaryText,
                         ),
                       ),
                       const SizedBox(height: 8),
                       const Text(
                         '家庭亲子学习监督平台',
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: AppType.bodySize,
                           color: AppColors.textMuted,
                         ),
                       ),
@@ -78,7 +79,7 @@ class _LoginPageState extends State<LoginPage> {
                         Text(
                           '上次使用：${authController.savedMethod!.label}',
                           style: const TextStyle(
-                            fontSize: 13,
+                            fontSize: AppType.bodySize,
                             color: AppColors.textMuted,
                           ),
                         ),
@@ -168,14 +169,14 @@ class _LoginPageState extends State<LoginPage> {
                                     TextSpan(
                                       text: '《用户协议》',
                                       style: TextStyle(
-                                        color: AppColors.primary,
+                                        color: AppColors.primaryText,
                                       ),
                                     ),
                                     TextSpan(text: '和'),
                                     TextSpan(
                                       text: '《隐私政策》',
                                       style: TextStyle(
-                                        color: AppColors.primary,
+                                        color: AppColors.primaryText,
                                       ),
                                     ),
                                   ],
@@ -191,11 +192,11 @@ class _LoginPageState extends State<LoginPage> {
                           width: double.infinity,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
+                              backgroundColor: AppColors.primaryText,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 16),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(AppRadius.md),
                               ),
                             ),
                             onPressed:
@@ -298,13 +299,13 @@ class _RoleOption extends StatelessWidget {
     return Expanded(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected ? AppColors.primary : Colors.grey.shade100,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           child: Text(
             label,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../design/tokens.dart';
 
 /// 「需要批改」开关。
 ///
@@ -49,12 +50,12 @@ class NeedsGradingSwitch extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             title: const Text(
               '需要批改',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w600),
             ),
             subtitle: Text(
               value ? '提交后由 AI 检查对错，错了进错题本' : '只上传照片留档，不检查对错',
               style: const TextStyle(
-                fontSize: 11.5,
+                fontSize: AppType.captionSize,
                 color: AppColors.textMuted,
               ),
             ),
@@ -65,7 +66,7 @@ class NeedsGradingSwitch extends StatelessWidget {
               child: Text(
                 note!,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: AppType.captionSize,
                   color: AppColors.textMuted,
                 ),
               ),

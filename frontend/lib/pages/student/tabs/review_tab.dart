@@ -14,6 +14,7 @@ import '../review_summary_page.dart';
 import '../widgets/mistake_card.dart';
 import '../widgets/review_badges.dart';
 import '../widgets/review_export_sheet.dart';
+import '../../../design/tokens.dart';
 
 /// 学生端「复习」页。
 ///
@@ -196,9 +197,9 @@ class _ReviewTabState extends State<ReviewTab> {
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
         color: AppColors.primary.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           onTap: () => setState(() => _segment = 1),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
@@ -214,10 +215,10 @@ class _ReviewTabState extends State<ReviewTab> {
                   child: Text(
                     text,
                     style: const TextStyle(
-                      fontSize: 12.5,
+                      fontSize: AppType.labelSize,
                       height: 1.4,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
+                      color: AppColors.primaryText,
                     ),
                   ),
                 ),
@@ -270,14 +271,14 @@ class _ReviewTabState extends State<ReviewTab> {
   }) {
     return Material(
       color: AppColors.card,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.fromLTRB(10, 9, 6, 9),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(color: AppColors.border),
           ),
           child: Row(
@@ -290,7 +291,7 @@ class _ReviewTabState extends State<ReviewTab> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppType.labelSize,
                     fontWeight: FontWeight.w600,
                     color: AppColors.text,
                   ),
@@ -322,7 +323,7 @@ class _ReviewTabState extends State<ReviewTab> {
               padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
               child: Text(
                 '按科目筛选',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
               ),
             ),
             for (final subject in subjects)
@@ -330,7 +331,7 @@ class _ReviewTabState extends State<ReviewTab> {
                 dense: true,
                 title: Text(
                   subject == '全部' ? '全部科目' : subject,
-                  style: const TextStyle(fontSize: 13.5),
+                  style: const TextStyle(fontSize: AppType.bodySize),
                 ),
                 trailing: subject == current
                     ? const Icon(
@@ -367,12 +368,12 @@ class _ReviewTabState extends State<ReviewTab> {
               children: [
                 const Text(
                   '按学期筛选',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 4),
                 const Text(
                   '只列出题库里出现过的学期。未归档 = 升级前的历史错题。',
-                  style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
                 ),
                 // 「本学期」原来是一个常驻标签，现在收进选择器：
                 // 它是这里最高频的一档，不能因为收起筛选而变得难选。
@@ -386,7 +387,7 @@ class _ReviewTabState extends State<ReviewTab> {
                     icon: const Icon(Icons.today_outlined, size: 16),
                     label: const Text(
                       '只看本学期',
-                      style: TextStyle(fontSize: 12.5),
+                      style: TextStyle(fontSize: AppType.labelSize),
                     ),
                     style: TextButton.styleFrom(
                       visualDensity: VisualDensity.compact,
@@ -405,7 +406,7 @@ class _ReviewTabState extends State<ReviewTab> {
                           value: selected.contains(option.key),
                           title: Text(
                             '${option.label}（${option.count}）',
-                            style: const TextStyle(fontSize: 13.5),
+                            style: const TextStyle(fontSize: AppType.bodySize),
                           ),
                           onChanged: (checked) => setSheetState(() {
                             if (checked == true) {
@@ -461,7 +462,7 @@ class _ReviewTabState extends State<ReviewTab> {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -472,9 +473,9 @@ class _ReviewTabState extends State<ReviewTab> {
           return Expanded(
             child: Material(
               color: active ? AppColors.card : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
               child: InkWell(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
                 onTap: () => setState(() => _segment = index),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -491,7 +492,7 @@ class _ReviewTabState extends State<ReviewTab> {
                         Text(
                           state.label,
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: AppType.labelSize,
                             fontWeight: active
                                 ? FontWeight.w700
                                 : FontWeight.w500,
@@ -502,7 +503,7 @@ class _ReviewTabState extends State<ReviewTab> {
                         Text(
                           '${counts[state] ?? 0}',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: AppType.labelSize,
                             fontWeight: FontWeight.w700,
                             color: active
                                 ? AppColors.primary
@@ -702,7 +703,7 @@ class _ReviewTabState extends State<ReviewTab> {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           onTap: () => setState(() => _papersOpen = !_papersOpen),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
@@ -722,7 +723,7 @@ class _ReviewTabState extends State<ReviewTab> {
                         '复习资料 $count 份'
                         '${subject == '全部' ? '' : '（$subject）'}',
                         style: const TextStyle(
-                          fontSize: 14,
+                          fontSize: AppType.bodySize,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -730,7 +731,7 @@ class _ReviewTabState extends State<ReviewTab> {
                       Text(
                         summary,
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: AppType.captionSize,
                           color: AppColors.textMuted,
                         ),
                       ),
@@ -772,7 +773,7 @@ class _OverviewCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -785,12 +786,12 @@ class _OverviewCard extends StatelessWidget {
             children: [
               const Text(
                 '掌握率',
-                style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+                style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                   child: LinearProgressIndicator(
                     value: masteryRate,
                     minHeight: 6,
@@ -805,9 +806,9 @@ class _OverviewCard extends StatelessWidget {
               Text(
                 '${(masteryRate * 100).round()}%',
                 style: const TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppType.labelSize,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.success,
+                  color: AppColors.successText,
                 ),
               ),
             ],
@@ -815,7 +816,7 @@ class _OverviewCard extends StatelessWidget {
           const SizedBox(height: 3),
           const Text(
             '按当前筛选统计 · 自评「标记掌握」不计入',
-            style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+            style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
           ),
           const SizedBox(height: 12),
           SizedBox(
@@ -842,7 +843,7 @@ class _OverviewCard extends StatelessWidget {
                   ),
                   label: const Text(
                     '手工录入',
-                    style: TextStyle(fontSize: 12.5),
+                    style: TextStyle(fontSize: AppType.labelSize),
                   ),
                 ),
               ),
@@ -855,7 +856,7 @@ class _OverviewCard extends StatelessWidget {
                   ),
                   label: const Text(
                     '学习报告',
-                    style: TextStyle(fontSize: 12.5),
+                    style: TextStyle(fontSize: AppType.labelSize),
                   ),
                 ),
               ),
@@ -881,14 +882,14 @@ class _InFlightCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(14),
@@ -901,7 +902,7 @@ class _InFlightCard extends StatelessWidget {
                       Text(
                         mistake.title,
                         style: const TextStyle(
-                          fontSize: 13.5,
+                          fontSize: AppType.bodySize,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -910,7 +911,7 @@ class _InFlightCard extends StatelessWidget {
                         '${mistake.knowledgePoint.isEmpty ? mistake.subject : mistake.knowledgePoint}'
                         ' · 已重做 ${mistake.reviewRound} 轮',
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: AppType.captionSize,
                           color: AppColors.textMuted,
                         ),
                       ),
@@ -923,7 +924,7 @@ class _InFlightCard extends StatelessWidget {
                             ? '已回传，等批改'
                             : '已排进重做卷，做完在下方「复习资料」里回传',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: AppType.captionSize,
                           color: color,
                           fontWeight: FontWeight.w600,
                         ),
@@ -961,7 +962,7 @@ class _PaperCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -977,7 +978,7 @@ class _PaperCard extends StatelessWidget {
                   child: Text(
                     paper.title,
                     style: const TextStyle(
-                      fontSize: 15,
+                      fontSize: AppType.bodySize,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -995,12 +996,12 @@ class _PaperCard extends StatelessWidget {
           Text(
             '${paper.itemCount} 道题'
             '${paper.knowledgePoints.isEmpty ? '' : ' · ${paper.knowledgePoints.join('、')}'}',
-            style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
           ),
           if (paper.gradedAt != null)
             Text(
               '批改于 ${_formatDate(paper.gradedAt!)} · 通过 ${paper.passCount} / 未通过 ${paper.failCount}',
-              style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+              style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
             ),
           if (summary != null) ...[
             const SizedBox(height: 8),
@@ -1008,11 +1009,11 @@ class _PaperCard extends StatelessWidget {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: AppColors.background,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Text(
                 summary.body,
-                style: const TextStyle(fontSize: 12.5, height: 1.5),
+                style: const TextStyle(fontSize: AppType.labelSize, height: 1.5),
               ),
             ),
           ],
@@ -1029,7 +1030,7 @@ class _PaperCard extends StatelessWidget {
                   icon: const Icon(Icons.ios_share_outlined, size: 16),
                   label: const Text(
                     '导出 / 转发',
-                    style: TextStyle(fontSize: 12.5),
+                    style: TextStyle(fontSize: AppType.labelSize),
                   ),
                 ),
               ),
@@ -1056,7 +1057,7 @@ class _PaperCard extends StatelessWidget {
                   ),
                   label: Text(
                     paper.status == PaperStatus.graded ? '看报告' : '回传批改',
-                    style: const TextStyle(fontSize: 12.5),
+                    style: const TextStyle(fontSize: AppType.labelSize),
                   ),
                 ),
               ),
@@ -1077,14 +1078,14 @@ class _MasteredCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       onTap: onOpen,
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: AppColors.success.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
         ),
         child: Column(
@@ -1102,7 +1103,7 @@ class _MasteredCard extends StatelessWidget {
                   child: Text(
                     mistake.title,
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: AppType.bodySize,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -1110,7 +1111,7 @@ class _MasteredCard extends StatelessWidget {
                 Text(
                   mistake.masteredBySelf ? '自评掌握' : '检查通过',
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: AppType.captionSize,
                     color: AppColors.textMuted,
                   ),
                 ),
@@ -1122,7 +1123,7 @@ class _MasteredCard extends StatelessWidget {
                 child: Text(
                   mistake.knowledgePoint,
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: AppType.captionSize,
                     color: AppColors.textMuted,
                   ),
                 ),
@@ -1152,7 +1153,7 @@ class _EmptyCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -1162,13 +1163,13 @@ class _EmptyCard extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
           Text(
             hint,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
           ),
         ],
       ),
@@ -1217,7 +1218,7 @@ class _ReviewFlowCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -1225,12 +1226,12 @@ class _ReviewFlowCard extends StatelessWidget {
         children: [
           const Text(
             '一道错题，三步彻底解决',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 3),
           Text(
             '待复习 $pending 道 · 进行中 $inFlight 道 · 已掌握 $mastered 道',
-            style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
           ),
           const SizedBox(height: 12),
           Row(
@@ -1251,14 +1252,14 @@ class _ReviewFlowCard extends StatelessWidget {
             '看懂 ≠ 会做：讲解不单独毕业，做对变式才算一轮通过；'
             '错 ≥3 次需连续 2 轮通过，毕业只看作答证据。',
             style: TextStyle(
-                fontSize: 11.5, color: AppColors.textMuted, height: 1.45),
+                fontSize: AppType.captionSize, color: AppColors.textMuted, height: 1.45),
           ),
           const SizedBox(height: 6),
           Material(
             color: AppColors.primary.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             child: InkWell(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               onTap: onGoPending,
               child: Padding(
                 padding:
@@ -1271,9 +1272,9 @@ class _ReviewFlowCard extends StatelessWidget {
                     Text(
                       pending > 0 ? '去看待复习 ($pending) ›' : '看待复习分段 ›',
                       style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: AppType.bodySize,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.primary),
+                          color: AppColors.primaryText),
                     ),
                   ],
                 ),
@@ -1290,7 +1291,7 @@ class _ReviewFlowCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
       decoration: BoxDecoration(
         color: active ? AppColors.primary.withValues(alpha: 0.1) : AppColors.card,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(
           color: active ? AppColors.primary : AppColors.border,
           width: active ? 1.5 : 1,
@@ -1300,7 +1301,7 @@ class _ReviewFlowCard extends StatelessWidget {
         label,
         textAlign: TextAlign.center,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: AppType.captionSize,
           fontWeight: active ? FontWeight.w700 : FontWeight.w500,
           color: active ? AppColors.primary : AppColors.textMuted,
         ),

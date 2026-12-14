@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../controllers/update_controller.dart';
 import '../services/app_update_service.dart';
+import '../design/tokens.dart';
 
 /// 个人页的「版本更新」入口。
 ///
@@ -39,7 +40,7 @@ class _UpdateCardState extends State<UpdateCard> {
   @override
   Widget build(BuildContext context) {
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -49,11 +50,11 @@ class _UpdateCardState extends State<UpdateCard> {
               children: [
                 const Icon(Icons.system_update, size: 22),
                 const SizedBox(width: 8),
-                const Text('版本更新', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                const Text('版本更新', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.bodySize)),
                 const Spacer(),
                 Text(
                   UpdateController.currentVersionName,
-                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+                  style: const TextStyle(color: Colors.grey, fontSize: AppType.labelSize),
                 ),
               ],
             ),
@@ -165,13 +166,13 @@ class _UpdateDialogState extends State<UpdateDialog> {
                 padding: EdgeInsets.only(top: 8),
                 child: Text(
                   '这是测试版本，仅用于验证，不会自动提示其他客户端升级。',
-                  style: TextStyle(fontSize: 12, color: Colors.orange),
+                  style: TextStyle(fontSize: AppType.labelSize, color: Colors.orange),
                 ),
               ),
             const SizedBox(height: 10),
             Text(
               '大小 ${(widget.info.size / 1024 / 1024).toStringAsFixed(1)} MB · 下载后可以自己决定是否安装。',
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
+              style: const TextStyle(fontSize: AppType.labelSize, color: Colors.grey),
             ),
             Obx(() {
               if (c.phase.value != UpdatePhase.downloading && c.progress.value == 0) {
@@ -184,7 +185,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                   children: [
                     LinearProgressIndicator(value: p == 0 ? null : p),
                     const SizedBox(height: 4),
-                    Text('${(p * 100).round()}%', style: const TextStyle(fontSize: 11)),
+                    Text('${(p * 100).round()}%', style: const TextStyle(fontSize: AppType.captionSize)),
                   ],
                 ),
               );
@@ -195,7 +196,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                   ? const SizedBox.shrink()
                   : Padding(
                       padding: const EdgeInsets.only(top: 10),
-                      child: Text(msg, style: const TextStyle(color: Colors.red, fontSize: 12)),
+                      child: Text(msg, style: const TextStyle(color: Colors.red, fontSize: AppType.labelSize)),
                     );
             }),
             if (_downloaded != null && _installAttempted)
@@ -204,7 +205,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                 child: SelectableText(
                   '系统安装器没能拉起。APK 已下载到：\n${_downloaded!.path}\n'
                   '可以打开文件管理器手动点击安装。',
-                  style: const TextStyle(fontSize: 12),
+                  style: const TextStyle(fontSize: AppType.labelSize),
                 ),
               ),
           ],
@@ -271,7 +272,7 @@ class _BetaUpdateCardState extends State<BetaUpdateCard> {
   @override
   Widget build(BuildContext context) {
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -282,11 +283,11 @@ class _BetaUpdateCardState extends State<BetaUpdateCard> {
                 const Icon(Icons.science_outlined, size: 22),
                 const SizedBox(width: 8),
                 const Text('测试版本验证',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.bodySize)),
                 const Spacer(),
                 Text(
                   UpdateController.currentVersionName,
-                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+                  style: const TextStyle(color: Colors.grey, fontSize: AppType.labelSize),
                 ),
               ],
             ),
@@ -314,7 +315,7 @@ class _BetaUpdateCardState extends State<BetaUpdateCard> {
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(controller.message.value,
-                          style: const TextStyle(color: Colors.red, fontSize: 12)),
+                          style: const TextStyle(color: Colors.red, fontSize: AppType.labelSize)),
                     ),
                   const SizedBox(height: 12),
                   SizedBox(

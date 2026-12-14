@@ -7,6 +7,7 @@ import '../../controllers/review_controller.dart';
 import '../../models/review_model.dart';
 import '../../services/review_service.dart';
 import 'widgets/review_badges.dart';
+import '../../design/tokens.dart';
 
 /// 学习报告页（周报 / 月报）。
 ///
@@ -86,7 +87,7 @@ class _ReviewReportPageState extends State<ReviewReportPage> {
                                 child: Text(
                                   text,
                                   style: const TextStyle(
-                                    fontSize: 13,
+                                    fontSize: AppType.bodySize,
                                     height: 1.5,
                                   ),
                                 ),
@@ -138,7 +139,7 @@ class _ReviewReportPageState extends State<ReviewReportPage> {
                                 child: Text(
                                   text,
                                   style: const TextStyle(
-                                    fontSize: 13,
+                                    fontSize: AppType.bodySize,
                                     height: 1.5,
                                   ),
                                 ),
@@ -188,7 +189,7 @@ class _ReviewReportPageState extends State<ReviewReportPage> {
                 '上次归档：${_formatDateTime(stored.generatedAt)}',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: AppType.captionSize,
                   color: AppColors.textMuted,
                 ),
               ),
@@ -221,7 +222,7 @@ class _ReviewReportPageState extends State<ReviewReportPage> {
           child: Padding(
             padding: EdgeInsets.only(right: option.$1 == SummaryScope.month ? 0 : 8),
             child: InkWell(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               onTap: () => controller.setReportScope(option.$1),
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 11),
@@ -229,7 +230,7 @@ class _ReviewReportPageState extends State<ReviewReportPage> {
                   color: active
                       ? AppColors.primary.withValues(alpha: 0.1)
                       : AppColors.card,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   border: Border.all(
                     color: active ? AppColors.primary : AppColors.border,
                   ),
@@ -238,7 +239,7 @@ class _ReviewReportPageState extends State<ReviewReportPage> {
                   option.$2,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                     color: active ? AppColors.primary : AppColors.textMuted,
                   ),
@@ -255,7 +256,7 @@ class _ReviewReportPageState extends State<ReviewReportPage> {
     if (report.subjectAttempts.isEmpty) {
       return const Text(
         '本周期还没有作答记录。',
-        style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+        style: TextStyle(fontSize: AppType.bodySize, color: AppColors.textMuted),
       );
     }
     final subjects = report.subjectAttempts.keys.toList()..sort();
@@ -276,7 +277,7 @@ class _ReviewReportPageState extends State<ReviewReportPage> {
                     child: Text(
                       subject.isEmpty ? '未标注科目' : subject,
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: AppType.bodySize,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -284,7 +285,7 @@ class _ReviewReportPageState extends State<ReviewReportPage> {
                   Text(
                     '通过 $passes / 作答 $attempts',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppType.labelSize,
                       fontWeight: FontWeight.w700,
                       color: color,
                     ),
@@ -293,7 +294,7 @@ class _ReviewReportPageState extends State<ReviewReportPage> {
               ),
               const SizedBox(height: 6),
               ClipRRect(
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(AppRadius.pill),
                 child: LinearProgressIndicator(
                   value: rate,
                   minHeight: 7,
@@ -316,7 +317,7 @@ class _ReviewReportPageState extends State<ReviewReportPage> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: AppColors.danger.withValues(alpha: 0.05),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(color: AppColors.danger.withValues(alpha: 0.2)),
           ),
           child: Row(
@@ -328,7 +329,7 @@ class _ReviewReportPageState extends State<ReviewReportPage> {
                     Text(
                       point.name,
                       style: const TextStyle(
-                        fontSize: 13.5,
+                        fontSize: AppType.bodySize,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -336,7 +337,7 @@ class _ReviewReportPageState extends State<ReviewReportPage> {
                     Text(
                       '涉及 ${point.mistakeCount} 道题 · 共错 ${point.wrongCount} 次',
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: AppType.captionSize,
                         color: AppColors.textMuted,
                       ),
                     ),
@@ -367,7 +368,7 @@ class _SummaryCard extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -375,7 +376,7 @@ class _SummaryCard extends StatelessWidget {
         children: [
           Text(
             '${report.title} · ${_formatRange(report.start, report.end)}',
-            style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
           ),
           const SizedBox(height: 14),
           Row(
@@ -384,7 +385,7 @@ class _SummaryCard extends StatelessWidget {
               Text(
                 '${(report.passRate * 100).round()}',
                 style: TextStyle(
-                  fontSize: 40,
+                  fontSize: AppType.timerSize,
                   height: 1,
                   fontWeight: FontWeight.w800,
                   color: color,
@@ -395,7 +396,7 @@ class _SummaryCard extends StatelessWidget {
                 child: Text(
                   '%',
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textMuted,
                   ),
@@ -406,7 +407,7 @@ class _SummaryCard extends StatelessWidget {
                 padding: EdgeInsets.only(bottom: 6),
                 child: Text(
                   '通过率',
-                  style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: AppType.bodySize, color: AppColors.textMuted),
                 ),
               ),
               const Spacer(),
@@ -415,7 +416,7 @@ class _SummaryCard extends StatelessWidget {
                 child: Text(
                   '作答 ${report.passCount}/${report.attemptCount}',
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppType.labelSize,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -425,7 +426,7 @@ class _SummaryCard extends StatelessWidget {
           const SizedBox(height: 6),
           const Text(
             '通过率按「作答次数」计算：反复错的题做几轮，分母就记几次',
-            style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+            style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
           ),
           const SizedBox(height: 16),
           Row(
@@ -442,12 +443,12 @@ class _SummaryCard extends StatelessWidget {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: AppColors.warning.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: const Text(
                 '自评掌握占了掌握总数的一半以上。自评没有作答证据，'
                 '不计入通过率 —— 挑两道补一次实际作答，掌握率才站得住。',
-                style: TextStyle(fontSize: 12, height: 1.5),
+                style: TextStyle(fontSize: AppType.labelSize, height: 1.5),
               ),
             ),
           ],
@@ -462,7 +463,7 @@ class _SummaryCard extends StatelessWidget {
         Text(
           '$value',
           style: TextStyle(
-            fontSize: 19,
+            fontSize: AppType.titleSize,
             fontWeight: FontWeight.w700,
             color: color,
           ),
@@ -470,7 +471,7 @@ class _SummaryCard extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           label,
-          style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+          style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
         ),
       ],
     ),
@@ -489,7 +490,7 @@ class _PaperRow extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -500,7 +501,7 @@ class _PaperRow extends StatelessWidget {
                 child: Text(
                   paper.title,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -513,7 +514,7 @@ class _PaperRow extends StatelessWidget {
             paper.status == PaperStatus.graded
                 ? '${paper.itemCount} 道题 · 通过 ${paper.passCount} / 未通过 ${paper.failCount}'
                 : '${paper.itemCount} 道题 · 尚未批改',
-            style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
           ),
         ],
       ),
@@ -535,7 +536,7 @@ class _Section extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -543,13 +544,13 @@ class _Section extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
           ),
           if (subtitle != null) ...[
             const SizedBox(height: 2),
             Text(
               subtitle!,
-              style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+              style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
             ),
           ],
           const SizedBox(height: 12),

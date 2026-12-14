@@ -8,6 +8,7 @@ import '../../models/classroom_model.dart';
 import '../../models/homework_model.dart';
 import '../../services/http_classroom_repository.dart';
 import '../../widgets/roster_table.dart';
+import '../../design/tokens.dart';
 
 /// 学生端「班级」tab。
 ///
@@ -104,7 +105,7 @@ class _ClassroomTabState extends State<ClassroomTab> {
                         child: Text(
                           '选择今天要发布的作业',
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: AppType.bodySize,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -268,7 +269,7 @@ class _ClassroomTabState extends State<ClassroomTab> {
                         child: Text(
                           '当日作业',
                           style: TextStyle(
-                            color: AppColors.primary,
+                            color: AppColors.primaryText,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -302,7 +303,7 @@ class _ClassroomTabState extends State<ClassroomTab> {
                                     ? item.homeworkItems.first.inboxLabel
                                     : '班级作业（${item.homeworkItems.length} 项）',
                                 style: const TextStyle(
-                                  fontSize: 16,
+                                  fontSize: AppType.bodySize,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -322,7 +323,7 @@ class _ClassroomTabState extends State<ClassroomTab> {
                                     child: Text(
                                       // 每一项「科目：作业内容」，科目永远在最前面。
                                       '· ${hw.inboxLabel}',
-                                      style: const TextStyle(fontSize: 13),
+                                      style: const TextStyle(fontSize: AppType.bodySize),
                                     ),
                                   ),
                               ] else if (item.share.summary.isNotEmpty) ...[
@@ -413,7 +414,7 @@ class _ClassroomTabState extends State<ClassroomTab> {
                         const Text(
                           '班级公告',
                           style: TextStyle(
-                            fontSize: 17,
+                            fontSize: AppType.titleSize,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -481,14 +482,14 @@ class _NoticeScopeTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: selected ? AppColors.warning : Colors.white,
-    borderRadius: BorderRadius.circular(6),
+    borderRadius: BorderRadius.circular(AppRadius.sm),
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(AppRadius.sm),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           border: Border.all(
             color: selected
                 ? AppColors.warning
@@ -500,7 +501,7 @@ class _NoticeScopeTab extends StatelessWidget {
           label,
           style: TextStyle(
             color: selected ? Colors.white : AppColors.textMuted,
-            fontSize: 12.5,
+            fontSize: AppType.labelSize,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
@@ -523,7 +524,7 @@ class _AccentBox extends StatelessWidget {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       border: Border.all(color: color.withValues(alpha: 0.5), width: 1.2),
     ),
     child: child,
@@ -573,7 +574,7 @@ class _AnnouncementBox extends StatelessWidget {
               // 否则第二天找不到会以为被老师删了。
               '${latest.expiresAt == null ? '' : ' · 有效至 ${latest.expiresAt!.toLocal().toString().substring(0, 16)}'}'
               '${notices.length > 1 ? ' · 另有 ${notices.length - 1} 条' : ''}',
-              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+              style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
             ),
           ],
         ],
@@ -622,7 +623,7 @@ class _SectionTitle extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(2, 16, 2, 8),
     child: Text(
       text,
-      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+      style: const TextStyle(fontSize: AppType.titleSize, fontWeight: FontWeight.w700),
     ),
   );
 }

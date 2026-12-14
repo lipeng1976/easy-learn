@@ -8,6 +8,7 @@ import '../../repositories/checkin_repository.dart';
 import '../../services/data_api_client.dart';
 import '../../services/database_service.dart';
 import '../../services/homework_item_normalizer.dart';
+import '../../design/tokens.dart';
 
 /// 家长发起打卡时的范围设置。
 ///
@@ -247,7 +248,7 @@ class _CheckinSetupPageState extends State<CheckinSetupPage> {
                 const Text(
                   '输入的知识点如果还没有错题记录，孩子可能是第一次练它 —— '
                   '题目会按你选的难度出。',
-                  style: TextStyle(fontSize: 12, color: AppColors.textMuted, height: 1.4),
+                  style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted, height: 1.4),
                 ),
               ],
             ),
@@ -287,7 +288,7 @@ class _CheckinSetupPageState extends State<CheckinSetupPage> {
               padding: const EdgeInsets.only(bottom: 12),
               child: Text(
                 _tip!,
-                style: const TextStyle(color: AppColors.warning, fontSize: 13),
+                style: const TextStyle(color: AppColors.warningText, fontSize: AppType.bodySize),
               ),
             ),
           const SizedBox(height: 4),
@@ -298,7 +299,7 @@ class _CheckinSetupPageState extends State<CheckinSetupPage> {
           const SizedBox(height: 8),
           const Text(
             '出题要几秒，这段时间别退出。出好之后孩子打开打卡就能直接做。',
-            style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+            style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
           ),
         ],
       ),
@@ -326,7 +327,7 @@ class _CheckinSetupPageState extends State<CheckinSetupPage> {
           Expanded(
             child: Text(
               _seedsError!,
-              style: const TextStyle(color: AppColors.danger, fontSize: 13),
+              style: const TextStyle(color: AppColors.dangerText, fontSize: AppType.bodySize),
             ),
           ),
           TextButton(onPressed: _loadSeeds, child: const Text('重试')),
@@ -336,7 +337,7 @@ class _CheckinSetupPageState extends State<CheckinSetupPage> {
     if (_seeds.isEmpty) {
       return const Text(
         '错题本还没有知识点记录。可以直接在下面输入要练什么。',
-        style: TextStyle(color: AppColors.textMuted, fontSize: 13, height: 1.4),
+        style: TextStyle(color: AppColors.textMuted, fontSize: AppType.bodySize, height: 1.4),
       );
     }
     return Column(
@@ -348,10 +349,10 @@ class _CheckinSetupPageState extends State<CheckinSetupPage> {
             dense: true,
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
-            title: Text(seed.knowledge, style: const TextStyle(fontSize: 14)),
+            title: Text(seed.knowledge, style: const TextStyle(fontSize: AppType.bodySize)),
             subtitle: Text(
               seed.wrongCount > 0 ? '错过 ${seed.wrongCount} 次' : '还没有错题记录',
-              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+              style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
             ),
           ),
       ],
@@ -366,7 +367,7 @@ class _CheckinSetupPageState extends State<CheckinSetupPage> {
   }) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -374,12 +375,12 @@ class _CheckinSetupPageState extends State<CheckinSetupPage> {
           children: [
             Row(
               children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.bodySize)),
                 const Spacer(),
                 if (trailing != null)
                   Text(
                     trailing,
-                    style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                    style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                   ),
               ],
             ),
@@ -387,7 +388,7 @@ class _CheckinSetupPageState extends State<CheckinSetupPage> {
               const SizedBox(height: 6),
               Text(
                 subtitle,
-                style: const TextStyle(fontSize: 12, color: AppColors.textMuted, height: 1.4),
+                style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted, height: 1.4),
               ),
             ],
             const SizedBox(height: 12),

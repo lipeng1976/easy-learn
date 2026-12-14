@@ -4,6 +4,7 @@ import '../../../constants/app_colors.dart';
 import '../../../models/review_model.dart';
 import '../../../utils/day_label.dart';
 import '../../../widgets/math_text.dart';
+import '../../../design/tokens.dart';
 
 /// 一道待复习错题的卡片。
 ///
@@ -47,7 +48,7 @@ class MistakeCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       // 整卡可点：用户想「看看错在哪」时不该先去找按钮。
@@ -55,9 +56,9 @@ class MistakeCard extends StatelessWidget {
       // 所以用 `Material` 包一层透明色。
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: onExplain,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 10, 4),
@@ -72,7 +73,7 @@ class MistakeCard extends StatelessWidget {
                         mistake.title,
                         maxLines: 2,
                         style: const TextStyle(
-                          fontSize: 14.5,
+                          fontSize: AppType.bodySize,
                           fontWeight: FontWeight.w700,
                           height: 1.35,
                         ),
@@ -93,12 +94,12 @@ class MistakeCard extends StatelessWidget {
                             color: mistake.wrongCount >= 3
                                 ? AppColors.danger
                                 : AppColors.danger.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(999),
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
                           ),
                           child: Text(
                             '错 ${mistake.wrongCount} 次',
                             style: TextStyle(
-                              fontSize: 10.5,
+                              fontSize: AppType.captionSize,
                               fontWeight: FontWeight.w700,
                               color: mistake.wrongCount >= 3
                                   ? Colors.white
@@ -117,7 +118,7 @@ class MistakeCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppType.captionSize,
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -128,7 +129,7 @@ class MistakeCard extends StatelessWidget {
                     '错因：${mistake.wrongReason}',
                     maxLines: 2,
                     style: const TextStyle(
-                      fontSize: 12.5,
+                      fontSize: AppType.labelSize,
                       color: AppColors.text,
                       height: 1.5,
                     ),
@@ -142,7 +143,7 @@ class MistakeCard extends StatelessWidget {
                       icon: const Icon(Icons.lightbulb_outline, size: 16),
                       label: const Text(
                         '讲解',
-                        style: TextStyle(fontSize: 12.5),
+                        style: TextStyle(fontSize: AppType.labelSize),
                       ),
                       style: TextButton.styleFrom(
                         visualDensity: VisualDensity.compact,
@@ -153,7 +154,7 @@ class MistakeCard extends StatelessWidget {
                       icon: const Icon(Icons.auto_awesome, size: 16),
                       label: const Text(
                         '举一反三',
-                        style: TextStyle(fontSize: 12.5),
+                        style: TextStyle(fontSize: AppType.labelSize),
                       ),
                       style: TextButton.styleFrom(
                         visualDensity: VisualDensity.compact,
@@ -222,7 +223,7 @@ class MistakeCard extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: color),
           const SizedBox(width: 8),
-          Text(label, style: const TextStyle(fontSize: 13.5)),
+          Text(label, style: const TextStyle(fontSize: AppType.bodySize)),
         ],
       ),
     );

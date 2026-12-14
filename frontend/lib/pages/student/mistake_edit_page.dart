@@ -9,6 +9,7 @@ import '../../controllers/auth_controller.dart';
 import '../../controllers/review_controller.dart';
 import '../../models/review_model.dart';
 import '../../services/ai_data_source.dart';
+import '../../design/tokens.dart';
 
 /// 错题录入 / 编辑页。
 ///
@@ -289,7 +290,7 @@ class _MistakeEditPageState extends State<MistakeEditPage> {
                 child: Text(
                   '照片里有 ${candidates.length} 道题，先录哪一道？',
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -306,7 +307,7 @@ class _MistakeEditPageState extends State<MistakeEditPage> {
                         candidate.questionBody,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13.5, height: 1.45),
+                        style: const TextStyle(fontSize: AppType.bodySize, height: 1.45),
                       ),
                       subtitle: candidate.knowledgePoint.isEmpty
                           ? null
@@ -328,7 +329,7 @@ class _MistakeEditPageState extends State<MistakeEditPage> {
                 padding: EdgeInsets.fromLTRB(16, 10, 16, 14),
                 child: Text(
                   '整页批量录入还在做，目前一次录一道。',
-                  style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
                 ),
               ),
             ],
@@ -391,7 +392,7 @@ class _MistakeEditPageState extends State<MistakeEditPage> {
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('删除', style: TextStyle(color: AppColors.danger)),
+            child: const Text('删除', style: TextStyle(color: AppColors.dangerText)),
           ),
         ],
       ),
@@ -498,7 +499,7 @@ class _MistakeEditPageState extends State<MistakeEditPage> {
             Text(
               '最多 ${ReviewController.maxIntakePhotos} 张。拍照录入的题，'
               '讲解时会连同原图一起发给 AI —— 题干识别不准时它还能看图。',
-              style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+              style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
             ),
             const SizedBox(height: 16),
           ],
@@ -545,7 +546,7 @@ class _MistakeEditPageState extends State<MistakeEditPage> {
                 selected: selected,
                 selectedColor: AppColors.primary,
                 labelStyle: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppType.labelSize,
                   color: selected ? Colors.white : AppColors.text,
                   fontWeight: FontWeight.w600,
                 ),
@@ -620,7 +621,7 @@ class _MistakeEditPageState extends State<MistakeEditPage> {
               child: OutlinedButton(
                 onPressed: _saving ? null : _delete,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.danger,
+                  foregroundColor: AppColors.dangerText,
                   padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
                 child: const Text('删除这道错题'),
@@ -636,10 +637,10 @@ class _MistakeEditPageState extends State<MistakeEditPage> {
     children: [
       Text(
         text,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
       ),
       if (required)
-        const Text(' *', style: TextStyle(color: AppColors.danger, fontSize: 14)),
+        const Text(' *', style: TextStyle(color: AppColors.dangerText, fontSize: AppType.bodySize)),
     ],
   );
 
@@ -654,17 +655,17 @@ class _MistakeEditPageState extends State<MistakeEditPage> {
     onChanged: onChanged,
     decoration: InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+      hintStyle: const TextStyle(fontSize: AppType.bodySize, color: AppColors.textMuted),
       isDense: true,
       filled: true,
       fillColor: AppColors.card,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         borderSide: const BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         borderSide: const BorderSide(color: AppColors.border),
       ),
     ),
@@ -680,7 +681,7 @@ class _FormHint extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
       ),
       child: const Row(
@@ -692,7 +693,7 @@ class _FormHint extends StatelessWidget {
             child: Text(
               '手工录入的错题和作业批改出来的错题一样，会一起参与组卷、'
               '讲解和举一反三。知识点填得越准，AI 出的变式题越对路。',
-              style: TextStyle(fontSize: 12.5, height: 1.5),
+              style: TextStyle(fontSize: AppType.labelSize, height: 1.5),
             ),
           ),
         ],
@@ -736,7 +737,7 @@ class _ArchiveHint extends StatelessWidget {
           child: Text(
             text,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppType.labelSize,
               color: hasGrade ? AppColors.textMuted : AppColors.warning,
             ),
           ),
@@ -757,7 +758,7 @@ class _PhotoThumb extends StatelessWidget {
     return Stack(
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           child: SizedBox(
             width: 76,
             height: 76,

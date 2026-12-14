@@ -5,6 +5,7 @@ import '../../constants/app_colors.dart';
 import '../../controllers/auth_controller.dart';
 import '../../models/subject_scope.dart';
 import '../../utils/pop_route.dart';
+import '../../design/tokens.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -51,7 +52,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       const Text(
                         '创建伴学账号',
                         style: TextStyle(
-                          fontSize: 24,
+                          fontSize: AppType.headlineSize,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -110,7 +111,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         Text(
                           '科目决定任课老师能看哪个学科的作业，注册后可在资料里改。',
                           style: TextStyle(
-                              fontSize: 12, color: AppColors.textMuted),
+                              fontSize: AppType.labelSize, color: AppColors.textMuted),
                         ),
                       ],
                       const SizedBox(height: 18),
@@ -162,14 +163,14 @@ class _RegisterPageState extends State<RegisterPage> {
                                     TextSpan(
                                       text: '《用户协议》',
                                       style: TextStyle(
-                                        color: AppColors.primary,
+                                        color: AppColors.primaryText,
                                       ),
                                     ),
                                     TextSpan(text: '和'),
                                     TextSpan(
                                       text: '《隐私政策》',
                                       style: TextStyle(
-                                        color: AppColors.primary,
+                                        color: AppColors.primaryText,
                                       ),
                                     ),
                                   ],
@@ -251,13 +252,13 @@ class _RoleOption extends StatelessWidget {
     return Expanded(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected ? AppColors.primary : Colors.grey.shade100,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           child: Text(
             label,

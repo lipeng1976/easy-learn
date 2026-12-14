@@ -4,6 +4,7 @@ import '../constants/app_colors.dart';
 import '../services/database_service.dart';
 import '../services/exam_mistake_api.dart';
 import '../utils/pop_route.dart';
+import '../design/tokens.dart';
 
 /// 家长端「复习」页的入口按钮。
 ///
@@ -98,7 +99,7 @@ class _ExamMistakeImportEntryState extends State<ExamMistakeImportEntry> {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primaryDark,
           side: const BorderSide(color: AppColors.primary),
-          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
         ),
       ),
     );
@@ -263,7 +264,7 @@ class _ExamMistakeImportSheetState extends State<ExamMistakeImportSheet> {
               Text(
                 '把考试卷的错题 MD 放进 ima 的「${_library.folderPath}」。'
                 '导入后能直接组卷重做、举一反三。',
-                style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
               ),
               const SizedBox(height: 10),
               if (_loading)
@@ -276,7 +277,7 @@ class _ExamMistakeImportSheetState extends State<ExamMistakeImportSheet> {
                   _library.reason == 'folder_missing'
                       ? '还没在 ima 里建「${_library.folderPath}」文件夹。'
                       : '这个文件夹里还没有 MD 文件。',
-                  style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+                  style: const TextStyle(fontSize: AppType.bodySize, color: AppColors.textMuted),
                 )
               else
                 ...files.map(
@@ -285,20 +286,20 @@ class _ExamMistakeImportSheetState extends State<ExamMistakeImportSheet> {
                     margin: const EdgeInsets.only(bottom: 6),
                     decoration: BoxDecoration(
                       border: Border.all(color: AppColors.border),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         ListTile(
                           dense: true,
-                          title: Text(file.fileName, style: const TextStyle(fontSize: 13)),
+                          title: Text(file.fileName, style: const TextStyle(fontSize: AppType.bodySize)),
                           subtitle: Text(
                             file.importedCount > 0
                                 ? '已导入 ${file.importedCount} 条'
                                 : '未导入',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: AppType.captionSize,
                               color: file.importedCount > 0
                                   ? AppColors.success
                                   : AppColors.textMuted,
@@ -322,7 +323,7 @@ class _ExamMistakeImportSheetState extends State<ExamMistakeImportSheet> {
                                   onPressed: _busy ? null : () => _revoke(file),
                                   child: const Text(
                                     '撤销',
-                                    style: TextStyle(color: AppColors.danger),
+                                    style: TextStyle(color: AppColors.dangerText),
                                   ),
                                 ),
                             ],
@@ -337,7 +338,7 @@ class _ExamMistakeImportSheetState extends State<ExamMistakeImportSheet> {
                 Text(
                   _tip,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppType.labelSize,
                     color: _tipIsError ? AppColors.danger : AppColors.success,
                   ),
                 ),

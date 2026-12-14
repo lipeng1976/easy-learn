@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../constants/app_colors.dart';
 import '../../../services/focus_timer_service.dart';
 import '../../../utils/duration_text.dart';
+import '../../../design/tokens.dart';
 
 /// 卡片上的「专注计时」入口（作业 / 学习计划共用）。
 ///
@@ -47,10 +48,10 @@ class FocusTimerEntry extends StatelessWidget {
             return Material(
               color: active
                   ? AppColors.primary.withValues(alpha: 0.08)
-                  : const Color(0xFFF8FAFF),
-              borderRadius: BorderRadius.circular(12),
+                  : AppColors.timerIdleBg,
+              borderRadius: BorderRadius.circular(AppRadius.md),
               child: InkWell(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 onTap: onTap,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -73,7 +74,7 @@ class FocusTimerEntry extends StatelessWidget {
                               ? '计时已暂停'
                               : '专注计时',
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: AppType.bodySize,
                             fontWeight: FontWeight.w600,
                             color: running
                                 ? AppColors.primaryDark
@@ -85,7 +86,7 @@ class FocusTimerEntry extends StatelessWidget {
                         Text(
                           formatClock(seconds),
                           style: const TextStyle(
-                            fontSize: 14,
+                            fontSize: AppType.bodySize,
                             fontWeight: FontWeight.w600,
                             color: AppColors.primaryDark,
                           ),
@@ -94,8 +95,8 @@ class FocusTimerEntry extends StatelessWidget {
                         Text(
                           hasRecordedTime ? '再计一次' : '开始',
                           style: const TextStyle(
-                            fontSize: 12.5,
-                            color: AppColors.primary,
+                            fontSize: AppType.labelSize,
+                            color: AppColors.primaryText,
                           ),
                         ),
                       const Icon(

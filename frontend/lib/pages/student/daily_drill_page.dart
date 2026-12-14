@@ -6,6 +6,7 @@ import '../../controllers/drill_controller.dart';
 import '../../models/drill_question.dart';
 import '../../utils/drill_selector.dart';
 import '../../widgets/math_text.dart';
+import '../../design/tokens.dart';
 
 /// 学生端「每日概念训练」页。
 ///
@@ -49,7 +50,7 @@ class _DailyDrillPageState extends State<DailyDrillPage> {
                       child: Text(
                         '连续 ${controller.streak.value} 天',
                         style: const TextStyle(
-                          fontSize: 12.5,
+                          fontSize: AppType.labelSize,
                           fontWeight: FontWeight.w600,
                           color: AppColors.textMuted,
                         ),
@@ -119,7 +120,7 @@ class _HeaderCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
       ),
       child: Column(
@@ -136,9 +137,9 @@ class _HeaderCard extends StatelessWidget {
               Text(
                 '${drill.date} · 把文字翻译成数学式子',
                 style: const TextStyle(
-                  fontSize: 13.5,
+                  fontSize: AppType.bodySize,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
+                  color: AppColors.primaryText,
                 ),
               ),
             ],
@@ -149,7 +150,7 @@ class _HeaderCard extends StatelessWidget {
                 ? '已提交：答对 ${controller.correctCount}/${drill.questions.length}。往下翻可以看每题的思路。'
                 : '先读懂文字，再选式子 —— 不会算没关系，选对「哪句话该写成什么」。',
             style: const TextStyle(
-              fontSize: 12.5,
+              fontSize: AppType.labelSize,
               height: 1.5,
               color: AppColors.textMuted,
             ),
@@ -174,7 +175,7 @@ class _QuestionCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -187,14 +188,14 @@ class _QuestionCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   color: AppColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Text(
                   '第 ${index + 1} 题',
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: AppType.captionSize,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
+                    color: AppColors.primaryText,
                   ),
                 ),
               ),
@@ -206,7 +207,7 @@ class _QuestionCard extends StatelessWidget {
           MathText(
             question.stem,
             style: const TextStyle(
-              fontSize: 14.5,
+              fontSize: AppType.bodySize,
               height: 1.55,
               color: AppColors.text,
               fontWeight: FontWeight.w600,
@@ -218,7 +219,7 @@ class _QuestionCard extends StatelessWidget {
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: InkWell(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 onTap: () => controller.select(question.id, i),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -229,7 +230,7 @@ class _QuestionCard extends StatelessWidget {
                     color: selected
                         ? AppColors.primary.withValues(alpha: 0.08)
                         : AppColors.background,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     border: Border.all(
                       color: selected
                           ? AppColors.primary
@@ -252,7 +253,7 @@ class _QuestionCard extends StatelessWidget {
                         child: Text(
                           String.fromCharCode(65 + i),
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: AppType.captionSize,
                             fontWeight: FontWeight.w700,
                             color: selected
                                 ? Colors.white
@@ -265,7 +266,7 @@ class _QuestionCard extends StatelessWidget {
                         child: MathText(
                           question.options[i],
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: AppType.bodySize,
                             height: 1.4,
                             color: selected
                                 ? AppColors.primaryDark
@@ -301,7 +302,7 @@ class _ResultCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
           color: ok ? AppColors.success.withValues(alpha: 0.5) : AppColors.danger.withValues(alpha: 0.5),
         ),
@@ -320,7 +321,7 @@ class _ResultCard extends StatelessWidget {
               Text(
                 ok ? '答对了' : '答错了',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: AppType.bodySize,
                   fontWeight: FontWeight.w700,
                   color: ok ? AppColors.success : AppColors.danger,
                 ),
@@ -333,7 +334,7 @@ class _ResultCard extends StatelessWidget {
           MathText(
             question.stem,
             style: const TextStyle(
-              fontSize: 13.5,
+              fontSize: AppType.bodySize,
               height: 1.5,
               color: AppColors.textMuted,
             ),
@@ -347,7 +348,7 @@ class _ResultCard extends StatelessWidget {
                   const Text(
                     '你选的：',
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: AppType.labelSize,
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -355,8 +356,8 @@ class _ResultCard extends StatelessWidget {
                     child: MathText(
                       question.options[picked],
                       style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.danger,
+                        fontSize: AppType.bodySize,
+                        color: AppColors.dangerText,
                       ),
                     ),
                   ),
@@ -368,7 +369,7 @@ class _ResultCard extends StatelessWidget {
               Text(
                 ok ? '你选的：' : '正确答案：',
                 style: const TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppType.labelSize,
                   fontWeight: FontWeight.w700,
                   color: AppColors.text,
                 ),
@@ -377,7 +378,7 @@ class _ResultCard extends StatelessWidget {
                 child: MathText(
                   question.options[question.answerIndex],
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                     color: ok ? AppColors.success : AppColors.primaryDark,
                   ),
@@ -405,7 +406,7 @@ class _ExplainBlock extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -428,7 +429,7 @@ class _ExplainBlock extends StatelessWidget {
                 child: MathText(
                   explain.pitfall,
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppType.labelSize,
                     height: 1.5,
                     color: AppColors.text,
                   ),
@@ -451,9 +452,9 @@ class _ExplainBlock extends StatelessWidget {
           child: Text(
             label,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: AppType.labelSize,
               fontWeight: FontWeight.w700,
-              color: AppColors.primary,
+              color: AppColors.primaryText,
             ),
           ),
         ),
@@ -461,7 +462,7 @@ class _ExplainBlock extends StatelessWidget {
           child: MathText(
             value,
             style: const TextStyle(
-              fontSize: 12.5,
+              fontSize: AppType.labelSize,
               height: 1.45,
               color: AppColors.text,
             ),
@@ -497,7 +498,7 @@ class _SubmitBar extends StatelessWidget {
               children: [
                 Expanded(
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                     child: LinearProgressIndicator(
                       value: total == 0 ? 0 : done / total,
                       minHeight: 7,
@@ -512,7 +513,7 @@ class _SubmitBar extends StatelessWidget {
                 Text(
                   '已答 $done/$total',
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: AppType.labelSize,
                     fontWeight: FontWeight.w600,
                     color: AppColors.textMuted,
                   ),
@@ -563,12 +564,12 @@ class _TierTag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: AppType.captionSize,
           fontWeight: FontWeight.w700,
           color: color,
         ),
@@ -601,7 +602,7 @@ class _EmptyState extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 13.5,
+                fontSize: AppType.bodySize,
                 color: AppColors.textMuted,
               ),
             ),

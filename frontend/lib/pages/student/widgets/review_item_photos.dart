@@ -6,6 +6,7 @@ import '../../../constants/app_colors.dart';
 import '../../../models/homework_image_model.dart';
 import '../../../models/review_model.dart';
 import '../../../widgets/homework_image_viewer.dart';
+import '../../../design/tokens.dart';
 
 /// 卷内某道题的**原题照片**。
 ///
@@ -92,7 +93,7 @@ class _ReviewItemPhotosState extends State<ReviewItemPhotos> {
             padding: EdgeInsets.only(top: 8),
             child: Text(
               '原题照片暂时读不到（不影响作答与批改）',
-              style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+              style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
             ),
           );
         }
@@ -107,7 +108,7 @@ class _ReviewItemPhotosState extends State<ReviewItemPhotos> {
               Text(
                 '原题照片 · 点图看大图',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: AppType.captionSize,
                   color: AppColors.textMuted,
                 ),
               ),
@@ -170,12 +171,12 @@ class _PhotoTile extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: AppColors.background,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: AppColors.border),
             ),
             child: const Text(
               '读不到',
-              style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+              style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
             ),
           );
         }
@@ -192,7 +193,7 @@ class _PhotoTile extends StatelessWidget {
             ),
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             child: Image.memory(
               bytes,
               width: size,

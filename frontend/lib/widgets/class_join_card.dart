@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../constants/app_colors.dart';
 import '../controllers/classroom_controller.dart';
+import '../design/tokens.dart';
 
 /// 凭 8 位班级号加入班级（学生）或加入其他班级（老师）。
 ///
@@ -64,7 +65,7 @@ class _ClassJoinCardState extends State<ClassJoinCard> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,7 +81,7 @@ class _ClassJoinCardState extends State<ClassJoinCard> {
               Text(
                 _isTeacher ? '按班级号加入其他班级' : '按班级号加入班级',
                 style: const TextStyle(
-                  fontSize: 18,
+                  fontSize: AppType.titleSize,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -117,7 +118,7 @@ class _ClassJoinCardState extends State<ClassJoinCard> {
             _isTeacher
                 ? '申请后要班主任确认才进班；可加入多个班。'
                 : '输入老师给的 8 位班级号。是否要班主任确认由该班设置；如需认证，申请后要等通过。',
-            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
           ),
         ],
       ),

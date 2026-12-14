@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../constants/app_colors.dart';
+import '../design/tokens.dart';
 
 /// 计划页的听写入口卡。家长端与学生端共用 —— 同一个功能、同一个页面，
 /// 权限由 RLS 决定，不需要两套 UI 两套代码。
@@ -16,13 +17,13 @@ class DictationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
           onTap: () => Get.toNamed('/dictation'),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(color: AppColors.dictation, width: 1.5),
             ),
             child: const ListTile(

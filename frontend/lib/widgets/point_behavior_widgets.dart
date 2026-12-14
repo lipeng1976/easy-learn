@@ -6,6 +6,7 @@ import '../constants/app_colors.dart';
 import '../models/point_model.dart';
 import '../utils/pop_route.dart';
 import 'int_input_dialog.dart';
+import '../design/tokens.dart';
 
 /// 行为扣分的小组件与弹窗。
 ///
@@ -52,7 +53,7 @@ class _BehaviorNoteDialogState extends State<_BehaviorNoteDialog> {
         children: [
           Text(
             '将扣除 ${widget.points} 分。扣分会和原来一样记进积分流水，随时可查。',
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+            style: const TextStyle(color: AppColors.textMuted, fontSize: AppType.labelSize),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -169,7 +170,7 @@ class PointBehaviorTile extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       // 两行布局：扣分是「动作」，不能跟分值/开关/删除这些「配置」挤在一行。
       // 原先扣分只是一个圆形减号图标，触屏下 tooltip 不显示 → 设置看得到、
@@ -189,7 +190,7 @@ class PointBehaviorTile extends StatelessWidget {
                           child: Text(
                             behavior.name,
                             style: TextStyle(
-                              fontSize: 14,
+                              fontSize: AppType.bodySize,
                               fontWeight: FontWeight.w600,
                               color: enabled
                                   ? AppColors.text
@@ -208,7 +209,7 @@ class PointBehaviorTile extends StatelessWidget {
                       enabled ? '每次扣 ${behavior.points} 分' : '已关闭，不会扣分',
                       style: const TextStyle(
                         color: AppColors.textMuted,
-                        fontSize: 12,
+                        fontSize: AppType.labelSize,
                       ),
                     ),
                   ],
@@ -232,7 +233,7 @@ class PointBehaviorTile extends StatelessWidget {
                 child: Text(
                   '改分值 -${behavior.points}',
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: AppType.labelSize,
                     color: AppColors.textMuted,
                   ),
                 ),
@@ -267,11 +268,11 @@ class _Tag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: BoxDecoration(
         color: AppColors.textMuted.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: Text(
         text,
-        style: const TextStyle(color: AppColors.textMuted, fontSize: 10),
+        style: const TextStyle(color: AppColors.textMuted, fontSize: AppType.captionSize),
       ),
     );
   }

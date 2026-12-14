@@ -6,6 +6,7 @@ import '../../controllers/auth_controller.dart';
 import '../../controllers/chat_controller.dart';
 import '../../services/data_api_client.dart';
 import '../../utils/day_label.dart';
+import '../../design/tokens.dart';
 
 class ChatPage extends StatefulWidget {
   const ChatPage({super.key});
@@ -105,7 +106,7 @@ class _ChatPageState extends State<ChatPage> {
                               ),
                               decoration: BoxDecoration(
                                 color: mine ? AppColors.primary : Colors.white,
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(AppRadius.lg),
                                 border: Border.all(color: AppColors.border),
                               ),
                               child: Text(
@@ -129,7 +130,7 @@ class _ChatPageState extends State<ChatPage> {
                               child: Text(
                                 formatClock(message.createdAt),
                                 style: const TextStyle(
-                                  fontSize: 10,
+                                  fontSize: AppType.captionSize,
                                   color: AppColors.textMuted,
                                 ),
                               ),
@@ -186,11 +187,11 @@ class _ChatPageState extends State<ChatPage> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
           decoration: BoxDecoration(
             color: AppColors.textMuted.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
           child: Text(
             formatDayLabel(when),
-            style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
           ),
         ),
       ),
@@ -228,7 +229,7 @@ class _ChatPageState extends State<ChatPage> {
                     color: isSelected
                         ? AppColors.primary
                         : AppColors.primary.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                     border: Border.all(
                       color: isSelected
                           ? AppColors.primary
@@ -246,7 +247,7 @@ class _ChatPageState extends State<ChatPage> {
                         child: Text(
                           otherName.isNotEmpty ? otherName[0] : '?',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: AppType.labelSize,
                             color: isSelected
                                 ? AppColors.primary
                                 : Colors.white,
@@ -289,7 +290,7 @@ class _ChatPageState extends State<ChatPage> {
             const SizedBox(height: 12),
             const Text(
               '消息没能加载',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppType.bodySize),
             ),
             const SizedBox(height: 8),
             Text(

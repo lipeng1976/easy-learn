@@ -5,6 +5,7 @@ import '../../../constants/app_colors.dart';
 import '../../../controllers/review_controller.dart';
 import '../../../services/review_exporter.dart';
 import '../../../utils/pop_route.dart';
+import '../../../design/tokens.dart';
 
 /// 打开「取走这份卷子」面板：打印 / 下载 / 转发。
 ///
@@ -89,7 +90,7 @@ class _ReviewExportSheetState extends State<_ReviewExportSheet> {
                   const Expanded(
                     child: Text(
                       '取走这份卷子',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                      style: TextStyle(fontSize: AppType.titleSize, fontWeight: FontWeight.w700),
                     ),
                   ),
                   IconButton(
@@ -126,7 +127,7 @@ class _ReviewExportSheetState extends State<_ReviewExportSheet> {
               const SizedBox(height: 4),
               const Text(
                 '三种方式拿到的都是同一份 PDF：可以直接打印，也可以在手机上打开看。',
-                style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
               ),
             ],
           ),
@@ -148,7 +149,7 @@ class _AnswerToggle extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 4, 6, 4),
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         children: [
@@ -158,12 +159,12 @@ class _AnswerToggle extends StatelessWidget {
               children: [
                 Text(
                   '附带参考答案',
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w600),
                 ),
                 SizedBox(height: 2),
                 Text(
                   '关掉它就只印题目，适合让孩子先独立完成',
-                  style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
                 ),
               ],
             ),
@@ -195,12 +196,12 @@ class _ExportOption extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: AppColors.border),
             ),
             child: Row(
@@ -210,7 +211,7 @@ class _ExportOption extends StatelessWidget {
                   height: 38,
                   decoration: BoxDecoration(
                     color: AppColors.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: Icon(icon, size: 20, color: AppColors.primary),
                 ),
@@ -222,7 +223,7 @@ class _ExportOption extends StatelessWidget {
                       Text(
                         title,
                         style: const TextStyle(
-                          fontSize: 14.5,
+                          fontSize: AppType.bodySize,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -230,7 +231,7 @@ class _ExportOption extends StatelessWidget {
                       Text(
                         subtitle,
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: AppType.captionSize,
                           color: AppColors.textMuted,
                           height: 1.4,
                         ),

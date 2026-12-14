@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../models/daily_comment_model.dart';
 import '../utils/date_utils.dart';
+import '../design/tokens.dart';
 
 /// 学生端首页的「家长点评」卡片。
 ///
@@ -51,7 +52,7 @@ class ParentCommentCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,19 +61,19 @@ class ParentCommentCard extends StatelessWidget {
             children: [
               const Text(
                 '家长点评',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
               ),
               const Spacer(),
               Text(
                 stampFor(comment.createdAt, now),
-                style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
             comment.rating,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            style: const TextStyle(fontSize: AppType.titleSize, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
           Text(comment.content),

@@ -18,6 +18,7 @@ import '../../widgets/math_text.dart';
 import 'widgets/explain_figure_card.dart';
 import 'widgets/practice_figure_view.dart';
 import 'widgets/review_badges.dart';
+import '../../design/tokens.dart';
 
 /// 单题复习详情：**讲解 → 举一反三 → 过程时间线**。
 ///
@@ -152,7 +153,7 @@ class _MistakeHeaderState extends State<_MistakeHeader> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -167,7 +168,7 @@ class _MistakeHeaderState extends State<_MistakeHeader> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 15.5,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -183,8 +184,8 @@ class _MistakeHeaderState extends State<_MistakeHeader> {
                         Text(
                           _expanded ? '收起' : '展开',
                           style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.primary,
+                            fontSize: AppType.labelSize,
+                            color: AppColors.primaryText,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -208,20 +209,20 @@ class _MistakeHeaderState extends State<_MistakeHeader> {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: AppColors.background,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: MathText(
                 mistake.questionBody,
                 // 收起态两行 + 省略号：题干全文在展开区里，跑不掉。
                 maxLines: _expanded ? null : 2,
-                style: const TextStyle(fontSize: 13.5, height: 1.6),
+                style: const TextStyle(fontSize: AppType.bodySize, height: 1.6),
               ),
             ),
           ] else ...[
             const SizedBox(height: 6),
             const Text(
               '这条错题没有题干。补全后讲解会具体得多（点右上角编辑）。',
-              style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+              style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
             ),
           ],
           const SizedBox(height: 8),
@@ -266,7 +267,7 @@ class _MistakeHeaderState extends State<_MistakeHeader> {
               MathText(
                 '当时的答案：${mistake.originalAnswer}',
                 style: const TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppType.labelSize,
                   height: 1.5,
                   color: AppColors.textMuted,
                 ),
@@ -280,7 +281,7 @@ class _MistakeHeaderState extends State<_MistakeHeader> {
               MathText(
                 '当时的过程：\n${mistake.studentProcess}',
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: AppType.labelSize,
                   height: 1.6,
                   color: AppColors.textMuted,
                 ),
@@ -290,7 +291,7 @@ class _MistakeHeaderState extends State<_MistakeHeader> {
               const SizedBox(height: 4),
               MathText(
                 '错因：${mistake.wrongReason}',
-                style: const TextStyle(fontSize: 12.5, height: 1.5),
+                style: const TextStyle(fontSize: AppType.labelSize, height: 1.5),
               ),
             ],
           ],
@@ -392,7 +393,7 @@ class _ExplainTabState extends State<_ExplainTab> {
               Text(
                 explanation.knowledgePoint,
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: AppType.bodySize,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -400,7 +401,7 @@ class _ExplainTabState extends State<_ExplainTab> {
               Text(
                 explanation.position,
                 style: const TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppType.labelSize,
                   color: AppColors.textMuted,
                 ),
               ),
@@ -412,7 +413,7 @@ class _ExplainTabState extends State<_ExplainTab> {
           title: '为什么会错',
           child: MathText(
             explanation.whyWrong,
-            style: const TextStyle(fontSize: 13, height: 1.6),
+            style: const TextStyle(fontSize: AppType.bodySize, height: 1.6),
           ),
         ),
         _Block(
@@ -439,9 +440,9 @@ class _ExplainTabState extends State<_ExplainTab> {
                           child: Text(
                             '${i + 1}',
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: AppType.captionSize,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
+                              color: AppColors.primaryText,
                             ),
                           ),
                         ),
@@ -449,7 +450,7 @@ class _ExplainTabState extends State<_ExplainTab> {
                       Expanded(
                         child: MathText(
                           explanation.steps[i],
-                          style: const TextStyle(fontSize: 13, height: 1.6),
+                          style: const TextStyle(fontSize: AppType.bodySize, height: 1.6),
                         ),
                       ),
                     ],
@@ -470,11 +471,11 @@ class _ExplainTabState extends State<_ExplainTab> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('· ', style: TextStyle(fontSize: 13)),
+                        const Text('· ', style: TextStyle(fontSize: AppType.bodySize)),
                         Expanded(
                           child: MathText(
                             item,
-                            style: const TextStyle(fontSize: 13, height: 1.6),
+                            style: const TextStyle(fontSize: AppType.bodySize, height: 1.6),
                           ),
                         ),
                       ],
@@ -490,7 +491,7 @@ class _ExplainTabState extends State<_ExplainTab> {
           child: MathText(
             explanation.mnemonic,
             style: const TextStyle(
-              fontSize: 13.5,
+              fontSize: AppType.bodySize,
               height: 1.6,
               fontWeight: FontWeight.w600,
               color: AppColors.primaryDark,
@@ -510,7 +511,7 @@ class _ExplainTabState extends State<_ExplainTab> {
         const Text(
           '讲解只记录过程，不代表掌握 —— 做对并通过检查才会移出错题库。',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+          style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
         ),
       ],
     );
@@ -535,9 +536,9 @@ class _SpeechBar extends StatelessWidget {
           color: speaking
               ? AppColors.primary.withValues(alpha: 0.08)
               : AppColors.card,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             onTap: () {
               onTap();
             },
@@ -560,7 +561,7 @@ class _SpeechBar extends StatelessWidget {
                         Text(
                           speaking ? '正在朗读，点这里停止' : '朗读讲解',
                           style: const TextStyle(
-                            fontSize: 13.5,
+                            fontSize: AppType.bodySize,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -568,7 +569,7 @@ class _SpeechBar extends StatelessWidget {
                         Text(
                           speaking ? '可以边听边看下面的步骤' : '跟着听一遍，再自己推一次',
                           style: const TextStyle(
-                            fontSize: 11.5,
+                            fontSize: AppType.captionSize,
                             color: AppColors.textMuted,
                           ),
                         ),
@@ -662,12 +663,12 @@ class _PracticeTab extends StatelessWidget {
               const SizedBox(height: 12),
               const Text(
                 '还没有生成同类题',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),
               const Text(
                 'AI 会围绕这道题的知识点出 3 道变式题',
-                style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+                style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
               ),
               const SizedBox(height: 16),
               ElevatedButton.icon(
@@ -715,7 +716,7 @@ class _PracticeTab extends StatelessWidget {
               const SizedBox(height: 4),
               const Text(
                 '3 道全部做对，这道错题才算练习通过（反复错的题仍需连续两轮）。',
-                style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
               ),
             ],
           ),
@@ -749,7 +750,7 @@ class _PracticeTab extends StatelessWidget {
                             );
                           },
                     icon: const Icon(Icons.refresh, size: 16),
-                    label: const Text('换一组', style: TextStyle(fontSize: 12.5)),
+                    label: const Text('换一组', style: TextStyle(fontSize: AppType.labelSize)),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -787,7 +788,7 @@ class _PracticeTab extends StatelessWidget {
                           : submitting
                           ? '正在检查…'
                           : '提交全部（$answered/${questions.length}）',
-                      style: const TextStyle(fontSize: 12.5),
+                      style: const TextStyle(fontSize: AppType.labelSize),
                     ),
                   ),
                 ),
@@ -887,11 +888,11 @@ class _PracticeCardState extends State<_PracticeCard> {
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: AppColors.danger.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
         child: const Text(
           '这道题的选项不完整，暂时不能作答。可以换一组题，或先看讲解。',
-          style: TextStyle(fontSize: 12.5, height: 1.5),
+          style: TextStyle(fontSize: AppType.labelSize, height: 1.5),
         ),
       );
     }
@@ -1026,7 +1027,7 @@ class _PracticeCardState extends State<_PracticeCard> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -1038,14 +1039,14 @@ class _PracticeCardState extends State<_PracticeCard> {
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: AppColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Text(
                   question.difficulty,
                   style: const TextStyle(
-                    fontSize: 10.5,
+                    fontSize: AppType.captionSize,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
+                    color: AppColors.primaryText,
                   ),
                 ),
               ),
@@ -1054,7 +1055,7 @@ class _PracticeCardState extends State<_PracticeCard> {
                 child: Text(
                   question.title,
                   style: const TextStyle(
-                    fontSize: 13.5,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -1062,7 +1063,7 @@ class _PracticeCardState extends State<_PracticeCard> {
               Text(
                 _stateLabel,
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: AppType.captionSize,
                   fontWeight: FontWeight.w700,
                   color: _stateColor,
                 ),
@@ -1072,7 +1073,7 @@ class _PracticeCardState extends State<_PracticeCard> {
           const SizedBox(height: 8),
           MathText(
             question.content,
-            style: const TextStyle(fontSize: 13, height: 1.6),
+            style: const TextStyle(fontSize: AppType.bodySize, height: 1.6),
           ),
           // 配图紧跟在题干下面：题干里写着「如图」的题，图就是题目的一半。
           // 没有图就不占位 —— 留一块空白会让学生以为图加载失败了。
@@ -1088,14 +1089,14 @@ class _PracticeCardState extends State<_PracticeCard> {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: MathText(
                 // 选择题的 answer 存的是**字母**（判定要的是这个），
                 // 但学生看不懂「参考答案：A」—— 他要知道 A 是哪一项。
                 // 这里只影响展示，不动存储。
                 '参考答案：${_answerLabel(question)}',
-                style: const TextStyle(fontSize: 12.5, height: 1.5),
+                style: const TextStyle(fontSize: AppType.labelSize, height: 1.5),
               ),
             ),
           ],
@@ -1110,7 +1111,7 @@ class _PracticeCardState extends State<_PracticeCard> {
                 ),
                 label: Text(
                   _showAnswer ? '隐藏答案' : '查看答案',
-                  style: const TextStyle(fontSize: 12.5),
+                  style: const TextStyle(fontSize: AppType.labelSize),
                 ),
               ),
               const Spacer(),
@@ -1137,7 +1138,7 @@ class _PracticeCardState extends State<_PracticeCard> {
                         : const Icon(Icons.photo_camera_outlined, size: 16),
                     label: Text(
                       capturing ? '识别中…' : '拍照作答',
-                      style: const TextStyle(fontSize: 12.5),
+                      style: const TextStyle(fontSize: AppType.labelSize),
                     ),
                   );
                 }),
@@ -1169,7 +1170,7 @@ class _PracticeCardState extends State<_PracticeCard> {
                       : const Icon(Icons.check, size: 16),
                   label: Text(
                     checking ? '检查中…' : '单独检查',
-                    style: const TextStyle(fontSize: 12.5),
+                    style: const TextStyle(fontSize: AppType.labelSize),
                   ),
                 );
               }),
@@ -1253,7 +1254,7 @@ class _TimelineTab extends StatelessWidget {
                                 child: Text(
                                   entry.title,
                                   style: TextStyle(
-                                    fontSize: 13.5,
+                                    fontSize: AppType.bodySize,
                                     fontWeight: FontWeight.w700,
                                     color: color,
                                   ),
@@ -1262,7 +1263,7 @@ class _TimelineTab extends StatelessWidget {
                               Text(
                                 _formatDateTime(entry.at),
                                 style: const TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: AppType.captionSize,
                                   color: AppColors.textMuted,
                                 ),
                               ),
@@ -1280,7 +1281,7 @@ class _TimelineTab extends StatelessWidget {
                             Text(
                               entry.detail,
                               style: const TextStyle(
-                                fontSize: 12.5,
+                                fontSize: AppType.labelSize,
                                 color: AppColors.textMuted,
                                 height: 1.5,
                               ),
@@ -1323,7 +1324,7 @@ class _Block extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -1336,7 +1337,7 @@ class _Block extends StatelessWidget {
               Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: AppType.bodySize,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1362,12 +1363,12 @@ class _Chip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: AppType.captionSize,
           fontWeight: FontWeight.w600,
           color: color,
         ),
@@ -1461,7 +1462,7 @@ class _MistakePhotosState extends State<_MistakePhotos> {
             padding: EdgeInsets.only(top: 8),
             child: Text(
               '原题照片暂时读不到（不影响讲解与练习）',
-              style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+              style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
             ),
           );
         }
@@ -1520,12 +1521,12 @@ class _PhotoTile extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: AppColors.background,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: AppColors.border),
             ),
             child: const Text(
               '读不到',
-              style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+              style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
             ),
           );
         }
@@ -1542,7 +1543,7 @@ class _PhotoTile extends StatelessWidget {
             ),
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             child: Image.memory(
               bytes,
               width: 74,
@@ -1579,14 +1580,14 @@ class _ChoiceTile extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: selected
                 ? AppColors.primary.withValues(alpha: 0.08)
                 : AppColors.card,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(
               color: selected ? AppColors.primary : AppColors.border,
               width: selected ? 1.4 : 1,
@@ -1609,7 +1610,7 @@ class _ChoiceTile extends StatelessWidget {
                 child: Text(
                   letter,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: AppType.captionSize,
                     fontWeight: FontWeight.w700,
                     color: selected ? Colors.white : AppColors.textMuted,
                   ),
@@ -1619,7 +1620,7 @@ class _ChoiceTile extends StatelessWidget {
               Expanded(
                 child: MathText(
                   text,
-                  style: const TextStyle(fontSize: 13, height: 1.5),
+                  style: const TextStyle(fontSize: AppType.bodySize, height: 1.5),
                 ),
               ),
             ],
@@ -1649,13 +1650,13 @@ class _JudgeTile extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected ? accent.withValues(alpha: 0.1) : AppColors.card,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(
               color: selected ? accent : AppColors.border,
               width: selected ? 1.4 : 1,
@@ -1664,7 +1665,7 @@ class _JudgeTile extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: AppType.bodySize,
               fontWeight: FontWeight.w700,
               color: selected ? accent : AppColors.textMuted,
             ),

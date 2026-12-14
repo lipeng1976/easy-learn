@@ -18,6 +18,7 @@ import '../../widgets/point_widgets.dart';
 import '../../widgets/update_widgets.dart';
 import '../student/widgets/tts_settings_sheet.dart';
 import 'point_ledger_page.dart';
+import '../../design/tokens.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -330,7 +331,7 @@ class _AccountSecurityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -338,7 +339,7 @@ class _AccountSecurityCard extends StatelessWidget {
           children: [
             const Text(
               '账号与安全',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.bodySize),
             ),
             const SizedBox(height: 12),
             _AccountRow(
@@ -370,7 +371,7 @@ class _AccountSecurityCard extends StatelessWidget {
                         : '修改密码需要通过手机号短信验证码验证；'
                               '短信服务尚未接入，暂时无法使用。')
                   : '未绑定手机号，暂时无法通过短信修改密码。',
-              style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+              style: const TextStyle(fontSize: AppType.bodySize, color: AppColors.textMuted),
             ),
           ],
         ),
@@ -464,7 +465,7 @@ class _SignOutCardState extends State<_SignOutCard> {
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             // 对话框里这一颗才是「真退」，所以用危险色；卡片上那颗只是入口。
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            style: TextButton.styleFrom(foregroundColor: AppColors.dangerText),
             child: const Text('退出登录'),
           ),
         ],
@@ -483,7 +484,7 @@ class _SignOutCardState extends State<_SignOutCard> {
   @override
   Widget build(BuildContext context) {
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -491,7 +492,7 @@ class _SignOutCardState extends State<_SignOutCard> {
           children: [
             const Text(
               '退出当前账号',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.bodySize),
             ),
             const SizedBox(height: 8),
             Text(
@@ -506,7 +507,7 @@ class _SignOutCardState extends State<_SignOutCard> {
                 icon: const Icon(Icons.logout, size: 18),
                 label: Text(_busy ? '正在退出…' : '退出登录'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.danger,
+                  foregroundColor: AppColors.dangerText,
                 ),
               ),
             ),
@@ -514,7 +515,7 @@ class _SignOutCardState extends State<_SignOutCard> {
             const Text(
               '换账号（比如家长改成孩子的号）走这里。'
               '退出只清本机的登录凭证，服务端的数据不会被删。',
-              style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+              style: TextStyle(fontSize: AppType.bodySize, color: AppColors.textMuted),
             ),
           ],
         ),

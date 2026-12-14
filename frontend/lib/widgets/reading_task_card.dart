@@ -5,6 +5,7 @@ import '../constants/app_colors.dart';
 import '../controllers/reading_controller.dart';
 import '../models/reading_models.dart';
 import '../services/database_service.dart';
+import '../design/tokens.dart';
 
 /// 阅读任务的入口卡片（学生端 / 家长端各一处，都在**计划标签页**）。
 ///
@@ -78,7 +79,7 @@ class _ReadingTaskCardState extends State<ReadingTaskCard> {
             ? Color.alphaBlend(AppColors.success.withValues(alpha: 0.14), AppColors.card)
             : AppColors.card,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           side: highlight
               ? BorderSide(color: AppColors.success.withValues(alpha: 0.45))
               : const BorderSide(color: AppColors.border),
@@ -95,7 +96,7 @@ class _ReadingTaskCardState extends State<ReadingTaskCard> {
                   Expanded(
                     child: Text(
                       title,
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.bodySize),
                     ),
                   ),
                   _StatusPill(active: active, finished: finished),
@@ -105,14 +106,14 @@ class _ReadingTaskCardState extends State<ReadingTaskCard> {
               if (active != null) ...[
                 Text(
                   '《${active.bookTitle}》',
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppType.bodySize),
                 ),
                 const SizedBox(height: 6),
                 Row(
                   children: [
                     Expanded(
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                         child: LinearProgressIndicator(
                           // 总篇数为 0 时 progress 返回 0（不是 NaN —— 那会让
                           // 进度条直接抛异常，而整张卡消失得莫名其妙）。
@@ -127,7 +128,7 @@ class _ReadingTaskCardState extends State<ReadingTaskCard> {
                     Text(
                       '${active.doneLessons}/${active.totalLessons} 篇',
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: AppType.labelSize,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textMuted,
                       ),
@@ -142,7 +143,7 @@ class _ReadingTaskCardState extends State<ReadingTaskCard> {
                       ? '孩子每读一篇打卡一次，读到最后一篇这份任务就结束，'
                           '到时再安排下一本。'
                       : '每天一篇，没读完明天接着读，读完整本书才算完成。',
-                  style: const TextStyle(color: AppColors.textMuted, height: 1.5, fontSize: 13),
+                  style: const TextStyle(color: AppColors.textMuted, height: 1.5, fontSize: AppType.bodySize),
                 ),
                 const SizedBox(height: 12),
                 SizedBox(
@@ -162,14 +163,14 @@ class _ReadingTaskCardState extends State<ReadingTaskCard> {
               ] else if (finished != null) ...[
                 Text(
                   '《${finished.bookTitle}》已读完，共 ${finished.totalLessons} 篇。',
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: AppType.bodySize),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   widget.isParent
                       ? '可以再安排下一本书了。'
                       : '等家长安排下一本书。',
-                  style: const TextStyle(color: AppColors.textMuted, height: 1.5, fontSize: 13),
+                  style: const TextStyle(color: AppColors.textMuted, height: 1.5, fontSize: AppType.bodySize),
                 ),
                 // 读完不等于没记录：这恰恰是「看不到打卡记录」最常被发现的时候。
                 _TodayLogRow(logs: todayLogs, loading: controller.todayLogsLoading.value),
@@ -257,7 +258,7 @@ class _TodayLogRow extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: AppType.labelSize,
                   fontWeight: hasLogs ? FontWeight.w700 : FontWeight.w400,
                   color: hasLogs ? AppColors.text : AppColors.textMuted,
                 ),
@@ -270,7 +271,7 @@ class _TodayLogRow extends StatelessWidget {
                 minimumSize: const Size(0, 32),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              child: const Text('全部记录', style: TextStyle(fontSize: 12)),
+              child: const Text('全部记录', style: TextStyle(fontSize: AppType.labelSize)),
             ),
           ],
         ),
@@ -285,9 +286,9 @@ class _TodayLogRow extends StatelessWidget {
                   Text(
                     '第 ${entry.lessonNo} 篇',
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: AppType.captionSize,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
+                      color: AppColors.primaryText,
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -296,7 +297,7 @@ class _TodayLogRow extends StatelessWidget {
                       entry.displayTitle.isEmpty ? '（标题不可用）' : entry.displayTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                      style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
                     ),
                   ),
                   if (entry.readAt != null) ...[
@@ -304,7 +305,7 @@ class _TodayLogRow extends StatelessWidget {
                     Text(
                       '${entry.readAt!.hour.toString().padLeft(2, '0')}:'
                       '${entry.readAt!.minute.toString().padLeft(2, '0')}',
-                      style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                      style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
                     ),
                   ],
                 ],
@@ -315,7 +316,7 @@ class _TodayLogRow extends StatelessWidget {
             padding: const EdgeInsets.only(left: 21),
             child: Text(
               '今天还有 ${logs.length - 3} 篇，见「全部记录」',
-              style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+              style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
             ),
           ),
       ],
@@ -345,11 +346,11 @@ class _StatusPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Text(
         label,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color),
+        style: TextStyle(fontSize: AppType.captionSize, fontWeight: FontWeight.w800, color: color),
       ),
     );
   }

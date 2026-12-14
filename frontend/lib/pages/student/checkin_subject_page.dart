@@ -8,6 +8,7 @@ import '../../repositories/checkin_repository.dart';
 import '../../services/database_service.dart';
 import '../../utils/checkin_label.dart';
 import '../../widgets/checkin_result_paper_card.dart';
+import '../../design/tokens.dart';
 
 /// 某一科的**已完成打卡记录**（学生端「已完成」色块点进来的页面）。
 ///
@@ -209,12 +210,12 @@ class _CheckinSubjectPageState extends State<CheckinSubjectPage> {
         const SizedBox(width: 8),
         Text(
           widget.subject,
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color),
+          style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w800, color: color),
         ),
         const SizedBox(width: 8),
         Text(
           '共 $_total 份',
-          style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+          style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
         ),
       ],
     );
@@ -233,15 +234,15 @@ class _CheckinSubjectPageState extends State<CheckinSubjectPage> {
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: () => setState(() => _openId = quiz.id),
           child: Container(
             padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
             decoration: BoxDecoration(
               border: Border.all(color: color.withValues(alpha: 0.28)),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
             child: Row(
               children: [
@@ -251,12 +252,12 @@ class _CheckinSubjectPageState extends State<CheckinSubjectPage> {
                     children: [
                       Text(
                         meta,
-                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                        style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         result == null ? '没有成绩存档' : '做完 ${result.total} 题',
-                        style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                        style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
                       ),
                     ],
                   ),
@@ -265,12 +266,12 @@ class _CheckinSubjectPageState extends State<CheckinSubjectPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                   child: Text(
                     score,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppType.labelSize,
                       fontWeight: FontWeight.w800,
                       color: color,
                     ),
@@ -291,7 +292,7 @@ class _CheckinSubjectPageState extends State<CheckinSubjectPage> {
       padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -300,13 +301,13 @@ class _CheckinSubjectPageState extends State<CheckinSubjectPage> {
           const SizedBox(height: 10),
           Text(
             '还没有做完的${widget.subject}打卡',
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
           const Text(
             '交卷之后会出现在这里，可以回来翻每一套的答案',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+            style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
           ),
         ],
       ),
@@ -337,12 +338,12 @@ class _CheckinSubjectPageState extends State<CheckinSubjectPage> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.warning.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
       ),
       child: Text(
         _error!,
-        style: const TextStyle(fontSize: 12.5, color: AppColors.warning),
+        style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.warningText),
       ),
     );
   }
@@ -358,7 +359,7 @@ class _CheckinSubjectPageState extends State<CheckinSubjectPage> {
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: InkWell(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             onTap: () => setState(() => _openId = null),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
@@ -369,7 +370,7 @@ class _CheckinSubjectPageState extends State<CheckinSubjectPage> {
                   Text(
                     '记录列表（共 $_total 套）',
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: AppType.bodySize,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textMuted,
                     ),
@@ -383,27 +384,27 @@ class _CheckinSubjectPageState extends State<CheckinSubjectPage> {
           const Text('这一套没有成绩存档')
         else ...[
           Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Row(
                 children: [
                   Text(
                     '${result.score}',
-                    style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w900),
+                    style: const TextStyle(fontSize: AppType.timerSize, fontWeight: FontWeight.w900),
                   ),
                   const SizedBox(width: 4),
                   Padding(
                     padding: const EdgeInsets.only(top: 14),
                     child: Text(
                       '/ ${result.total}',
-                      style: const TextStyle(fontSize: 18, color: AppColors.textMuted),
+                      style: const TextStyle(fontSize: AppType.titleSize, color: AppColors.textMuted),
                     ),
                   ),
                   const Spacer(),
                   Text(
                     checkinShortDate(quiz.quizDate),
-                    style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                    style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                   ),
                 ],
               ),

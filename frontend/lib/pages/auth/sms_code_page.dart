@@ -10,6 +10,7 @@ import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/sms_gateway.dart';
 import '../../utils/pop_route.dart';
+import '../../design/tokens.dart';
 
 /// 短信验证码页。**一个页面承载两种用途**（登录 / 重置密码）。
 ///
@@ -175,7 +176,7 @@ class _SmsCodePageState extends State<SmsCodePage> {
             padding: const EdgeInsets.all(24),
             child: Card(
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -187,7 +188,7 @@ class _SmsCodePageState extends State<SmsCodePage> {
                       Text(
                         title,
                         style: const TextStyle(
-                          fontSize: 24,
+                          fontSize: AppType.headlineSize,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -273,11 +274,11 @@ class _SmsCodePageState extends State<SmsCodePage> {
                         width: double.infinity,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
+                            backgroundColor: AppColors.primaryText,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
                           ),
                           // 未接入时**禁用按钮，但不禁用入口**：
@@ -328,7 +329,7 @@ class _SmsUnavailableBanner extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.warning.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.warning.withValues(alpha: 0.5)),
       ),
       child: const Row(
@@ -340,7 +341,7 @@ class _SmsUnavailableBanner extends StatelessWidget {
             child: Text(
               '短信服务尚未接入，暂时无法发送验证码。\n'
               '接入短信网关并开通后，本页会自动启用。',
-              style: TextStyle(fontSize: 13, color: AppColors.text),
+              style: TextStyle(fontSize: AppType.bodySize, color: AppColors.text),
             ),
           ),
         ],

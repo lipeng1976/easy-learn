@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../constants/app_colors.dart';
 import '../controllers/ai_status_controller.dart';
+import '../design/tokens.dart';
 
 /// AI 降级提示条。
 ///
@@ -32,8 +33,8 @@ class AiDegradedBanner extends StatelessWidget {
                 margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                 padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF6E5),
-                  borderRadius: BorderRadius.circular(10),
+                  color: AppColors.warningSurface,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   border: Border.all(color: AppColors.warning.withValues(alpha: 0.45)),
                 ),
                 child: Row(
@@ -44,7 +45,7 @@ class AiDegradedBanner extends StatelessWidget {
                       child: Icon(
                         Icons.cloud_off_outlined,
                         size: 18,
-                        color: Color(0xFF8A5A00),
+                        color: AppColors.warningInk,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -55,16 +56,16 @@ class AiDegradedBanner extends StatelessWidget {
                           const Text(
                             '本次为离线参考结果',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppType.bodySize,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF8A5A00),
+                              color: AppColors.warningInk,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             event.reason,
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: AppType.labelSize,
                               height: 1.4,
                               color: AppColors.textMuted,
                             ),
@@ -80,8 +81,8 @@ class AiDegradedBanner extends StatelessWidget {
                         child: Text(
                           '已 ${status.totalCount.value} 次',
                           style: const TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF8A5A00),
+                            fontSize: AppType.captionSize,
+                            color: AppColors.warningInk,
                           ),
                         ),
                       ),

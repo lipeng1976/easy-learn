@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../controllers/word_drill_controller.dart';
 import '../../models/word_checkin.dart';
 import '../../services/word_tts.dart';
+import '../../design/tokens.dart';
 
 /// 学生端「英语单词打卡」：一天一组、断网可答、本机立即出分。
 ///
@@ -64,7 +65,7 @@ class _WordDrillPageState extends State<WordDrillPage> {
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
                     child: Text(
                       message,
-                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                      style: TextStyle(fontSize: AppType.labelSize, color: Colors.grey.shade600),
                     ),
                   ),
           ),
@@ -154,7 +155,7 @@ class _Header extends StatelessWidget {
                 child: Text(
                   hint!,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppType.labelSize,
                     color: Theme.of(context).colorScheme.onPrimaryContainer,
                   ),
                 ),
@@ -215,7 +216,7 @@ class _QuestionCard extends StatelessWidget {
                   Text(
                     '${index + 1}. ${question.stem}',
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: AppType.bodySize,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -273,7 +274,7 @@ class _OptionTile extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 6),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             decoration: BoxDecoration(
@@ -285,7 +286,7 @@ class _OptionTile extends StatelessWidget {
                     ? Theme.of(context).colorScheme.primary
                     : Colors.grey.shade300,
               ),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Row(
               children: [
@@ -322,7 +323,7 @@ class _ResultCard extends StatelessWidget {
           children: [
             Text(
               '${index + 1}. ${question.stem}',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             for (var i = 0; i < question.options.length; i += 1)
@@ -344,7 +345,7 @@ class _ResultCard extends StatelessWidget {
               '你的答案：${question.picked.trim().isEmpty ? '未作答' : question.picked} · '
               '正确答案：${question.answer}（${question.word} = ${question.primaryMeaning}）',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppType.labelSize,
                 color: question.correct ? Colors.green.shade800 : Colors.red.shade700,
                 fontWeight: FontWeight.w600,
               ),

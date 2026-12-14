@@ -8,6 +8,7 @@ import '../../services/local_seed_service.dart';
 import 'mistake_detail_page.dart';
 import 'mistake_edit_page.dart';
 import 'widgets/mistake_card.dart';
+import '../../design/tokens.dart';
 
 /// 本页的数据入口。
 ///
@@ -112,7 +113,7 @@ class _HomeworkMistakesPageState extends State<HomeworkMistakesPage> {
                     ? '共 ${mistakes.length} 道错题'
                     : '《${widget.homeworkTitle}》· 共 ${mistakes.length} 道错题',
                 style: const TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppType.labelSize,
                   color: AppColors.textMuted,
                 ),
               ),
@@ -183,13 +184,13 @@ class _StateCard extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
             Text(
               hint,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+              style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
             ),
             if (action != null) ...[const SizedBox(height: 8), action!],
           ],

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../models/study_plan_checkin_model.dart';
 import '../../models/study_plan_model.dart';
+import '../../design/tokens.dart';
 
 /// 计划从开始日到今天（不超过结束日）应执行的次数
 int planScheduledCountUntilToday(StudyPlanModel plan, {DateTime? today}) {
@@ -79,7 +80,7 @@ class PlanExecutionSection extends StatelessWidget {
                           icon: const Icon(Icons.check_circle, size: 18),
                           label: const Text('今日已打卡（点此可撤销）'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.success,
+                            foregroundColor: AppColors.successText,
                             side: const BorderSide(color: AppColors.success),
                           ),
                         )
@@ -88,7 +89,7 @@ class PlanExecutionSection extends StatelessWidget {
                           icon: const Icon(Icons.task_alt, size: 18),
                           label: const Text('今日打卡'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
+                            backgroundColor: AppColors.primaryText,
                             foregroundColor: Colors.white,
                           ),
                         ),
@@ -102,7 +103,7 @@ class PlanExecutionSection extends StatelessWidget {
                     color:
                         (checkedToday ? AppColors.success : AppColors.warning)
                             .withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -136,7 +137,7 @@ class PlanExecutionSection extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
                 child: LinearProgressIndicator(
                   value: progress.clamp(0.0, 1.0),
                   minHeight: 8,
@@ -198,7 +199,7 @@ class _RecentWeekStrip extends StatelessWidget {
               Text(
                 labels[date.weekday - 1],
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: AppType.captionSize,
                   color: isToday ? AppColors.primary : AppColors.textMuted,
                   fontWeight: isToday ? FontWeight.w700 : FontWeight.normal,
                 ),

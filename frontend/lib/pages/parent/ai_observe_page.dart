@@ -9,6 +9,7 @@ import '../../models/ai_metrics_model.dart';
 import '../../services/ai_config.dart';
 import '../../services/database_service.dart';
 import 'widgets/child_selector.dart';
+import '../../design/tokens.dart';
 
 /// 运行观察：**这个系统在真实运行里是什么样子**。
 ///
@@ -199,7 +200,7 @@ class _AiObservePageState extends State<AiObservePage> {
           const SizedBox(height: 12),
           const Text(
             '失败分类',
-            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppType.bodySize),
           ),
           const SizedBox(height: 6),
           ...metrics.byCode.entries.map(
@@ -208,7 +209,7 @@ class _AiObservePageState extends State<AiObservePage> {
               child: Text(
                 '${_codeLabel(entry.key)}　${entry.value} 次',
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: AppType.labelSize,
                   color: AppColors.textMuted,
                 ),
               ),
@@ -218,7 +219,7 @@ class _AiObservePageState extends State<AiObservePage> {
         const SizedBox(height: 12),
         Text(
           metrics.scopeNote,
-          style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+          style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
         ),
       ],
     );
@@ -247,14 +248,14 @@ class _AiObservePageState extends State<AiObservePage> {
           children: [
             const Text(
               '成本',
-              style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+              style: TextStyle(fontSize: AppType.bodySize, color: AppColors.textMuted),
             ),
             const SizedBox(width: 8),
             Text(
               '$prefix${totals.cost!.toStringAsFixed(4)} '
               '${metrics.pricing.currency}',
               style: const TextStyle(
-                fontSize: 22,
+                fontSize: AppType.headlineSize,
                 fontWeight: FontWeight.w700,
                 color: AppColors.text,
               ),
@@ -271,7 +272,7 @@ class _AiObservePageState extends State<AiObservePage> {
                 '${item.label}：${item.modelCalls} 次　'
                 '${item.cost == null ? '未配单价' : '${item.cost!.toStringAsFixed(4)} ${metrics.pricing.currency}'}',
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: AppType.labelSize,
                   color: AppColors.textMuted,
                 ),
               ),
@@ -282,7 +283,7 @@ class _AiObservePageState extends State<AiObservePage> {
           const SizedBox(height: 8),
           Text(
             metrics.costNote!,
-            style: const TextStyle(fontSize: 11, color: AppColors.warning),
+            style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.warningText),
           ),
         ],
       ],
@@ -324,7 +325,7 @@ class _AiObservePageState extends State<AiObservePage> {
                           ? '无'
                           : '${(summary.consistencyRate! * 100).toStringAsFixed(0)}%',
                       style: const TextStyle(
-                        fontSize: 24,
+                        fontSize: AppType.headlineSize,
                         fontWeight: FontWeight.w700,
                         color: AppColors.text,
                       ),
@@ -335,7 +336,7 @@ class _AiObservePageState extends State<AiObservePage> {
                           ? '暂无可比样本'
                           : '${summary.agree} / ${summary.compared} 次可比判定一致',
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: AppType.labelSize,
                         color: AppColors.textMuted,
                       ),
                     ),
@@ -359,7 +360,7 @@ class _AiObservePageState extends State<AiObservePage> {
                   '规则说「判不了」是它诚实，把它算成分歧会得出'
                   '「规则很差劲」的假象，进而把本来能零成本判定的题继续推给模型。\n'
                   '分歧的那部分才是模型值这份钱的地方。',
-                  style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
                 ),
               ],
             ),
@@ -401,7 +402,7 @@ class _AiObservePageState extends State<AiObservePage> {
                             Text(
                               event.operation,
                               style: const TextStyle(
-                                fontSize: 13,
+                                fontSize: AppType.bodySize,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.text,
                               ),
@@ -414,13 +415,13 @@ class _AiObservePageState extends State<AiObservePage> {
                               ),
                               decoration: BoxDecoration(
                                 color: AppColors.warning.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(AppRadius.sm),
                               ),
                               child: Text(
                                 event.code.isEmpty ? '未分类' : event.code,
                                 style: const TextStyle(
-                                  fontSize: 10,
-                                  color: AppColors.warning,
+                                  fontSize: AppType.captionSize,
+                                  color: AppColors.warningText,
                                 ),
                               ),
                             ),
@@ -428,7 +429,7 @@ class _AiObservePageState extends State<AiObservePage> {
                             Text(
                               _time(event.at),
                               style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: AppType.captionSize,
                                 color: AppColors.textMuted,
                               ),
                             ),
@@ -438,7 +439,7 @@ class _AiObservePageState extends State<AiObservePage> {
                         Text(
                           event.reason,
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: AppType.labelSize,
                             color: AppColors.textMuted,
                           ),
                         ),
@@ -456,14 +457,14 @@ class _AiObservePageState extends State<AiObservePage> {
       Text(
         value,
         style: const TextStyle(
-          fontSize: 17,
+          fontSize: AppType.titleSize,
           fontWeight: FontWeight.w700,
           color: AppColors.text,
         ),
       ),
       Text(
         label,
-        style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+        style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
       ),
     ],
   );
@@ -507,7 +508,7 @@ class _Card extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -522,7 +523,7 @@ class _Card extends StatelessWidget {
                     Text(
                       title,
                       style: const TextStyle(
-                        fontSize: 15,
+                        fontSize: AppType.bodySize,
                         fontWeight: FontWeight.w700,
                         color: AppColors.text,
                       ),
@@ -533,7 +534,7 @@ class _Card extends StatelessWidget {
                         child: Text(
                           subtitle!,
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: AppType.captionSize,
                             color: AppColors.textMuted,
                           ),
                         ),
@@ -573,7 +574,7 @@ class _Note extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: TextStyle(fontSize: 12, height: 1.5, color: color),
+            style: TextStyle(fontSize: AppType.labelSize, height: 1.5, color: color),
           ),
         ),
       ],

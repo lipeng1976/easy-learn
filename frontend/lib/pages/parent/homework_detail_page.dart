@@ -12,6 +12,7 @@ import '../../widgets/grading_source_chip.dart';
 import '../../widgets/homework_image_viewer.dart';
 import '../../widgets/math_text.dart';
 import '../../widgets/homework_status.dart';
+import '../../design/tokens.dart';
 
 /// 家长端作业详情页。
 ///
@@ -64,14 +65,14 @@ class HomeworkDetailPage extends StatelessWidget {
             children: [
               Text(
                 homework.title,
-                style: const TextStyle(fontSize: 16),
+                style: const TextStyle(fontSize: AppType.bodySize),
                 overflow: TextOverflow.ellipsis,
               ),
               if (childName != null)
                 Text(
                   childName,
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: AppType.captionSize,
                     color: AppColors.textMuted,
                   ),
                 ),
@@ -123,7 +124,7 @@ class _SubmissionBanner extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: accent.withValues(alpha: 0.09),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: accent.withValues(alpha: 0.35)),
       ),
       child: Column(
@@ -141,7 +142,7 @@ class _SubmissionBanner extends StatelessWidget {
                 child: Text(
                   submitted ? '孩子已提交' : '孩子尚未提交',
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                     color: accent,
                   ),
@@ -158,7 +159,7 @@ class _SubmissionBanner extends StatelessWidget {
                 // 家长需要的是「交了没有 / 什么时候交的」，而这行上面已经答了。
                 // 见 `doc/open-items.md` B26。
                 : '孩子提交后，这里会显示提交时间',
-            style: const TextStyle(fontSize: 13, color: AppColors.text),
+            style: const TextStyle(fontSize: AppType.bodySize, color: AppColors.text),
           ),
           const SizedBox(height: 4),
           Text(
@@ -166,7 +167,7 @@ class _SubmissionBanner extends StatelessWidget {
                 ? (submitted ? '本次未上传作业附件' : '暂无作业附件')
                 : '共 $summary'
                       '${batches.length > 1 ? '，分 ${batches.length} 次提交' : ''}',
-            style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
           ),
           // 没有批改结果时，家长第一眼就会想「怎么没批」。
           // 答案必须出现在他看的第一块里，而不是折叠在下面那张信息表里 ——
@@ -193,7 +194,7 @@ class _SubmissionBanner extends StatelessWidget {
                       HomeworkGradingMode.auto => '',
                     },
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: AppType.labelSize,
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -284,7 +285,7 @@ class _PhotoSection extends StatelessWidget {
       title: '作业附件',
       trailing: Text(
         '点开可查看或播放',
-        style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+        style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -302,14 +303,14 @@ class _PhotoSection extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: AppColors.primary.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
                       ),
                       child: Text(
                         i == 0 ? '最近一次提交' : '第 ${batches.length - i} 次提交',
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: AppType.captionSize,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
+                          color: AppColors.primaryText,
                         ),
                       ),
                     ),
@@ -318,7 +319,7 @@ class _PhotoSection extends StatelessWidget {
                       '${_formatDateTime(batches[i].submittedAt)} · '
                       '${attachmentSummary(batches[i].images)}',
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: AppType.captionSize,
                         color: AppColors.textMuted,
                       ),
                     ),
@@ -364,14 +365,14 @@ class _AiResultSection extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: AppColors.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: Text(
                     '${homework.score} 分',
                     style: const TextStyle(
-                      fontSize: 18,
+                      fontSize: AppType.titleSize,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
+                      color: AppColors.primaryText,
                     ),
                   ),
                 ),
@@ -382,7 +383,7 @@ class _AiResultSection extends StatelessWidget {
                       ? '发现 ${homework.wrongCount} 道错题，已进入孩子的错题本'
                       : '未发现错题',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w600,
                     color: hasMistakes
                         ? AppColors.danger
@@ -399,12 +400,12 @@ class _AiResultSection extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: AppColors.background,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Text(
                 homework.summary,
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: AppType.bodySize,
                   color: AppColors.text,
                   height: 1.6,
                 ),
@@ -431,15 +432,15 @@ class _MistakeSection extends StatelessWidget {
           : Text(
               '${mistakes.length} 道',
               style: const TextStyle(
-                fontSize: 12,
+                fontSize: AppType.labelSize,
                 fontWeight: FontWeight.w700,
-                color: AppColors.danger,
+                color: AppColors.dangerText,
               ),
             ),
       child: mistakes.isEmpty
           ? const Text(
               '这份作业没有产生错题记录。',
-              style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+              style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
             )
           : Column(
               children: [
@@ -463,7 +464,7 @@ class _MistakeRow extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -474,7 +475,7 @@ class _MistakeRow extends StatelessWidget {
                 child: Text(
                   mistake.title,
                   style: const TextStyle(
-                    fontSize: 13.5,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -486,12 +487,12 @@ class _MistakeRow extends StatelessWidget {
                           ? AppColors.success
                           : AppColors.warning)
                       .withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: Text(
                   mistake.state == ReviewState.mastered ? '已掌握' : '待复习',
                   style: TextStyle(
-                    fontSize: 10.5,
+                    fontSize: AppType.captionSize,
                     fontWeight: FontWeight.w700,
                     color: mistake.state == ReviewState.mastered
                         ? AppColors.success
@@ -507,13 +508,13 @@ class _MistakeRow extends StatelessWidget {
           // 「错因」恰恰全是算式 —— 不渲染等于让这一块读不懂。
           MathText(
             '孩子的作答：${mistake.originalAnswer}',
-            style: const TextStyle(fontSize: 12.5, height: 1.5, color: AppColors.text),
+            style: const TextStyle(fontSize: AppType.labelSize, height: 1.5, color: AppColors.text),
           ),
           const SizedBox(height: 4),
           MathText(
             '错因：${mistake.wrongReason}',
             style: const TextStyle(
-              fontSize: 12.5,
+              fontSize: AppType.labelSize,
               color: AppColors.textMuted,
               height: 1.5,
             ),
@@ -534,7 +535,7 @@ class _ReadOnlyNote extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: const Row(
         children: [
@@ -544,7 +545,7 @@ class _ReadOnlyNote extends StatelessWidget {
             child: Text(
               '家长端为只读视图：你可以查看提交记录、附件与批改结果，'
               '但不能代替孩子提交或修改作业内容。',
-              style: TextStyle(fontSize: 11.5, color: AppColors.text),
+              style: TextStyle(fontSize: AppType.captionSize, color: AppColors.text),
             ),
           ),
         ],
@@ -567,7 +568,7 @@ class _SectionCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -579,7 +580,7 @@ class _SectionCard extends StatelessWidget {
                 child: Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -616,14 +617,14 @@ class _InfoRow extends StatelessWidget {
             width: 76,
             child: Text(
               label,
-              style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+              style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
             ),
           ),
           Expanded(
             child: Text(
               value,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: AppType.bodySize,
                 // 没值的那一行**连字重一起降**：只改颜色的话，加粗的灰字
                 // 看着仍像一个被强调的结论。
                 fontWeight: muted ? FontWeight.w400 : FontWeight.w600,

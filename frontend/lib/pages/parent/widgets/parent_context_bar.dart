@@ -4,6 +4,7 @@ import '../../../constants/app_colors.dart';
 import '../../../constants/grades.dart';
 import '../../../controllers/parent_controller.dart';
 import 'child_selector.dart';
+import '../../../design/tokens.dart';
 
 /// 家长端**常驻孩子上下文条**：顶栏下方第二行，48dp。
 ///
@@ -72,13 +73,13 @@ class ParentContextBar extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Text(
               name.isEmpty ? '?' : name.substring(0, 1),
               style: const TextStyle(
-                color: AppColors.primary,
-                fontSize: 12,
+                color: AppColors.primaryText,
+                fontSize: AppType.labelSize,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -96,7 +97,7 @@ class ParentContextBar extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w800,
                     color: AppColors.text,
                   ),
@@ -107,7 +108,7 @@ class ParentContextBar extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 10.5,
+                    fontSize: AppType.captionSize,
                     color: AppColors.textMuted,
                   ),
                 ),
@@ -134,7 +135,7 @@ class ParentContextBar extends StatelessWidget {
           const SizedBox(width: 2),
           Text(
             lastUpdatedAt == null ? '尚未更新' : '更新于 ${_hhmm(lastUpdatedAt!)}',
-            style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
           ),
         ],
       ),

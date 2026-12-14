@@ -8,6 +8,7 @@ import '../controllers/parent_controller.dart';
 import '../repositories/ima_repository.dart';
 import '../services/data_api_client.dart';
 import '../services/database_service.dart';
+import '../design/tokens.dart';
 
 /// 「ima 知识库同步」入口卡（仅云端模式可见）。
 ///
@@ -101,7 +102,7 @@ class _ImaSyncCardState extends State<ImaSyncCard> {
     if (_status?.isFeatureEnabled == false) return const SizedBox.shrink();
     final (label, color) = _badge;
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -111,7 +112,7 @@ class _ImaSyncCardState extends State<ImaSyncCard> {
               children: [
                 const Text(
                   'ima 知识库同步',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.bodySize),
                 ),
                 const Spacer(),
                 if (!_loading)
@@ -120,7 +121,7 @@ class _ImaSyncCardState extends State<ImaSyncCard> {
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: color.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
                     ),
                     child: Text(
                       label,

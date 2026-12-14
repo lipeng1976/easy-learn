@@ -8,6 +8,7 @@ import '../../services/local_seed_service.dart';
 import '../../widgets/math_text.dart';
 import '../student/widgets/review_badges.dart';
 import '../student/widgets/review_item_photos.dart';
+import '../../design/tokens.dart';
 
 /// 家长端「复习资料」的卷内预览 —— **只读**。
 ///
@@ -130,13 +131,13 @@ class _ParentReviewPaperPageState extends State<ParentReviewPaperPage> {
                 const Expanded(
                   child: Text(
                     '卷内题目（快照）',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
                   ),
                 ),
                 Text(
                   '${items.length} 道',
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppType.labelSize,
                     color: AppColors.textMuted,
                   ),
                 ),
@@ -145,7 +146,7 @@ class _ParentReviewPaperPageState extends State<ParentReviewPaperPage> {
             const SizedBox(height: 4),
             const Text(
               '题目在组卷时已冻结，之后改错题不会改这份卷子。',
-              style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+              style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
             ),
             const SizedBox(height: 10),
             for (var i = 0; i < items.length; i++)
@@ -176,7 +177,7 @@ class _HeaderCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -188,7 +189,7 @@ class _HeaderCard extends StatelessWidget {
                 child: Text(
                   paper.title,
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -200,7 +201,7 @@ class _HeaderCard extends StatelessWidget {
           Text(
             '${paper.itemCount} 道题'
             '${paper.knowledgePoints.isEmpty ? '' : ' · ${paper.knowledgePoints.join('、')}'}',
-            style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
           ),
           if (paper.gradedAt != null) ...[
             const SizedBox(height: 8),
@@ -208,8 +209,8 @@ class _HeaderCard extends StatelessWidget {
               '通过 ${paper.passCount} · 未通过 ${paper.failCount}'
               ' · 通过率 ${(paper.passRate * 100).round()}%',
               style: const TextStyle(
-                fontSize: 12.5,
-                color: AppColors.success,
+                fontSize: AppType.labelSize,
+                color: AppColors.successText,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -265,7 +266,7 @@ class _StatusHint extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Row(
@@ -277,7 +278,7 @@ class _StatusHint extends StatelessWidget {
             child: Text(
               text,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: AppType.labelSize,
                 height: 1.5,
                 color: AppColors.text,
               ),
@@ -317,7 +318,7 @@ class _ItemCard extends StatelessWidget {
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -332,15 +333,15 @@ class _ItemCard extends StatelessWidget {
                 margin: const EdgeInsets.only(right: 8, top: 1),
                 decoration: BoxDecoration(
                   color: AppColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Center(
                   child: Text(
                     '${index + 1}',
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppType.captionSize,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
+                      color: AppColors.primaryText,
                     ),
                   ),
                 ),
@@ -351,7 +352,7 @@ class _ItemCard extends StatelessWidget {
                 child: MathText(
                   item.questionTitle,
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                     height: 1.4,
                   ),
@@ -361,7 +362,7 @@ class _ItemCard extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: AppType.captionSize,
                   fontWeight: FontWeight.w700,
                   color: color,
                 ),
@@ -378,7 +379,7 @@ class _ItemCard extends StatelessWidget {
             MathText(
               item.questionBody,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: AppType.labelSize,
                 height: 1.6,
                 color: AppColors.text,
               ),
@@ -401,11 +402,11 @@ class _ItemCard extends StatelessWidget {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: MathText(
                 '参考答案：${item.answerKey}',
-                style: const TextStyle(fontSize: 12.5, height: 1.5),
+                style: const TextStyle(fontSize: AppType.labelSize, height: 1.5),
               ),
             ),
           ],
@@ -430,7 +431,7 @@ class _Line extends StatelessWidget {
     return RichText(
       text: TextSpan(
         style: const TextStyle(
-          fontSize: 12.5,
+          fontSize: AppType.labelSize,
           height: 1.5,
           color: AppColors.text,
         ),
@@ -461,13 +462,13 @@ class _EmptyBox extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+        style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
       ),
     );
   }
@@ -483,7 +484,7 @@ class _ReadOnlyNote extends StatelessWidget {
       child: Text(
         '家长端只能查看。导出打印、回传批改、重新作答都要孩子在学生端操作。',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+        style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
       ),
     );
   }

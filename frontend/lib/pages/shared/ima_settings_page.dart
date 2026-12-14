@@ -5,6 +5,7 @@ import '../../constants/app_colors.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/ima_controller.dart';
 import '../../repositories/ima_repository.dart';
+import '../../design/tokens.dart';
 
 /// ima 知识库同步设置页。
 ///
@@ -94,7 +95,7 @@ class _ImaSettingsPageState extends State<ImaSettingsPage> {
               padding: const EdgeInsets.only(bottom: 16),
               child: Text(
                 error,
-                style: const TextStyle(color: AppColors.danger),
+                style: const TextStyle(color: AppColors.dangerText),
               ),
             );
           }),
@@ -170,7 +171,7 @@ class _ImaSettingsPageState extends State<ImaSettingsPage> {
                     const SizedBox(height: 10),
                     const Text(
                       '密钥仅用于连接时验证，并加密存储于服务端；本机不留存明文。',
-                      style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+                      style: TextStyle(fontSize: AppType.bodySize, color: AppColors.textMuted),
                     ),
                   ],
                   if (status.isFeatureEnabled && status.isActive) ...[
@@ -186,7 +187,7 @@ class _ImaSettingsPageState extends State<ImaSettingsPage> {
                                 Get.snackbar('已断开', 'ima 同步已关闭，错题 / 打卡不再推送');
                               },
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.danger,
+                          foregroundColor: AppColors.dangerText,
                         ),
                         child: const Text('断开 ima 同步'),
                       ),
@@ -213,7 +214,7 @@ class _FeatureUnavailableNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         child: const Padding(
           padding: EdgeInsets.all(16),
           child: Column(
@@ -221,7 +222,7 @@ class _FeatureUnavailableNote extends StatelessWidget {
             children: [
               Text(
                 '当前未开启 ima 知识库',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.bodySize),
               ),
               SizedBox(height: 8),
               Text(
@@ -239,7 +240,7 @@ class _IntroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -247,7 +248,7 @@ class _IntroCard extends StatelessWidget {
             children: const [
               Text(
                 '这是什么',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.bodySize),
               ),
               SizedBox(height: 8),
               Text(
@@ -259,12 +260,12 @@ class _IntroCard extends StatelessWidget {
               Text(
                 '每个学生一个独立知识库；父母共管同一个孩子时共享同一份配置，'
                 '不需要各自再设一次。',
-                style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+                style: TextStyle(fontSize: AppType.bodySize, color: AppColors.textMuted),
               ),
               SizedBox(height: 6),
               Text(
                 '这是可选功能：不连接，错题复习与打卡照常使用，数据只存在本应用。',
-                style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+                style: TextStyle(fontSize: AppType.bodySize, color: AppColors.textMuted),
               ),
             ],
           ),
@@ -294,7 +295,7 @@ class _StatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, color) = _badge;
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -304,7 +305,7 @@ class _StatusCard extends StatelessWidget {
               children: [
                 const Text(
                   '同步状态',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.bodySize),
                 ),
                 const Spacer(),
                 if (busy)
@@ -318,7 +319,7 @@ class _StatusCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: color.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
                     ),
                     child: Text(
                       label,
@@ -346,7 +347,7 @@ class _StatusCard extends StatelessWidget {
                   padding: EdgeInsets.only(top: 4),
                   child: Text(
                     '切换孩子后，这里会跟着切成那个学生的配置。',
-                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                    style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                   ),
                 ),
             ],
@@ -354,7 +355,7 @@ class _StatusCard extends StatelessWidget {
               const SizedBox(height: 8),
               const Text(
                 '密钥可能已失效，请由配置该学生的家长重新连接。',
-                style: TextStyle(color: AppColors.warning),
+                style: TextStyle(color: AppColors.warningText),
               ),
             ],
             if (status.isActive && status.kbs.isNotEmpty) ...[
@@ -394,7 +395,7 @@ class _StudentReadOnlyNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -402,7 +403,7 @@ class _StudentReadOnlyNote extends StatelessWidget {
             children: const [
               Text(
                 '学生端',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.bodySize),
               ),
               SizedBox(height: 8),
               Text(

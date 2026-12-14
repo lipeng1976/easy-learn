@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../constants/app_colors.dart';
 import '../../controllers/reading_controller.dart';
 import '../../models/reading_models.dart';
+import '../../design/tokens.dart';
 
 /// 阅读打卡记录页（学生 / 家长共用）。
 ///
@@ -153,7 +154,7 @@ class _ReadingLogsPageState extends State<ReadingLogsPage> {
                   // 报**总数**而不是本页条数：只显示「30 次」会让人以为
                   // 历史只有 30 条（其实是分页）。
                   '共 ${controller.logsTotal.value} 次打卡',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                 ),
                 const SizedBox(height: 10),
                 for (final group in _groupByDay(logs)) ...[
@@ -248,7 +249,7 @@ class _RangeBar extends StatelessWidget {
             selected: active,
             onSelected: (_) => onSelect(value),
             labelStyle: TextStyle(
-              fontSize: 13,
+              fontSize: AppType.bodySize,
               fontWeight: active ? FontWeight.w700 : FontWeight.w500,
               color: active ? Colors.white : AppColors.text,
             ),
@@ -256,7 +257,7 @@ class _RangeBar extends StatelessWidget {
             backgroundColor: AppColors.card,
             showCheckmark: false,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
               side: BorderSide(
                 color: active ? AppColors.primary : AppColors.border,
               ),
@@ -285,7 +286,7 @@ class _DayGroup extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -302,7 +303,7 @@ class _DayGroup extends StatelessWidget {
                   child: Text(
                     _dayLabel(day),
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: AppType.bodySize,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -310,9 +311,9 @@ class _DayGroup extends StatelessWidget {
                 Text(
                   '${entries.length} 篇',
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: AppType.labelSize,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.success,
+                    color: AppColors.successText,
                   ),
                 ),
               ],
@@ -374,14 +375,14 @@ class _LogRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
             decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Text(
               '第 ${entry.lessonNo} 篇',
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: AppType.captionSize,
                 fontWeight: FontWeight.w700,
-                color: AppColors.primary,
+                color: AppColors.primaryText,
               ),
             ),
           ),
@@ -392,7 +393,7 @@ class _LogRow extends StatelessWidget {
               children: [
                 Text(
                   entry.displayTitle.isEmpty ? '（这一篇的标题已不可用）' : entry.displayTitle,
-                  style: const TextStyle(fontSize: 13, height: 1.4),
+                  style: const TextStyle(fontSize: AppType.bodySize, height: 1.4),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -401,7 +402,7 @@ class _LogRow extends StatelessWidget {
                   Text(
                     // 跨书时把书名带上：同一个「第 3 篇」在两个书名下是两篇课文。
                     '《${entry.bookTitle}》',
-                    style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                    style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -413,7 +414,7 @@ class _LogRow extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               time,
-              style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+              style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
             ),
           ],
         ],
@@ -438,7 +439,7 @@ class _EmptyHint extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -449,7 +450,7 @@ class _EmptyHint extends StatelessWidget {
             child: Text(
               text,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: AppType.bodySize,
                 color: AppColors.textMuted,
                 height: 1.6,
               ),
@@ -472,7 +473,7 @@ class _ErrorBanner extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.danger.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
       ),
       child: Row(
@@ -483,7 +484,7 @@ class _ErrorBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(fontSize: 12, height: 1.5, color: AppColors.danger),
+              style: const TextStyle(fontSize: AppType.labelSize, height: 1.5, color: AppColors.dangerText),
             ),
           ),
         ],

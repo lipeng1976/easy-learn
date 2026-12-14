@@ -6,6 +6,7 @@ import '../../../constants/parent_tab.dart';
 import '../../../controllers/parent_controller.dart';
 import 'points_tab.dart';
 import 'wishes_parent_tab.dart';
+import '../../../design/tokens.dart';
 
 /// 「激励」tab：心愿申请与积分余额是同一个闭环，页内两态。
 ///
@@ -56,7 +57,7 @@ class IncentiveTab extends StatelessWidget {
                   ? '孩子的心愿与兑换申请 · 余额随账本更新'
                   : '分值设置 · 奖励与扣分 · 积分记录',
               style: const TextStyle(
-                fontSize: 11.5,
+                fontSize: AppType.captionSize,
                 color: AppColors.textMuted,
               ),
             ),

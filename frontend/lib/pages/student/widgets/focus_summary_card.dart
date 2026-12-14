@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../constants/app_colors.dart';
 import '../../../controllers/student_controller.dart';
 import '../../../utils/duration_text.dart';
+import '../../../design/tokens.dart';
 
 /// 「今天投入了多少」。
 ///
@@ -31,7 +32,7 @@ class FocusSummaryCard extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: AppColors.primary.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
         ),
         child: Column(
@@ -45,7 +46,7 @@ class FocusSummaryCard extends StatelessWidget {
                   child: Text(
                     '今天已投入 ${formatStudyTime(total)}',
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: AppType.bodySize,
                       fontWeight: FontWeight.w700,
                       color: AppColors.primaryDark,
                     ),
@@ -60,7 +61,7 @@ class FocusSummaryCard extends StatelessWidget {
                     .map((r) => '${r.title} ${formatStudyTime(r.seconds)}')
                     .join(' · '),
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: AppType.bodySize,
                   color: AppColors.textMuted,
                 ),
               ),

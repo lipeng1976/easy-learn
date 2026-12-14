@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/subject_colors.dart';
 import '../models/subject_mistake_summary.dart';
+import '../design/tokens.dart';
 
 /// 家长端「按学科看错题」的色块区。
 ///
@@ -85,7 +86,7 @@ class SubjectMistakeBoard extends StatelessWidget {
                   label: Text(
                     '${one.subject} · 待复习 ${one.poolCount}',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppType.labelSize,
                       color: subjectColor(one.subject),
                     ),
                   ),
@@ -116,13 +117,13 @@ class SubjectMistakeBoard extends StatelessWidget {
 
     return InkWell(
       key: Key('review_subject_tile_${summary.subject}'),
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       onTap: () => onOpen(summary.subject),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.18),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: color.withValues(alpha: 0.45)),
         ),
         child: Column(
@@ -135,7 +136,7 @@ class SubjectMistakeBoard extends StatelessWidget {
                   height: 8,
                   decoration: BoxDecoration(
                     color: color,
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -146,7 +147,7 @@ class SubjectMistakeBoard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppType.bodySize,
                       fontWeight: FontWeight.w800,
                       color: color,
                     ),
@@ -170,7 +171,7 @@ class SubjectMistakeBoard extends StatelessWidget {
               '${summary.poolCount}',
               maxLines: 1,
               style: TextStyle(
-                fontSize: 22,
+                fontSize: AppType.headlineSize,
                 fontWeight: FontWeight.w800,
                 color: color,
                 height: 1.0,
@@ -180,7 +181,7 @@ class SubjectMistakeBoard extends StatelessWidget {
             Text(
               '待复习',
               maxLines: 1,
-              style: TextStyle(fontSize: 11, color: color),
+              style: TextStyle(fontSize: AppType.captionSize, color: color),
             ),
             if (details.isNotEmpty) ...[
               const SizedBox(height: 6),
@@ -188,14 +189,14 @@ class SubjectMistakeBoard extends StatelessWidget {
                 details.join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, color: color),
+                style: TextStyle(fontSize: AppType.captionSize, color: color),
               ),
             ],
             const SizedBox(height: 8),
             Text(
               '查看错题 ›',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppType.labelSize,
                 fontWeight: FontWeight.w700,
                 color: color,
               ),

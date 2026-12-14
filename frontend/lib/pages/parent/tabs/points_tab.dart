@@ -13,6 +13,7 @@ import '../../shared/point_ledger_page.dart';
 // 两份都踩了同一个「弹窗还没关就 dispose 掉输入框控制器」的坑 —— 现在共用一份。
 import '../../../widgets/int_input_dialog.dart';
 import '../../../widgets/point_widgets.dart';
+import '../../../design/tokens.dart';
 
 /// 家长端的积分：设分值、发奖励、看记录。
 ///
@@ -61,7 +62,7 @@ class _PointsTabState extends State<PointsTab> {
         children: [
           const Text(
             '积分',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: AppType.headlineSize, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
           PointBalanceCard(
@@ -111,12 +112,12 @@ class _PointsTabState extends State<PointsTab> {
       children: [
         const Text(
           '每个动作值多少分',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 4),
         const Text(
           '只影响之后发生的动作，已经记过的分不会重算。',
-          style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+          style: TextStyle(color: AppColors.textMuted, fontSize: AppType.labelSize),
         ),
         const SizedBox(height: 12),
         ...kConfigurablePointActions.map((action) {
@@ -127,7 +128,7 @@ class _PointsTabState extends State<PointsTab> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
               color: AppColors.card,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Row(
               children: [
@@ -138,7 +139,7 @@ class _PointsTabState extends State<PointsTab> {
                       Text(
                         action.label,
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: AppType.bodySize,
                           fontWeight: FontWeight.w600,
                           color: enabled
                               ? AppColors.text
@@ -150,7 +151,7 @@ class _PointsTabState extends State<PointsTab> {
                         action.hint,
                         style: const TextStyle(
                           color: AppColors.textMuted,
-                          fontSize: 12,
+                          fontSize: AppType.labelSize,
                         ),
                       ),
                     ],
@@ -166,7 +167,7 @@ class _PointsTabState extends State<PointsTab> {
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: enabled ? AppColors.primary : AppColors.textMuted,
-                      fontSize: 15,
+                      fontSize: AppType.bodySize,
                     ),
                   ),
                 ),
@@ -215,12 +216,12 @@ class _PointsTabState extends State<PointsTab> {
       children: [
         Text(
           '行为扣分${_studentName.isEmpty ? '' : '（$_studentName）'}',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 4),
         const Text(
           '每种行为单独定分值；扣分后可在「积分记录」里按行为查到。',
-          style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+          style: TextStyle(color: AppColors.textMuted, fontSize: AppType.labelSize),
         ),
         const SizedBox(height: 12),
         ...behaviors.map(
@@ -321,7 +322,7 @@ class _PointsTabState extends State<PointsTab> {
       children: [
         const Text(
           '最近的记录',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 10),
         ...entries.take(30).map((entry) => PointLedgerTile(entry: entry)),
@@ -330,7 +331,7 @@ class _PointsTabState extends State<PointsTab> {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               '只显示最近 30 条，全部记录请在明细页查看。',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+              style: TextStyle(color: AppColors.textMuted, fontSize: AppType.labelSize),
             ),
           ),
       ],
@@ -372,13 +373,13 @@ class _RewardFormState extends State<_RewardForm> {
       children: [
         const Text(
           '额外奖励',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 4),
         Text(
           '临时给孩子加分的场合：主动做家务、帮了忙、说到做到。'
           '${widget.studentName.isEmpty ? '' : '（记在${widget.studentName}名下）'}',
-          style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+          style: const TextStyle(color: AppColors.textMuted, fontSize: AppType.labelSize),
         ),
         const SizedBox(height: 12),
         TextField(

@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../constants/app_colors.dart';
 import '../controllers/read_aloud_controller.dart';
 import '../models/read_aloud_model.dart';
+import '../design/tokens.dart';
 
 /// 家长计划页上的朗读打卡方块。
 ///
@@ -84,14 +85,14 @@ class _ParentReadAloudCardState extends State<ParentReadAloudCard> {
 
       return Material(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
           onTap: widget.studentId.isEmpty ? null : _openHistory,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           child: Container(
             padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               // 绿色边框：与下面紫色边框的听写卡区分（见 `AppColors.readAloud`）。
               border: Border.all(color: AppColors.readAloud, width: 1.5),
             ),
@@ -151,7 +152,7 @@ class _ParentReadAloudCardState extends State<ParentReadAloudCard> {
                   Text(
                     _summaryLine(todays),
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: AppType.labelSize,
                       color: AppColors.textMuted,
                     ),
                     maxLines: 2,

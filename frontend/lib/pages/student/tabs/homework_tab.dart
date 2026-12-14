@@ -32,6 +32,7 @@ import '../focus_timer_launcher.dart';
 import '../homework_mistakes_page.dart';
 import '../widgets/focus_timer_entry.dart';
 import '../widgets/homework_submit_sheet.dart';
+import '../../../design/tokens.dart';
 
 // 注：这里没有引用 `utils/pop_route.dart` 的 `popRoute`，是**刻意**的。
 // `_recognizeAndImport` 里关进度弹窗时 `context` 已经跨过 await 取不到了，
@@ -146,19 +147,19 @@ class _HomeworkTabState extends State<HomeworkTab> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
                   '今天老师布置了什么？',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: AppType.titleSize, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 3),
                 const Text(
                   '先记下来，做完再拍照提交 · 一分钟搞定',
-                  style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -211,7 +212,7 @@ class _HomeworkTabState extends State<HomeworkTab> {
             ParentCommentCard(comment: latestComment, now: today),
           const Text(
             '学习日历',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: AppType.headlineSize, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
           WeekStrip(
@@ -227,7 +228,7 @@ class _HomeworkTabState extends State<HomeworkTab> {
             _isSameDay(selectedDate, today)
                 ? '今天的学习任务'
                 : '${selectedDate.month}月${selectedDate.day}日的学习记录',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: AppType.titleSize, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 16),
           if (homework.isEmpty)
@@ -235,7 +236,7 @@ class _HomeworkTabState extends State<HomeworkTab> {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(color: AppColors.border),
               ),
               child: Column(
@@ -248,7 +249,7 @@ class _HomeworkTabState extends State<HomeworkTab> {
                   const SizedBox(height: 12),
                   const Text(
                     '暂无作业',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: AppType.titleSize, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -526,7 +527,7 @@ class _HomeworkTabState extends State<HomeworkTab> {
             Text(
               copy.advice,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: AppType.labelSize,
                 color: AppColors.textMuted,
                 height: 1.5,
               ),
@@ -536,11 +537,11 @@ class _HomeworkTabState extends State<HomeworkTab> {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: AppColors.background,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: const Text(
                 '手工录一遍，后面的批改、错题复习都照常走，功能不会少。',
-                style: TextStyle(fontSize: 12.5, height: 1.5),
+                style: TextStyle(fontSize: AppType.labelSize, height: 1.5),
               ),
             ),
           ],
@@ -857,7 +858,7 @@ class _DailySummaryCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -869,7 +870,7 @@ class _DailySummaryCard extends StatelessWidget {
               const Text(
                 '今日学习概览',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: AppType.bodySize,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
                 ),
@@ -879,7 +880,7 @@ class _DailySummaryCard extends StatelessWidget {
                 Text(
                   '${(rate * 100).toInt()}%',
                   style: const TextStyle(
-                    fontSize: 24,
+                    fontSize: AppType.headlineSize,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
                   ),
@@ -890,12 +891,12 @@ class _DailySummaryCard extends StatelessWidget {
           if (total == 0)
             const Text(
               '今天暂无作业，轻松一下～',
-              style: TextStyle(color: Colors.white, fontSize: 14),
+              style: TextStyle(color: Colors.white, fontSize: AppType.bodySize),
             )
           else ...[
             // 进度条
             ClipRRect(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
               child: SizedBox(
                 height: 8,
                 child: LinearProgressIndicator(
@@ -954,7 +955,7 @@ class _SummaryItem extends StatelessWidget {
           Text(
             '$count',
             style: const TextStyle(
-              fontSize: 18,
+              fontSize: AppType.titleSize,
               fontWeight: FontWeight.w800,
               color: Colors.white,
             ),
@@ -962,7 +963,7 @@ class _SummaryItem extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: AppType.captionSize,
               color: Colors.white.withValues(alpha: 0.8),
             ),
           ),
@@ -1173,7 +1174,7 @@ class _HomeworkBatchDialogState extends State<_HomeworkBatchDialog> {
           if (!isEditing)
             Text(
               '${drafts.length} 项',
-              style: const TextStyle(fontSize: 14, color: AppColors.textMuted),
+              style: const TextStyle(fontSize: AppType.bodySize, color: AppColors.textMuted),
             ),
         ],
       ),
@@ -1196,7 +1197,7 @@ class _HomeworkBatchDialogState extends State<_HomeworkBatchDialog> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: AppColors.primary.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: const Row(
                     children: [
@@ -1283,7 +1284,7 @@ class _HomeworkBatchDialogState extends State<_HomeworkBatchDialog> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -1502,12 +1503,12 @@ class _KindChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: AppColors.accent.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: Text(
         kind.label,
         style: const TextStyle(
-          fontSize: 12,
+          fontSize: AppType.labelSize,
           color: AppColors.textMuted,
           fontWeight: FontWeight.w600,
         ),
@@ -1534,18 +1535,18 @@ class _GroupHeader extends StatelessWidget {
             height: 14,
             decoration: BoxDecoration(
               color: AppColors.primary,
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
           ),
           const SizedBox(width: 6),
           Text(
             subject,
-            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
           ),
           const SizedBox(width: 6),
           Text(
             '$count 项',
-            style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
           ),
         ],
       ),
@@ -1569,7 +1570,7 @@ class _SourcePhotoStrip extends StatelessWidget {
       children: [
         Text(
           '识别用的原图（${photos.length} 张，点开可放大对照）',
-          style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+          style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
         ),
         const SizedBox(height: 8),
         SizedBox(
@@ -1581,7 +1582,7 @@ class _SourcePhotoStrip extends StatelessWidget {
             itemBuilder: (context, index) => GestureDetector(
               onTap: () => _preview(context, index),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
                 child: Image.memory(
                   photos[index].bytes,
                   width: 64,
@@ -1677,7 +1678,7 @@ class _RecognitionNotice extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.warning.withValues(alpha: emphasis ? 0.16 : 0.1),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: emphasis
             ? Border.all(color: AppColors.warning.withValues(alpha: 0.45))
             : null,
@@ -1697,9 +1698,9 @@ class _RecognitionNotice extends StatelessWidget {
                 child: Text(
                   headline,
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppType.labelSize,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.warning,
+                    color: AppColors.warningText,
                   ),
                 ),
               ),
@@ -1709,7 +1710,7 @@ class _RecognitionNotice extends StatelessWidget {
           Text(
             body,
             style: const TextStyle(
-              fontSize: 11.5,
+              fontSize: AppType.captionSize,
               color: AppColors.text,
               height: 1.5,
             ),
@@ -1764,7 +1765,7 @@ class _HomeworkCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -1777,7 +1778,7 @@ class _HomeworkCard extends StatelessWidget {
                 child: Text(
                   item.title,
                   style: const TextStyle(
-                    fontSize: 17,
+                    fontSize: AppType.titleSize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -1934,7 +1935,7 @@ class _HomeworkCard extends StatelessWidget {
               ? const Text(
                   '正在批改，等批改结束再删',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: AppType.bodySize,
                     color: AppColors.textMuted,
                   ),
                 )
@@ -1970,7 +1971,7 @@ class _SubmissionBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.success.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1989,8 +1990,8 @@ class _SubmissionBanner extends StatelessWidget {
                       ? '已于 ${_formatDateTime(item.submittedAt!)} 提交（未上传附件）'
                       : '已于 ${_formatDateTime(item.submittedAt!)} 提交 · $attachmentText',
                   style: const TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.success,
+                    fontSize: AppType.labelSize,
+                    color: AppColors.successText,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -2014,7 +2015,7 @@ class _SubmissionBanner extends StatelessWidget {
                     child: Text(
                       gradingNote,
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: AppType.captionSize,
                         color: AppColors.textMuted,
                       ),
                     ),
@@ -2043,7 +2044,7 @@ class _AiResultBox extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: accent.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2056,9 +2057,9 @@ class _AiResultBox extends StatelessWidget {
                 Text(
                   'AI 得分 ${item.score}',
                   style: const TextStyle(
-                    fontSize: 13.5,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
+                    color: AppColors.primaryText,
                   ),
                 ),
               const Spacer(),
@@ -2069,7 +2070,7 @@ class _AiResultBox extends StatelessWidget {
                 Material(
                   color: Colors.transparent,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                     onTap: () => Get.to(
                       () => HomeworkMistakesPage(
                         homeworkId: item.id,
@@ -2080,7 +2081,7 @@ class _AiResultBox extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(8, 3, 4, 3),
                       decoration: BoxDecoration(
                         color: AppColors.danger.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -2088,9 +2089,9 @@ class _AiResultBox extends StatelessWidget {
                           Text(
                             '错题 ${item.wrongCount} 道',
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: AppType.labelSize,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.danger,
+                              color: AppColors.dangerText,
                             ),
                           ),
                           const Icon(
@@ -2107,9 +2108,9 @@ class _AiResultBox extends StatelessWidget {
                 const Text(
                   '全部正确',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppType.labelSize,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.success,
+                    color: AppColors.successText,
                   ),
                 ),
             ],
@@ -2127,7 +2128,7 @@ class _AiResultBox extends StatelessWidget {
             MathText(
               item.summary,
               style: const TextStyle(
-                fontSize: 12,
+                fontSize: AppType.labelSize,
                 color: AppColors.text,
                 height: 1.55,
               ),
@@ -2159,7 +2160,7 @@ class _InfoLine extends StatelessWidget {
             child: Text(
               text,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: AppType.labelSize,
                 color: AppColors.textMuted,
               ),
             ),
@@ -2192,13 +2193,13 @@ class _TodayPlanCheckinBanner extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: () => controller.currentTabIndex.value = studentBoostTabIndex,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
             color: AppColors.warning.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(color: AppColors.warning.withValues(alpha: 0.5)),
           ),
           child: Row(
@@ -2209,9 +2210,9 @@ class _TodayPlanCheckinBanner extends StatelessWidget {
                 child: Text(
                   '今天有 $pending 个学习计划待打卡，去完成',
                   style: const TextStyle(
-                    color: AppColors.warning,
+                    color: AppColors.warningText,
                     fontWeight: FontWeight.w700,
-                    fontSize: 15,
+                    fontSize: AppType.bodySize,
                   ),
                 ),
               ),

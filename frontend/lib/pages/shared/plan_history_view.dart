@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../models/study_plan_model.dart';
 import 'plan_history.dart';
+import '../../design/tokens.dart';
 
 /// 计划页的「某一天做了什么」区块 —— 用的是**规则回放**的结果。
 ///
@@ -38,7 +39,7 @@ class PlanHistorySection extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -52,7 +53,7 @@ class PlanHistorySection extends StatelessWidget {
                 child: Text(
                   '${_cnDate(day.date)} 的计划',
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -60,7 +61,7 @@ class PlanHistorySection extends StatelessWidget {
               Text(
                 isToday ? '今天' : '历史',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: AppType.labelSize,
                   fontWeight: FontWeight.w600,
                   color: isToday ? AppColors.primary : AppColors.textMuted,
                 ),
@@ -85,7 +86,7 @@ class PlanHistorySection extends StatelessWidget {
                   child: Text(
                     '历史按当前计划推算，与当时可能不同',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppType.labelSize,
                       color: AppColors.textMuted.withValues(alpha: 0.95),
                     ),
                   ),
@@ -139,7 +140,7 @@ class PlanHistorySection extends StatelessWidget {
             // 说的是**记录**，不是**评价**：我们只知道「有没有那条打卡」，
             // 不知道学生那天是不是真的做了（他可能只是忘了点）。
             e.checked ? '已打卡' : '未打卡',
-            style: TextStyle(fontSize: 12, color: color),
+            style: TextStyle(fontSize: AppType.labelSize, color: color),
           ),
         ],
       ),

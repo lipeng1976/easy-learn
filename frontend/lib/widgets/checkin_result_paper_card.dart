@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../services/checkin_question_parser.dart';
 import 'math_text.dart';
+import '../design/tokens.dart';
 
 /// 学生端「已交卷」时，按**试卷排版**逐题回放。
 ///
@@ -43,7 +44,7 @@ class CheckinResultPaperCard extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -56,7 +57,7 @@ class CheckinResultPaperCard extends StatelessWidget {
                   '${index + 1}.',
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
+                    color: AppColors.primaryText,
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -85,7 +86,7 @@ class CheckinResultPaperCard extends StatelessWidget {
                 Text(
                   '你的答案：${_label(picked)}',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                     color: correct ? AppColors.success : AppColors.danger,
                   ),
@@ -95,9 +96,9 @@ class CheckinResultPaperCard extends StatelessWidget {
                   Text(
                     '正确答案：${_label(question.answer)}',
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: AppType.bodySize,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.success,
+                      color: AppColors.successText,
                     ),
                   ),
                 ],
@@ -107,7 +108,7 @@ class CheckinResultPaperCard extends StatelessWidget {
               const SizedBox(height: 8),
               MathText(
                 question.knowledge,
-                style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
               ),
             ],
             if ((question.analysis ?? '').isNotEmpty) ...[
@@ -117,14 +118,14 @@ class CheckinResultPaperCard extends StatelessWidget {
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: AppColors.background,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
                       '解析',
-                      style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                      style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                     ),
                     const SizedBox(height: 4),
                     MathText(question.analysis!),
@@ -199,7 +200,7 @@ class _ResultOption extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         border: Border.all(color: color),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         children: [

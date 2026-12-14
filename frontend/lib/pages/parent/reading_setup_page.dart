@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import '../../constants/app_colors.dart';
 import '../../controllers/reading_controller.dart';
 import '../../models/reading_models.dart';
+import '../../design/tokens.dart';
 
 /// 家长的阅读任务页：从 ima 导入书 → 布置 → 看进度。
 ///
@@ -102,7 +103,7 @@ class _ReadingSetupPageState extends State<ReadingSetupPage> {
           TextButton(onPressed: () => Get.back(result: false), child: const Text('再想想')),
           TextButton(
             onPressed: () => Get.back(result: true),
-            child: const Text('取消任务', style: TextStyle(color: AppColors.danger)),
+            child: const Text('取消任务', style: TextStyle(color: AppColors.dangerText)),
           ),
         ],
       ),
@@ -254,7 +255,7 @@ class _ReadingSetupPageState extends State<ReadingSetupPage> {
           child: Text(
             '目录里的书都导进来了。想加新书：把 md 放进 ima 的「教学资料/English」，'
             '再点右上角刷新。',
-            style: TextStyle(fontSize: 12, color: AppColors.textMuted, height: 1.6),
+            style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted, height: 1.6),
           ),
         ),
     ];
@@ -306,22 +307,22 @@ class _ActiveTaskTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   '《${task.bookTitle}》',
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.bodySize),
                 ),
               ),
               Text(
                 '${task.doneLessons}/${task.totalLessons} 篇',
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: AppType.labelSize,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.success,
+                  color: AppColors.successText,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
           ClipRRect(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             child: LinearProgressIndicator(
               value: task.progress,
               minHeight: 6,
@@ -334,12 +335,12 @@ class _ActiveTaskTile extends StatelessWidget {
             children: [
               Text(
                 task.nextLessonNo == null ? '没有下一篇' : '下一篇：第 ${task.nextLessonNo} 篇',
-                style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
               ),
               const Spacer(),
               TextButton(
                 onPressed: onCancel,
-                child: const Text('取消', style: TextStyle(color: AppColors.danger)),
+                child: const Text('取消', style: TextStyle(color: AppColors.dangerText)),
               ),
               const SizedBox(width: 4),
               FilledButton.tonal(onPressed: onOpen, child: const Text('查看')),
@@ -370,13 +371,13 @@ class _BookTile extends StatelessWidget {
               children: [
                 Text(
                   book.title,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppType.bodySize),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   '${book.lessonCount} 篇'
                   '${book.hasActiveTask ? ' · 正在读' : ''}',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                 ),
               ],
             ),
@@ -413,13 +414,13 @@ class _AvailableTile extends StatelessWidget {
               children: [
                 Text(
                   book.title,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppType.bodySize),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   book.imported ? '已导入 · ${book.importedLessonCount} 篇' : '未导入',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppType.labelSize,
                     color: book.imported ? AppColors.success : AppColors.textMuted,
                   ),
                 ),
@@ -428,7 +429,7 @@ class _AvailableTile extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           if (book.imported)
-            const Text('已导入', style: TextStyle(fontSize: 12, color: AppColors.textMuted))
+            const Text('已导入', style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted))
           else
             FilledButton.tonal(
               onPressed: busy ? null : onImport,
@@ -457,7 +458,7 @@ class _Panel extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: child,
@@ -484,14 +485,14 @@ class _SectionTitle extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w800),
               ),
             ),
             ?action,
           ],
         ),
         const SizedBox(height: 2),
-        Text(subtitle, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+        Text(subtitle, style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted)),
       ],
     );
   }
@@ -510,7 +511,7 @@ class _EmptyHint extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -520,7 +521,7 @@ class _EmptyHint extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(fontSize: 13, color: AppColors.textMuted, height: 1.5),
+              style: const TextStyle(fontSize: AppType.bodySize, color: AppColors.textMuted, height: 1.5),
             ),
           ),
           if (action != null) ...[
@@ -550,7 +551,7 @@ class _LoadingHint extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2),
           ),
           const SizedBox(width: 10),
-          Text(text, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+          Text(text, style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted)),
         ],
       ),
     );
@@ -568,7 +569,7 @@ class _ErrorBanner extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.danger.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
       ),
       child: Row(
@@ -579,7 +580,7 @@ class _ErrorBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(fontSize: 12, height: 1.5, color: AppColors.danger),
+              style: const TextStyle(fontSize: AppType.labelSize, height: 1.5, color: AppColors.dangerText),
             ),
           ),
         ],

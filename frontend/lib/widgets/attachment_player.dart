@@ -10,6 +10,7 @@ import 'package:video_player/video_player.dart';
 import '../constants/attachment_limits.dart';
 import '../utils/pop_route.dart';
 import 'video_source_stub.dart' if (dart.library.io) 'video_source_io.dart';
+import '../design/tokens.dart';
 
 // `just_audio` 的 `StreamAudioSource` / `StreamAudioResponse` 标着 @experimental
 // （「可能随时改动」）。我们**有意**承担这个风险 —— 但只在一个地方用它：
@@ -124,7 +125,7 @@ class _AttachmentPlayerDialog extends StatelessWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 14, color: Colors.white),
+              style: const TextStyle(fontSize: AppType.bodySize, color: Colors.white),
             ),
             leading: IconButton(
               icon: const Icon(Icons.close, color: Colors.white),
@@ -364,7 +365,7 @@ class _AudioBodyState extends State<_AudioBody> {
             bytes != null
                 ? AttachmentLimits.humanSize(bytes.length)
                 : _friendlyDuration(_player.duration),
-            style: const TextStyle(fontSize: 12, color: Colors.white70),
+            style: const TextStyle(fontSize: AppType.labelSize, color: Colors.white70),
           ),
           const SizedBox(height: 12),
           if (!_ready)
@@ -419,7 +420,7 @@ class _AudioBodyState extends State<_AudioBody> {
                         _source!,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          fontSize: 10,
+                          fontSize: AppType.captionSize,
                           color: Colors.white38,
                         ),
                       ),
@@ -663,7 +664,7 @@ class _VideoBodyState extends State<_VideoBody> {
               //    同一句话，只有这里分得开是哪一条、以及之前失败过什么。
               _source!,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 10, color: Colors.white38),
+              style: const TextStyle(fontSize: AppType.captionSize, color: Colors.white38),
             ),
           ),
       ],
@@ -688,14 +689,14 @@ class _PlaybackMessage extends StatelessWidget {
           Text(
             text,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: Colors.white),
+            style: const TextStyle(fontSize: AppType.bodySize, color: Colors.white),
           ),
           const SizedBox(height: 6),
           const Text(
             // 附件的字节已经存下来了 —— 这一句是给「换个地方再看」用的。
             '附件本身已经保存，换个设备也能查看。',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, color: Colors.white54),
+            style: TextStyle(fontSize: AppType.captionSize, color: Colors.white54),
           ),
         ],
       ),

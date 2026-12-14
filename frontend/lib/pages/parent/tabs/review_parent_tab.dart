@@ -12,6 +12,7 @@ import '../../../widgets/subject_mistake_board.dart';
 import '../../student/widgets/review_badges.dart';
 import '../review_records_page.dart';
 import '../review_subject_page.dart';
+import '../../../design/tokens.dart';
 
 /// 家长端「复习监督」页。
 ///
@@ -59,7 +60,7 @@ class ReviewParentTab extends StatelessWidget {
         children: [
           const Text(
             '作业与复习监督',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: AppType.headlineSize, fontWeight: FontWeight.w700),
           ),
           // ⭐ 11-15：这个入口原来压在 ListView 最底部的「错题清单」标题下，
           // 前面还有进度卡 / 薄弱知识点 / 复习资料 / 作业提交记录，真机上
@@ -166,7 +167,7 @@ class ReviewParentTab extends StatelessWidget {
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
             color: AppColors.background,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           child: SingleChildScrollView(
             child: _ChannelCard(tally: tally, graduated: graduated),
@@ -198,7 +199,7 @@ class _ProgressCard extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -208,22 +209,22 @@ class _ProgressCard extends StatelessWidget {
             children: [
               const Text(
                 '错题掌握率',
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
               ),
               const Spacer(),
               Text(
                 '${(masteryRate * 100).round()}%',
                 style: const TextStyle(
-                  fontSize: 18,
+                  fontSize: AppType.titleSize,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.success,
+                  color: AppColors.successText,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
           ClipRRect(
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
             child: LinearProgressIndicator(
               value: masteryRate,
               minHeight: 9,
@@ -234,7 +235,7 @@ class _ProgressCard extends StatelessWidget {
           const SizedBox(height: 6),
           const Text(
             '口径：通过检查毕业的题 ÷（毕业 + 待复习）。孩子自评「标记掌握」不计入。',
-            style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+            style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
           ),
           const SizedBox(height: 14),
           Row(
@@ -250,7 +251,7 @@ class _ProgressCard extends StatelessWidget {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: AppColors.background,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Row(
               children: [
@@ -269,7 +270,7 @@ class _ProgressCard extends StatelessWidget {
                     weekPassCount > 0
                         ? '本周有 $weekPassCount 次作答被判定通过，复习是有效的。'
                         : '本周还没有通过记录的作答。可以提醒孩子把印出来的卷子做完并回传。',
-                    style: const TextStyle(fontSize: 12, height: 1.5),
+                    style: const TextStyle(fontSize: AppType.labelSize, height: 1.5),
                   ),
                 ),
               ],
@@ -287,7 +288,7 @@ class _ProgressCard extends StatelessWidget {
           Text(
             '$value',
             style: TextStyle(
-              fontSize: 19,
+              fontSize: AppType.titleSize,
               fontWeight: FontWeight.w700,
               color: color,
             ),
@@ -295,7 +296,7 @@ class _ProgressCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             label,
-            style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
           ),
         ],
       ),
@@ -315,12 +316,12 @@ class _SelfAssessBanner extends StatelessWidget {
     return InkWell(
       key: const Key('review_self_assess_banner'),
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppColors.warning.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
         ),
         child: Row(
@@ -334,16 +335,16 @@ class _SelfAssessBanner extends StatelessWidget {
             Expanded(
               child: Text(
                 '其中 $count 次是孩子自评「做对了」，没有作答证据，掌握率不认它。',
-                style: const TextStyle(fontSize: 12, height: 1.5),
+                style: const TextStyle(fontSize: AppType.labelSize, height: 1.5),
               ),
             ),
             const SizedBox(width: 8),
             const Text(
               '看明细 ›',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppType.labelSize,
                 fontWeight: FontWeight.w700,
-                color: AppColors.warning,
+                color: AppColors.warningText,
               ),
             ),
           ],
@@ -370,12 +371,12 @@ class _ChannelSummaryRow extends StatelessWidget {
     return InkWell(
       key: const Key('review_channel_summary'),
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: AppColors.border),
         ),
         child: Row(
@@ -391,15 +392,15 @@ class _ChannelSummaryRow extends StatelessWidget {
                 '本周作答 $total 次 · 通过 $passCount 次',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12.5),
+                style: const TextStyle(fontSize: AppType.labelSize),
               ),
             ),
             const Text(
               '来源明细 ›',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppType.labelSize,
                 fontWeight: FontWeight.w600,
-                color: AppColors.primary,
+                color: AppColors.primaryText,
               ),
             ),
           ],
@@ -427,12 +428,12 @@ class _RecordRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: AppColors.border),
         ),
         child: Row(
@@ -444,7 +445,7 @@ class _RecordRow extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: AppType.bodySize,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -452,7 +453,7 @@ class _RecordRow extends StatelessWidget {
                   Text(
                     subtitle,
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppType.captionSize,
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -462,7 +463,7 @@ class _RecordRow extends StatelessWidget {
             Text(
               '$count 份',
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: AppType.labelSize,
                 color: AppColors.textMuted,
               ),
             ),
@@ -504,7 +505,7 @@ class _ChannelCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -520,13 +521,13 @@ class _ChannelCard extends StatelessWidget {
               const SizedBox(width: 8),
               const Text(
                 '本周作答来源',
-                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
               ),
               const Spacer(),
               Text(
                 '共 $total 次',
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: AppType.labelSize,
                   color: AppColors.textMuted,
                 ),
               ),
@@ -549,7 +550,7 @@ class _ChannelCard extends StatelessWidget {
                       Text(
                         '$count 次',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppType.labelSize,
                           fontWeight: FontWeight.w700,
                           color: color,
                         ),
@@ -558,7 +559,7 @@ class _ChannelCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 5),
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
                     child: LinearProgressIndicator(
                       value: ratio,
                       minHeight: 6,
@@ -573,7 +574,7 @@ class _ChannelCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             graduated > 0 ? '本周 $graduated 道题通过检查移出错题库。' : '本周还没有错题通过检查毕业。',
-            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
           ),
           if (selfCount > 0) ...[
             const SizedBox(height: 8),
@@ -581,12 +582,12 @@ class _ChannelCard extends StatelessWidget {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: AppColors.warning.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Text(
                 '其中 $selfCount 次是孩子自评「做对了」，没有录入答案、'
                 '无法核对。建议挑一到两道要求把答案写下来，掌握率才靠得住。',
-                style: const TextStyle(fontSize: 11.5, height: 1.5),
+                style: const TextStyle(fontSize: AppType.captionSize, height: 1.5),
               ),
             ),
           ],
@@ -607,7 +608,7 @@ class _WeakPointsCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -622,7 +623,7 @@ class _WeakPointsCard extends StatelessWidget {
                     child: Text(
                       entry.key,
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: AppType.bodySize,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -630,7 +631,7 @@ class _WeakPointsCard extends StatelessWidget {
                   Text(
                     '累计错 ${entry.value} 次',
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppType.captionSize,
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -639,7 +640,7 @@ class _WeakPointsCard extends StatelessWidget {
             ),
           const Text(
             '这几项是孩子下一轮复习会优先覆盖的内容。',
-            style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+            style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
           ),
         ],
       ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../constants/app_colors.dart';
 import '../../../models/mistake_figure.dart';
 import 'practice_figure_view.dart';
+import '../../../design/tokens.dart';
 
 /// 讲解页的「理解图」卡片：**纯展示**，不碰 controller。
 ///
@@ -93,7 +94,7 @@ class ExplainFigureCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,7 +106,7 @@ class ExplainFigureCard extends StatelessWidget {
               const SizedBox(width: 6),
               const Text(
                 '理解图',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
               ),
               const Spacer(),
               if (result.caption.isNotEmpty)
@@ -114,7 +115,7 @@ class ExplainFigureCard extends StatelessWidget {
                     result.caption,
                     textAlign: TextAlign.right,
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: AppType.captionSize,
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -128,7 +129,7 @@ class ExplainFigureCard extends StatelessWidget {
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
               color: AppColors.background,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: PracticeFigureView(figure: result.figure!),
           ),
@@ -137,7 +138,7 @@ class ExplainFigureCard extends StatelessWidget {
           // caption 在标题行，两者不重复。
           Text(
             result.reason,
-            style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
           ),
         ],
       ),
@@ -178,7 +179,7 @@ class _Shell extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -187,7 +188,7 @@ class _Shell extends StatelessWidget {
                   Text(
                     subtitle,
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppType.captionSize,
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -203,11 +204,11 @@ class _Shell extends StatelessWidget {
 
     return Material(
       color: AppColors.card,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       child: onTap == null
           ? body
           : InkWell(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               onTap: onTap,
               child: body,
             ),

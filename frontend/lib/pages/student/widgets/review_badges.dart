@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../constants/app_colors.dart';
 import '../../../models/review_model.dart';
+import '../../../design/tokens.dart';
 
 /// 复习模块的**状态徽章与配色**集中在这里。
 ///
@@ -81,7 +82,7 @@ class ReviewTag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -93,7 +94,7 @@ class ReviewTag extends StatelessWidget {
           Text(
             text,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: AppType.captionSize,
               fontWeight: FontWeight.w600,
               color: color,
             ),

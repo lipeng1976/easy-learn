@@ -5,6 +5,7 @@ import '../constants/app_colors.dart';
 import '../controllers/checkin_controller.dart';
 import '../controllers/checkin_entry_state.dart';
 import '../services/database_service.dart';
+import '../design/tokens.dart';
 
 /// 每日概念打卡的入口卡片（家长端 / 学生端各一处，都在**计划标签页**）。
 ///
@@ -101,7 +102,7 @@ class _CheckinEntryCardState extends State<CheckinEntryCard> {
             ? Color.alphaBlend(AppColors.success.withValues(alpha: 0.14), AppColors.card)
             : AppColors.card,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           side: highlight
               ? BorderSide(color: AppColors.success.withValues(alpha: 0.45))
               : const BorderSide(color: AppColors.border),
@@ -118,7 +119,7 @@ class _CheckinEntryCardState extends State<CheckinEntryCard> {
                   Expanded(
                     child: Text(
                       title,
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.bodySize),
                     ),
                   ),
                   _StatusPill(day: day),
@@ -168,12 +169,12 @@ class _StatusPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: AppType.captionSize,
           fontWeight: FontWeight.w800,
           color: color,
         ),

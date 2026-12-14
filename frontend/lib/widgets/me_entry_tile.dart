@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../design/tokens.dart';
 
 /// 「我的」tab 的入口行。
 ///
@@ -28,9 +29,9 @@ class MeEntryTile extends StatelessWidget {
       minTileHeight: 48,
       leading: Icon(icon, color: AppColors.primary, size: 22),
       title: Text(title,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+          style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w600)),
       subtitle: Text(subtitle,
-          style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
+          style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted)),
       trailing: const Icon(Icons.chevron_right, size: 18),
       onTap: onTap,
     );

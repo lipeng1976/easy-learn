@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../design/tokens.dart';
 
 /// 「本地兜底」标记。
 ///
@@ -22,15 +23,15 @@ class LocalGradingChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = Color(0xFF8A5A00);
+    const ink = AppColors.warningInk;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFF6E5),
-            borderRadius: BorderRadius.circular(6),
+            color: AppColors.warningSurface,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             border: Border.all(color: AppColors.warning.withValues(alpha: 0.45)),
           ),
           child: const Row(
@@ -41,7 +42,7 @@ class LocalGradingChip extends StatelessWidget {
               Text(
                 '离线参考结果',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: AppType.captionSize,
                   fontWeight: FontWeight.w600,
                   color: ink,
                 ),
@@ -54,7 +55,7 @@ class LocalGradingChip extends StatelessWidget {
           const Text(
             '本次批改由本地内置实现产出，不是模型批改结果，仅可作为参考。',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppType.labelSize,
               height: 1.5,
               color: AppColors.textMuted,
             ),

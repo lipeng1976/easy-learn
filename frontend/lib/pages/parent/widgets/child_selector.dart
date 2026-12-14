@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../constants/app_colors.dart';
 import '../../../controllers/parent_controller.dart';
+import '../../../design/tokens.dart';
 
 /// 孩子选择器（卡片样式）：用于每日点评等**表单页**顶部。
 ///
@@ -29,7 +30,7 @@ class ChildSelectorCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -37,7 +38,7 @@ class ChildSelectorCard extends StatelessWidget {
         children: [
           const Text(
             '选择孩子',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
           Wrap(
@@ -101,11 +102,11 @@ class ChildSelectorDropdown extends StatelessWidget {
   /// 近白面板底、细描边、深色墨字、蓝色点缀。这里不 import 那边的私有常量，
   /// 因为它们是教师页的私有实现细节，跨页引用会让「改一处、另一处跟着变」
   /// 变成一种没人知道的耦合。
-  static const _panelBg = Color(0xFFF4F2FB);
-  static const _panelBorder = Color(0xFFE3E1EA);
-  static const _ink = Color(0xFF1A1D26);
-  static const _muted = Color(0xFF6B7280);
-  static const _accent = Color(0xFF1E70EA);
+  static const _panelBg = AppColors.neutralSurface;
+  static const _panelBorder = AppColors.neutralBorder;
+  static const _ink = AppColors.darkInk;
+  static const _muted = AppColors.textMuted;
+  static const _accent = AppColors.linkBlue;
 
   @override
   Widget build(BuildContext context) {
@@ -119,7 +120,7 @@ class ChildSelectorDropdown extends StatelessWidget {
       padding: const EdgeInsets.only(left: 9, right: 3),
       decoration: BoxDecoration(
         color: _panelBg,
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: _panelBorder, width: 0.8),
       ),
       // 封一个上限，免得在平板/横屏上被拉成一整条。
@@ -156,10 +157,10 @@ class ChildSelectorDropdown extends StatelessWidget {
             ),
             // 菜单里也是浅底深字（原来是主色底 + 白字，一团蓝里分不清边界）。
             dropdownColor: Colors.white,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             style: const TextStyle(
               color: _ink,
-              fontSize: 13,
+              fontSize: AppType.bodySize,
               fontWeight: FontWeight.w700,
             ),
             selectedItemBuilder: (context) => students
@@ -178,7 +179,7 @@ class ChildSelectorDropdown extends StatelessWidget {
                         height: 6,
                         decoration: BoxDecoration(
                           color: _accent,
-                          borderRadius: BorderRadius.circular(2),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -193,7 +194,7 @@ class ChildSelectorDropdown extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: _ink,
-                            fontSize: 13,
+                            fontSize: AppType.bodySize,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -224,7 +225,7 @@ class ChildSelectorDropdown extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: _ink,
-                              fontSize: 13.5,
+                              fontSize: AppType.bodySize,
                               fontWeight: child.id == selected.id
                                   ? FontWeight.w700
                                   : FontWeight.w500,

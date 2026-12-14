@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../constants/app_colors.dart';
 import '../controllers/data_status_controller.dart';
 import '../services/data_staleness_log.dart';
+import '../design/tokens.dart';
 
 /// 数据层「不新鲜 / 没保存」的横幅（迁移计划 §7 方案 B 的可见性那一半）。
 ///
@@ -83,7 +84,7 @@ class _Chrome extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
       decoration: BoxDecoration(
         color: accent.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: accent.withValues(alpha: 0.38)),
       ),
       child: Row(
@@ -101,7 +102,7 @@ class _Chrome extends StatelessWidget {
                 Text(
                   dropped ? '这次修改没有保存' : '正在显示上次同步的内容',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w600,
                     color: dropped ? AppColors.danger : AppColors.primaryDark,
                   ),
@@ -110,7 +111,7 @@ class _Chrome extends StatelessWidget {
                 Text(
                   event.reason,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: AppType.labelSize,
                     height: 1.4,
                     color: AppColors.textMuted,
                   ),
@@ -122,7 +123,7 @@ class _Chrome extends StatelessWidget {
                   const Text(
                     '请检查网络后重新提交；恢复连接前不会在本地留副本。',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppType.labelSize,
                       height: 1.4,
                       color: AppColors.textMuted,
                     ),
@@ -138,7 +139,7 @@ class _Chrome extends StatelessWidget {
               padding: const EdgeInsets.only(left: 8, top: 2),
               child: Text(
                 '已 $totalCount 次',
-                style: TextStyle(fontSize: 11, color: accent),
+                style: TextStyle(fontSize: AppType.captionSize, color: accent),
               ),
             ),
           IconButton(

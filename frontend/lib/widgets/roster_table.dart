@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../models/classroom_model.dart';
+import '../constants/app_colors.dart';
+import '../design/tokens.dart';
 
 /// 班级花名册表格：老师端和学生端共用同一块渲染。
 ///
@@ -53,9 +55,9 @@ List<List<ClassroomMemberModel>> rosterColumns(
 }
 
 /// 花名册表格底色：男生浅绿、女生粉色；未填写/其他走中性灰，绝不猜。
-const _rosterBoyBg = Color(0xFFE3F4E8);
-const _rosterGirlBg = Color(0xFFFCE4EC);
-const _rosterUnknownBg = Color(0xFFECEEF4);
+const _rosterBoyBg = AppColors.rosterBoyBg;
+const _rosterGirlBg = AppColors.rosterGirlBg;
+const _rosterUnknownBg = AppColors.rosterUnknownBg;
 
 Color rosterCellBackground(String gender) {
   switch (gender.trim()) {
@@ -142,8 +144,8 @@ class RosterTable extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: Color(0xFF1A1D26),
-              fontSize: 12.5,
+              color: AppColors.darkInk,
+              fontSize: AppType.labelSize,
               fontWeight: FontWeight.w600,
             ),
           ),

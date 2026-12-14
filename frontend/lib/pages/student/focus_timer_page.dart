@@ -14,6 +14,7 @@ import '../../services/screen_awake.dart';
 import '../../services/tts_service.dart';
 import '../../utils/duration_text.dart';
 import '../../widgets/math_text.dart';
+import '../../design/tokens.dart';
 
 /// 作业专注计时（全屏「闹钟」）。
 ///
@@ -358,7 +359,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
               child: Text(
                 '连续学多久提醒休息',
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: AppType.bodySize,
                   fontWeight: FontWeight.w600,
                   color: Colors.white,
                 ),
@@ -368,14 +369,14 @@ class _FocusTimerPageState extends State<FocusTimerPage>
               padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
                 '暂停超过 3 分钟才算休息过；短短的停一下不算。',
-                style: TextStyle(fontSize: 12, color: Colors.white38),
+                style: TextStyle(fontSize: AppType.labelSize, color: Colors.white38),
               ),
             ),
             for (final option in AppSettings.restReminderOptions)
               ListTile(
                 title: Text(
                   AppSettings.label(option),
-                  style: const TextStyle(fontSize: 14, color: Colors.white),
+                  style: const TextStyle(fontSize: AppType.bodySize, color: Colors.white),
                 ),
                 trailing: option == _restMinutes
                     ? const Icon(Icons.check_rounded, color: AppColors.accent)
@@ -479,7 +480,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -488,7 +489,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
               const SizedBox(width: 6),
               Text(
                 _topBarLabel,
-                style: const TextStyle(fontSize: 12.5, color: Colors.white70),
+                style: const TextStyle(fontSize: AppType.labelSize, color: Colors.white70),
               ),
             ],
           ),
@@ -499,7 +500,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
         Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             onTap: () => unawaited(_openRestSettings()),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -517,7 +518,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
                   Text(
                     AppSettings.label(_restMinutes),
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppType.labelSize,
                       color: _resting
                           ? const Color(0xFFFFC46B)
                           : Colors.white54,
@@ -539,7 +540,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: const TextStyle(
-        fontSize: 18,
+        fontSize: AppType.titleSize,
         height: 1.35,
         fontWeight: FontWeight.w600,
         color: Colors.white,
@@ -596,7 +597,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
           children: [
             Icon(icon, size: 14, color: color),
             const SizedBox(width: 6),
-            Text(text, style: TextStyle(fontSize: 13, color: color)),
+            Text(text, style: TextStyle(fontSize: AppType.bodySize, color: color)),
           ],
         );
       },
@@ -624,7 +625,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       decoration: BoxDecoration(
         color: const Color(0x26FFB74D),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: const Color(0x66FFB74D)),
       ),
       child: Column(
@@ -641,7 +642,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
               Text(
                 '该让眼睛歇一会儿了',
                 style: TextStyle(
-                  fontSize: 14.5,
+                  fontSize: AppType.bodySize,
                   fontWeight: FontWeight.w600,
                   color: Color(0xFFFFD9A0),
                 ),
@@ -652,7 +653,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
           Text(
             '已经连续专注 $minutes 分钟。站起来走两步，看看窗外的远处 —— 20 秒就够。',
             style: TextStyle(
-              fontSize: 13,
+              fontSize: AppType.bodySize,
               height: 1.55,
               color: Colors.white.withValues(alpha: 0.82),
             ),
@@ -668,7 +669,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
                     side: const BorderSide(color: Color(0x88FFB74D)),
                     padding: const EdgeInsets.symmetric(vertical: 10),
                   ),
-                  child: const Text('好，去休息', style: TextStyle(fontSize: 13)),
+                  child: const Text('好，去休息', style: TextStyle(fontSize: AppType.bodySize)),
                 ),
               ),
               const SizedBox(width: 10),
@@ -679,7 +680,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
                     foregroundColor: Colors.white60,
                     padding: const EdgeInsets.symmetric(vertical: 10),
                   ),
-                  child: const Text('再学 10 分钟', style: TextStyle(fontSize: 13)),
+                  child: const Text('再学 10 分钟', style: TextStyle(fontSize: AppType.bodySize)),
                 ),
               ),
             ],
@@ -700,12 +701,12 @@ class _FocusTimerPageState extends State<FocusTimerPage>
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.04),
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
             child: Text(
               '这个科目的错题还不多。做完作业批改后，这里会出现针对你的知识点提示。',
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: AppType.labelSize,
                 height: 1.5,
                 color: Colors.white.withValues(alpha: 0.38),
               ),
@@ -719,7 +720,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
           padding: const EdgeInsets.fromLTRB(16, 8, 10, 14),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
           ),
           child: Column(
@@ -739,7 +740,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: AppType.captionSize,
                         color: Colors.white54,
                       ),
                     ),
@@ -755,7 +756,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
                       ),
                       child: const Text(
                         '换一条',
-                        style: TextStyle(fontSize: 11.5),
+                        style: TextStyle(fontSize: AppType.captionSize),
                       ),
                     ),
                 ],
@@ -765,7 +766,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
                 child: MathText(
                   tip.text,
                   style: TextStyle(
-                    fontSize: 14.5,
+                    fontSize: AppType.bodySize,
                     height: 1.55,
                     color: Colors.white.withValues(alpha: 0.88),
                   ),
@@ -779,7 +780,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
                     padding: EdgeInsets.only(top: 6),
                     child: Text(
                       '正在根据错题本更新…',
-                      style: TextStyle(fontSize: 11, color: Colors.white30),
+                      style: TextStyle(fontSize: AppType.captionSize, color: Colors.white30),
                     ),
                   );
                 },
@@ -833,7 +834,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
             SizedBox(height: compact ? 6 : 10),
             Text(
               running ? '暂停' : (status == FocusTimerStatus.idle ? '开始' : '继续'),
-              style: const TextStyle(fontSize: 13, color: Colors.white70),
+              style: const TextStyle(fontSize: AppType.bodySize, color: Colors.white70),
             ),
             SizedBox(height: compact ? 10 : 18),
             TextButton(
@@ -850,7 +851,7 @@ class _FocusTimerPageState extends State<FocusTimerPage>
                 child: Text(
                   _saveError!,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12, color: AppColors.danger),
+                  style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.dangerText),
                 ),
               ),
           ],
@@ -904,13 +905,13 @@ class _FocusTimerPageState extends State<FocusTimerPage>
             if (base > 0 && historyLine.isNotEmpty)
               Text(
                 historyLine,
-                style: const TextStyle(fontSize: 12.5, color: Colors.white54),
+                style: const TextStyle(fontSize: AppType.labelSize, color: Colors.white54),
               ),
             if (base > 0 && historyLine.isNotEmpty) const SizedBox(height: 4),
             Text(
               totalLine,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12.5, color: Colors.white38),
+              style: const TextStyle(fontSize: AppType.labelSize, color: Colors.white38),
             ),
           ],
         );

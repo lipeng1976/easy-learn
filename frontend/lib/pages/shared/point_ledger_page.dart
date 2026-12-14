@@ -5,6 +5,7 @@ import '../../models/point_model.dart';
 import '../../repositories/point_repository.dart';
 import '../../services/database_service.dart';
 import '../../widgets/point_widgets.dart';
+import '../../design/tokens.dart';
 
 /// 积分明细。
 ///
@@ -125,7 +126,7 @@ class _PointLedgerPageState extends State<PointLedgerPage> {
             const SizedBox(height: 16),
             const Text(
               '积分记录',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 10),
             Wrap(
@@ -175,7 +176,7 @@ class _PointLedgerPageState extends State<PointLedgerPage> {
               const SizedBox(height: 8),
               const Text(
                 '撤销不会删掉记录，而是补一笔相反的账 —— 所以「已撤销」的那条还会留在这里。',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                style: TextStyle(color: AppColors.textMuted, fontSize: AppType.labelSize),
               ),
             ],
           ],

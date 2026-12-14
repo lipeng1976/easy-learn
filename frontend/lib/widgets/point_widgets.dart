@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../models/point_model.dart';
 import '../utils/date_utils.dart' as date_utils;
+import '../design/tokens.dart';
 
 /// 积分相关的小组件。学生端和家长端共用一份 ——
 /// 两边各写一套的话，「+5 是绿色还是红色」这种约定迟早会分岔。
@@ -68,11 +69,11 @@ class PointBalanceCard extends StatelessWidget {
       padding: EdgeInsets.all(compact ? 14 : 18),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF4D7CFE), Color(0xFF36CFC9)],
+          colors: [AppColors.primary, AppColors.accent],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -128,7 +129,7 @@ class PointBalanceCard extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               subtitle!,
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
+              style: const TextStyle(color: Colors.white70, fontSize: AppType.labelSize),
             ),
           ],
           const SizedBox(height: 10),
@@ -157,13 +158,13 @@ class _Stat extends StatelessWidget {
       children: [
         Text(
           '$label ',
-          style: const TextStyle(color: Colors.white70, fontSize: 12),
+          style: const TextStyle(color: Colors.white70, fontSize: AppType.labelSize),
         ),
         Text(
           '$value',
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 13,
+            fontSize: AppType.bodySize,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -193,7 +194,7 @@ class PointLedgerTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         children: [
@@ -215,7 +216,7 @@ class PointLedgerTile extends StatelessWidget {
                             ? pointActionLabel(entry.action)
                             : entry.reason,
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: AppType.bodySize,
                           fontWeight: FontWeight.w600,
                           decoration: voided ? TextDecoration.lineThrough : null,
                           color: voided ? AppColors.textMuted : AppColors.text,
@@ -237,7 +238,7 @@ class PointLedgerTile extends StatelessWidget {
                   date_utils.DateUtilsX.formatDateTime(entry.createdAt),
                   style: const TextStyle(
                     color: AppColors.textMuted,
-                    fontSize: 12,
+                    fontSize: AppType.labelSize,
                   ),
                 ),
               ],
@@ -247,7 +248,7 @@ class PointLedgerTile extends StatelessWidget {
             '${positive ? '+' : ''}${entry.points}',
             style: TextStyle(
               color: color,
-              fontSize: 16,
+              fontSize: AppType.bodySize,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -268,13 +269,13 @@ class _Tag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: BoxDecoration(
         color: AppColors.textMuted.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: Text(
         text,
         style: const TextStyle(
           color: AppColors.textMuted,
-          fontSize: 10,
+          fontSize: AppType.captionSize,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -296,7 +297,7 @@ class PointEmptyHint extends StatelessWidget {
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+        style: const TextStyle(color: AppColors.textMuted, fontSize: AppType.bodySize),
       ),
     );
   }

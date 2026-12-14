@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../controllers/read_aloud_controller.dart';
 import '../../widgets/read_aloud_logs_view.dart';
+import '../../design/tokens.dart';
 
 /// 朗读打卡页：选素材（或自读）→ 录音 → 停止即打卡。
 ///
@@ -56,13 +57,13 @@ class _ReadAloudPageState extends State<ReadAloudPage> {
                       const SizedBox(height: 12),
                       Text(c.notice.value,
                           style: const TextStyle(
-                              fontSize: 12, color: Colors.orange)),
+                              fontSize: AppType.labelSize, color: Colors.orange)),
                     ],
                     if (c.audioUploadFailed.value) ...[
                       const SizedBox(height: 12),
                       const Text(
                         '这次录音没传上云端，打卡已记上，但家长端听不到。检查网络后可另录一条。',
-                        style: TextStyle(fontSize: 12, color: Colors.orange),
+                        style: TextStyle(fontSize: AppType.labelSize, color: Colors.orange),
                       ),
                     ],
                     const SizedBox(height: 28),
@@ -122,7 +123,7 @@ class _ReadAloudPageState extends State<ReadAloudPage> {
   Widget _materialSection() => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('朗读素材', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          const Text('朗读素材', style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           // 自读永远是第一个选项：ima 没开通时它是唯一选项，不能没有。
           ListTile(
@@ -155,7 +156,7 @@ class _ReadAloudPageState extends State<ReadAloudPage> {
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: c.recording.value ? Colors.red.shade50 : Colors.blue.shade50,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         child: Column(
           children: [
@@ -164,11 +165,11 @@ class _ReadAloudPageState extends State<ReadAloudPage> {
             const SizedBox(height: 8),
             Obx(() => Text(
                   _fmt(c.elapsedSec.value),
-                  style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700),
+                  style: const TextStyle(fontSize: AppType.displaySize, fontWeight: FontWeight.w700),
                 )),
             const SizedBox(height: 4),
             const Text('满 3 分钟起计分，5 分钟 2 倍，10 分钟 4 倍',
-                style: TextStyle(fontSize: 12, color: Colors.grey)),
+                style: TextStyle(fontSize: AppType.labelSize, color: Colors.grey)),
             const SizedBox(height: 16),
             Obx(() => c.busy.value
                 ? const CircularProgressIndicator()

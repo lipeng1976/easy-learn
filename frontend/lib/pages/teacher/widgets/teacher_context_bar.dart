@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../constants/app_colors.dart';
 import '../../../models/classroom_model.dart';
+import '../../../design/tokens.dart';
 
 /// 老师端的常驻班级上下文条。
 ///
@@ -63,8 +64,8 @@ class TeacherContextBar extends StatelessWidget {
             child: Text(
               name.isEmpty ? '?' : name.substring(0, 1),
               style: const TextStyle(
-                color: AppColors.primary,
-                fontSize: 12,
+                color: AppColors.primaryText,
+                fontSize: AppType.labelSize,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -81,7 +82,7 @@ class TeacherContextBar extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                     color: AppColors.text,
                   ),
@@ -93,7 +94,7 @@ class TeacherContextBar extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: AppType.captionSize,
                     color: AppColors.textMuted,
                   ),
                 ),
@@ -121,7 +122,7 @@ class TeacherContextBar extends StatelessWidget {
                   children: [
                     Text(
                       '切换班级',
-                      style: TextStyle(fontSize: 12, color: AppColors.primary),
+                      style: TextStyle(fontSize: AppType.labelSize, color: AppColors.primaryText),
                     ),
                     Icon(Icons.expand_more, size: 16, color: AppColors.primary),
                   ],

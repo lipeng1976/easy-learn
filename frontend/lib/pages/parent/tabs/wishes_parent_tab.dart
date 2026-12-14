@@ -7,6 +7,7 @@ import '../../../controllers/parent_controller.dart';
 import '../../../utils/date_utils.dart' as date_utils;
 import '../../../utils/pop_route.dart';
 import '../../../widgets/int_input_dialog.dart';
+import '../../../design/tokens.dart';
 
 /// 心愿卡的状态外观：主色 + 徽标图标 + 徽标短词。
 /// 三样绑在一起，避免出现「红框绿字」这种自相矛盾的配色。
@@ -39,7 +40,7 @@ class WishesParentTab extends StatelessWidget {
             children: [
               const Text(
                 '公开心愿',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                style: TextStyle(fontSize: AppType.titleSize, fontWeight: FontWeight.w800),
               ),
               const Spacer(),
               // 家长在这里做定价与兑现决定，得先看得见孩子有多少分，
@@ -51,7 +52,7 @@ class WishesParentTab extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: AppColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: Row(
                   children: [
@@ -60,8 +61,8 @@ class WishesParentTab extends StatelessWidget {
                     Text(
                       '孩子有 $balance 分',
                       style: const TextStyle(
-                        color: AppColors.primary,
-                        fontSize: 11,
+                        color: AppColors.primaryText,
+                        fontSize: AppType.captionSize,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -97,7 +98,7 @@ class WishesParentTab extends StatelessWidget {
                   visual.accent.withValues(alpha: 0.08),
                   AppColors.card,
                 ),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 border: Border.all(color: visual.accent.withValues(alpha: 0.35)),
               ),
               child: Column(
@@ -114,7 +115,7 @@ class WishesParentTab extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 14,
+                            fontSize: AppType.bodySize,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -128,7 +129,7 @@ class WishesParentTab extends StatelessWidget {
                       wish.description,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, height: 1.2),
+                      style: const TextStyle(fontSize: AppType.labelSize, height: 1.2),
                     ),
                   ],
                   // ③ 日期 + 积分合并一行（Wrap 窄屏自动折行）。
@@ -217,7 +218,7 @@ class WishesParentTab extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: visual.accent.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -227,7 +228,7 @@ class WishesParentTab extends StatelessWidget {
           Text(
             visual.label,
             style: TextStyle(
-              fontSize: 10,
+              fontSize: AppType.captionSize,
               fontWeight: FontWeight.w800,
               color: visual.accent,
             ),
@@ -247,13 +248,13 @@ class WishesParentTab extends StatelessWidget {
         color: (cost > 0 ? AppColors.warning : AppColors.success).withValues(
           alpha: 0.12,
         ),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: Text(
         text,
         style: TextStyle(
           color: cost > 0 ? AppColors.warning : AppColors.success,
-          fontSize: 11,
+          fontSize: AppType.captionSize,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -273,7 +274,7 @@ class WishesParentTab extends StatelessWidget {
 
   Widget _compactButtonText(String text) => Text(
     text,
-    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+    style: const TextStyle(fontSize: AppType.labelSize, fontWeight: FontWeight.w600),
   );
 
   Widget _buildStatusRow(
@@ -291,7 +292,7 @@ class WishesParentTab extends StatelessWidget {
         children: [
           const Text(
             '孩子申请兑现',
-            style: TextStyle(color: AppColors.warning, fontSize: 12),
+            style: TextStyle(color: AppColors.warningText, fontSize: AppType.labelSize),
           ),
           ElevatedButton(
             style: _compactButton,
@@ -319,7 +320,7 @@ class WishesParentTab extends StatelessWidget {
           SizedBox(width: 4),
           Text(
             '已兑现',
-            style: TextStyle(color: AppColors.success, fontSize: 12),
+            style: TextStyle(color: AppColors.successText, fontSize: AppType.labelSize),
           ),
         ],
       );
@@ -333,22 +334,22 @@ class WishesParentTab extends StatelessWidget {
         if (!wish.parentConfirmed)
           const Text(
             '待家长确认',
-            style: TextStyle(color: AppColors.warning, fontSize: 12),
+            style: TextStyle(color: AppColors.warningText, fontSize: AppType.labelSize),
           )
         else if (!wish.studentConfirmed)
           const Text(
             '等待学生确认',
-            style: TextStyle(color: AppColors.warning, fontSize: 12),
+            style: TextStyle(color: AppColors.warningText, fontSize: AppType.labelSize),
           )
         else
           const Text(
             '已闭环',
-            style: TextStyle(color: AppColors.success, fontSize: 12),
+            style: TextStyle(color: AppColors.successText, fontSize: AppType.labelSize),
           ),
         if (wish.studentConfirmed && wish.isRedeemRejected)
           const Text(
             '上次申请已拒绝',
-            style: TextStyle(color: AppColors.danger, fontSize: 12),
+            style: TextStyle(color: AppColors.dangerText, fontSize: AppType.labelSize),
           ),
         // 定价：家长单方决定，孩子还没申请前都能改。
         // 申请之后藏起来 —— 否则会出现「按 30 分攒够了，家长改成 50」。
@@ -431,7 +432,7 @@ class WishesParentTab extends StatelessWidget {
         const SizedBox(width: 3),
         Text(
           date_utils.DateUtilsX.formatChineseDate(wish.expectedDate),
-          style: TextStyle(color: color, fontSize: 11),
+          style: TextStyle(color: color, fontSize: AppType.captionSize),
         ),
         if (label != null) ...[
           const SizedBox(width: 5),
@@ -439,13 +440,13 @@ class WishesParentTab extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
             child: Text(
               label,
               style: TextStyle(
                 color: color,
-                fontSize: 10,
+                fontSize: AppType.captionSize,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -493,7 +494,7 @@ class _RejectRedeemDialogState extends State<_RejectRedeemDialog> {
         children: [
           const Text(
             '积分不会扣除，孩子可以再申请。',
-            style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+            style: TextStyle(color: AppColors.textMuted, fontSize: AppType.labelSize),
           ),
           const SizedBox(height: 12),
           TextField(

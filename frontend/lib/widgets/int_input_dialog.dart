@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../constants/app_colors.dart';
 import '../utils/pop_route.dart';
+import '../design/tokens.dart';
 
 /// 一个「改一个整数」的弹窗：标题 + 一句说明 + 数字输入框 + 取消/保存。
 ///
@@ -139,7 +140,7 @@ class _IntInputDialogState extends State<_IntInputDialog> {
           if (widget.hint.isNotEmpty) ...[
             Text(
               widget.hint,
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+              style: const TextStyle(color: AppColors.textMuted, fontSize: AppType.labelSize),
             ),
             const SizedBox(height: 12),
           ],
@@ -160,7 +161,7 @@ class _IntInputDialogState extends State<_IntInputDialog> {
             const SizedBox(height: 8),
             Text(
               '范围 ${widget.min} – $max ${widget.suffixText}',
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+              style: const TextStyle(color: AppColors.textMuted, fontSize: AppType.captionSize),
             ),
           ],
         ],

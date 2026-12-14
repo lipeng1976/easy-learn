@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../constants/app_colors.dart';
 import '../../../models/focus_session_model.dart';
+import '../../../design/tokens.dart';
 
 /// 临时打卡：选一个标签，然后开闹钟。
 ///
@@ -35,14 +36,14 @@ Future<String?> showFocusQuickPicker(BuildContext context) {
               padding: EdgeInsets.fromLTRB(20, 18, 20, 4),
               child: Text(
                 '临时打卡 · 记一段时间',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
               ),
             ),
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
                 '不属于任何作业或计划也没关系，记下来就算数。',
-                style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+                style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
               ),
             ),
             for (final label in FocusQuickLabels.values)
@@ -51,7 +52,7 @@ Future<String?> showFocusQuickPicker(BuildContext context) {
                   Icons.play_circle_outline,
                   color: AppColors.primary,
                 ),
-                title: Text(label, style: const TextStyle(fontSize: 15)),
+                title: Text(label, style: const TextStyle(fontSize: AppType.bodySize)),
                 onTap: () => Navigator.of(sheetContext).pop(label),
               ),
             const SizedBox(height: 8),

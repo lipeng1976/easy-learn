@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../services/checkin_question_parser.dart';
 import 'math_text.dart';
+import '../design/tokens.dart';
 
 /// 打卡里的一道题（答题态）。
 ///
@@ -44,7 +45,7 @@ class CheckinQuestionCard extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -57,7 +58,7 @@ class CheckinQuestionCard extends StatelessWidget {
                   '${index + 1}.',
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
+                    color: AppColors.primaryText,
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -85,7 +86,7 @@ class CheckinQuestionCard extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 6),
                 child: MathText(
                   '知识点：${question.knowledge}',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                 ),
               ),
           ],
@@ -113,7 +114,7 @@ class _OptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -124,7 +125,7 @@ class _OptionTile extends StatelessWidget {
           border: Border.all(
             color: selected ? AppColors.primary : AppColors.border,
           ),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Row(
           children: [

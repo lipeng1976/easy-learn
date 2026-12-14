@@ -10,6 +10,7 @@ import '../../controllers/review_controller.dart';
 import '../../models/review_model.dart';
 import '../../services/image_storage_service.dart';
 import 'review_summary_page.dart';
+import '../../design/tokens.dart';
 
 /// 回传批改页：**逐题标记对错 →（可选）录入卷面答案 →（可选）拍照留档 → 提交批改**。
 ///
@@ -178,7 +179,7 @@ class _ReviewCheckPageState extends State<ReviewCheckPage> {
             const SizedBox(height: 14),
             Text(
               result.summary?.body ?? result.op.message,
-              style: const TextStyle(fontSize: 13, height: 1.6),
+              style: const TextStyle(fontSize: AppType.bodySize, height: 1.6),
             ),
           ],
         ),
@@ -199,7 +200,7 @@ class _ReviewCheckPageState extends State<ReviewCheckPage> {
           Text(
             '$value',
             style: TextStyle(
-              fontSize: 20,
+              fontSize: AppType.titleSize,
               fontWeight: FontWeight.w700,
               color: color,
             ),
@@ -207,7 +208,7 @@ class _ReviewCheckPageState extends State<ReviewCheckPage> {
           const SizedBox(height: 2),
           Text(
             label,
-            style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
           ),
         ],
       ),
@@ -249,7 +250,7 @@ class _ReviewCheckPageState extends State<ReviewCheckPage> {
               ),
               label: Text(
                 _showKey ? '收起答案' : '对照答案',
-                style: const TextStyle(fontSize: 12.5),
+                style: const TextStyle(fontSize: AppType.labelSize),
               ),
             ),
         ],
@@ -290,7 +291,7 @@ class _ReviewCheckPageState extends State<ReviewCheckPage> {
                 children: [
                   Expanded(
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
                       child: LinearProgressIndicator(
                         value: _items.isEmpty ? 0 : marked / _items.length,
                         minHeight: 7,
@@ -307,7 +308,7 @@ class _ReviewCheckPageState extends State<ReviewCheckPage> {
                   Text(
                     '已标记 $marked/${_items.length}',
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: AppType.labelSize,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textMuted,
                     ),
@@ -338,7 +339,7 @@ class _ReviewCheckPageState extends State<ReviewCheckPage> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
       ),
       child: Column(
@@ -355,7 +356,7 @@ class _ReviewCheckPageState extends State<ReviewCheckPage> {
               Text(
                 '对照纸上的作答，逐题标记',
                 style: const TextStyle(
-                  fontSize: 13.5,
+                  fontSize: AppType.bodySize,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -365,13 +366,13 @@ class _ReviewCheckPageState extends State<ReviewCheckPage> {
           const Text(
             '填了答案的题由 AI 判定对错；没填答案的题按你的标记记录。'
             '两者都会留痕，反复错的题需要连续两轮通过才移出错题库。',
-            style: TextStyle(fontSize: 12, height: 1.6, color: AppColors.text),
+            style: TextStyle(fontSize: AppType.labelSize, height: 1.6, color: AppColors.text),
           ),
           if (marked > 0) ...[
             const SizedBox(height: 6),
             Text(
               '已经标记 $marked 道',
-              style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+              style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
             ),
           ],
         ],
@@ -418,7 +419,7 @@ class _CheckCard extends StatelessWidget {
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: borderColor),
       ),
       child: Column(
@@ -433,15 +434,15 @@ class _CheckCard extends StatelessWidget {
                 margin: const EdgeInsets.only(right: 8, top: 1),
                 decoration: BoxDecoration(
                   color: AppColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Center(
                   child: Text(
                     '${item.sortOrder + 1}',
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppType.captionSize,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
+                      color: AppColors.primaryText,
                     ),
                   ),
                 ),
@@ -450,7 +451,7 @@ class _CheckCard extends StatelessWidget {
                 child: Text(
                   item.questionTitle,
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                     height: 1.4,
                   ),
@@ -468,12 +469,12 @@ class _CheckCard extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: AppColors.accent.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: Text(
                   item.knowledgePoint,
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: AppType.captionSize,
                     fontWeight: FontWeight.w600,
                     color: AppColors.accent,
                   ),
@@ -485,7 +486,7 @@ class _CheckCard extends StatelessWidget {
             Text(
               item.questionBody,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: AppType.labelSize,
                 height: 1.6,
                 color: AppColors.text,
               ),
@@ -498,11 +499,11 @@ class _CheckCard extends StatelessWidget {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Text(
                 '参考答案：${item.answerKey}',
-                style: const TextStyle(fontSize: 12.5, height: 1.5),
+                style: const TextStyle(fontSize: AppType.labelSize, height: 1.5),
               ),
             ),
           ],
@@ -510,11 +511,11 @@ class _CheckCard extends StatelessWidget {
           TextField(
             controller: editor,
             maxLines: 2,
-            style: const TextStyle(fontSize: 13),
+            style: const TextStyle(fontSize: AppType.bodySize),
             decoration: const InputDecoration(
               labelText: '卷面答案（选填）',
               helperText: '填了由 AI 判定对错；不填则按下面的标记记录',
-              helperStyle: TextStyle(fontSize: 11, color: AppColors.textMuted),
+              helperStyle: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
               border: OutlineInputBorder(),
               isDense: true,
             ),
@@ -552,13 +553,13 @@ class _CheckCard extends StatelessWidget {
                 const Expanded(
                   child: Text(
                     '已保留作答照片',
-                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                    style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                   ),
                 ),
                 TextButton.icon(
                   onPressed: onRemovePhoto,
                   icon: const Icon(Icons.delete_outline, size: 16),
-                  label: const Text('移除', style: TextStyle(fontSize: 12)),
+                  label: const Text('移除', style: TextStyle(fontSize: AppType.labelSize)),
                 ),
               ],
             )
@@ -568,13 +569,13 @@ class _CheckCard extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: onPhoto,
                 icon: const Icon(Icons.add_a_photo_outlined, size: 16),
-                label: const Text('拍照留档', style: TextStyle(fontSize: 12.5)),
+                label: const Text('拍照留档', style: TextStyle(fontSize: AppType.labelSize)),
               ),
             ),
           if (result == PaperItemResult.correct)
             TextButton(
               onPressed: onClear,
-              child: const Text('清除标记', style: TextStyle(fontSize: 11.5)),
+              child: const Text('清除标记', style: TextStyle(fontSize: AppType.captionSize)),
             ),
         ],
       ),
@@ -604,7 +605,7 @@ class _Thumbnail extends StatelessWidget {
         height: 52,
         decoration: BoxDecoration(
           color: AppColors.background,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
         child: const Icon(
           Icons.image_outlined,
@@ -614,7 +615,7 @@ class _Thumbnail extends StatelessWidget {
       );
     }
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppRadius.sm),
       child: Image.memory(
         bytes!,
         width: 52,
@@ -653,13 +654,13 @@ class _MarkButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
           color: selected ? color.withValues(alpha: 0.12) : AppColors.background,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(
             color: selected ? color : AppColors.border,
             width: selected ? 1.5 : 1,
@@ -677,7 +678,7 @@ class _MarkButton extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: AppType.labelSize,
                 fontWeight: FontWeight.w600,
                 color: selected ? color : AppColors.textMuted,
               ),

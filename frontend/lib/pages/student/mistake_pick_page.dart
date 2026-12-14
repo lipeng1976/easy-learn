@@ -5,6 +5,7 @@ import '../../../constants/app_colors.dart';
 import '../../../controllers/review_controller.dart';
 import '../../../models/review_model.dart';
 import '../../../widgets/math_text.dart';
+import '../../design/tokens.dart';
 
 /// 组卷前的「选题」页：手工勾选要重做的错题。
 ///
@@ -108,11 +109,11 @@ class _MistakePickPageState extends State<MistakePickPage> {
         actions: [
           TextButton(
             onPressed: _selectAll,
-            child: const Text('全选', style: TextStyle(fontSize: 13)),
+            child: const Text('全选', style: TextStyle(fontSize: AppType.bodySize)),
           ),
           TextButton(
             onPressed: _clearAll,
-            child: const Text('清空', style: TextStyle(fontSize: 13)),
+            child: const Text('清空', style: TextStyle(fontSize: AppType.bodySize)),
           ),
         ],
       ),
@@ -159,7 +160,7 @@ class _BusyNotice extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
         color: AppColors.warning.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         children: [
@@ -173,7 +174,7 @@ class _BusyNotice extends StatelessWidget {
             child: Text(
               '另有 $count 道题已在别的卷子里（复习中或等批改），做完那份再选',
               style: const TextStyle(
-                fontSize: 11.5,
+                fontSize: AppType.captionSize,
                 height: 1.4,
                 color: AppColors.text,
               ),
@@ -205,7 +206,7 @@ class _PickTile extends StatelessWidget {
         color: selected
             ? AppColors.primary.withValues(alpha: 0.06)
             : AppColors.card,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
           color: selected ? AppColors.primary : AppColors.border,
           width: selected ? 1.4 : 1,
@@ -213,9 +214,9 @@ class _PickTile extends StatelessWidget {
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: onToggle,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
@@ -232,7 +233,7 @@ class _PickTile extends StatelessWidget {
                         mistake.title,
                         maxLines: 2,
                         style: const TextStyle(
-                          fontSize: 14,
+                          fontSize: AppType.bodySize,
                           fontWeight: FontWeight.w600,
                           height: 1.35,
                         ),
@@ -243,7 +244,7 @@ class _PickTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: AppType.captionSize,
                           color: AppColors.textMuted,
                         ),
                       ),
@@ -259,12 +260,12 @@ class _PickTile extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: AppColors.danger,
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
                     child: Text(
                       '错 ${mistake.wrongCount} 次',
                       style: const TextStyle(
-                        fontSize: 10.5,
+                        fontSize: AppType.captionSize,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
                       ),
@@ -278,14 +279,14 @@ class _PickTile extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: AppColors.danger.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
                     child: Text(
                       '错 ${mistake.wrongCount} 次',
                       style: const TextStyle(
-                        fontSize: 10.5,
+                        fontSize: AppType.captionSize,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.danger,
+                        color: AppColors.dangerText,
                       ),
                     ),
                   ),
@@ -352,7 +353,7 @@ class _ComposeBar extends StatelessWidget {
             Text(
               '已选 $selectedCount 道',
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: AppType.bodySize,
                 fontWeight: FontWeight.w600,
                 color: AppColors.text,
               ),
@@ -394,13 +395,13 @@ class _EmptyPickHint extends StatelessWidget {
             const SizedBox(height: 12),
             const Text(
               '没有可选的错题',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
             const Text(
               '完成作业并提交检查后，错题会自动进错题库',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+              style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
             ),
           ],
         ),

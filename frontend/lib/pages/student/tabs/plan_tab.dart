@@ -21,6 +21,7 @@ import '../focus_timer_launcher.dart';
 import '../widgets/focus_quick_picker.dart';
 import '../widgets/focus_summary_card.dart';
 import '../widgets/focus_timer_entry.dart';
+import '../../../design/tokens.dart';
 
 class PlanTab extends StatefulWidget {
   /// [showWorkoutEntry] 只由「提升」tab 传 true：那一页直接铺开计划内容，
@@ -64,7 +65,7 @@ class _PlanTabState extends State<PlanTab> {
         children: [
           const Text(
             '计划',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: AppType.headlineSize, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
           _TodayCheckinBanner(controller: controller),
@@ -121,7 +122,7 @@ class _PlanTabState extends State<PlanTab> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   border: Border.all(
                     color: plan.status == StudyPlanStatus.pendingStudentConfirm
                         ? AppColors.warning
@@ -140,7 +141,7 @@ class _PlanTabState extends State<PlanTab> {
                           child: Text(
                             plan.title,
                             style: const TextStyle(
-                              fontSize: 18,
+                              fontSize: AppType.titleSize,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -153,7 +154,7 @@ class _PlanTabState extends State<PlanTab> {
                           decoration: BoxDecoration(
                             color: _statusColor(plan.status)
                                 .withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(999),
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
                           ),
                           child: Text(
                             _statusLabel(plan.status),
@@ -197,7 +198,7 @@ class _PlanTabState extends State<PlanTab> {
                               onPressed: () =>
                                   _showRejectDialog(context, controller, plan),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: AppColors.danger,
+                                foregroundColor: AppColors.dangerText,
                                 side: const BorderSide(color: AppColors.danger),
                               ),
                               child: const Text('拒绝'),
@@ -235,17 +236,17 @@ class _PlanTabState extends State<PlanTab> {
                     else if (plan.status == StudyPlanStatus.rejected) ...[
                       const Text(
                         '已拒绝，等待家长调整',
-                        style: TextStyle(color: AppColors.danger),
+                        style: TextStyle(color: AppColors.dangerText),
                       ),
                       if (plan.rejectReason.isNotEmpty)
                         Text(
                           '拒绝理由：${plan.rejectReason}',
-                          style: const TextStyle(color: AppColors.danger),
+                          style: const TextStyle(color: AppColors.dangerText),
                         ),
                     ] else
                       const Text(
                         '已完成',
-                        style: TextStyle(color: AppColors.primary),
+                        style: TextStyle(color: AppColors.primaryText),
                       ),
                   ],
                 ),
@@ -399,7 +400,7 @@ class _PlanTabState extends State<PlanTab> {
           children: [
             Text(
               title,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: AppType.titleSize, fontWeight: FontWeight.w600),
             ),
             const Spacer(),
             _archiveLink(
@@ -415,7 +416,7 @@ class _PlanTabState extends State<PlanTab> {
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         child: const Text('今天没有需要执行的计划'),
       );
@@ -434,7 +435,7 @@ class _PlanTabState extends State<PlanTab> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -446,7 +447,7 @@ class _PlanTabState extends State<PlanTab> {
                 child: Text(
                   plan.title,
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: AppType.titleSize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -459,7 +460,7 @@ class _PlanTabState extends State<PlanTab> {
                 decoration: BoxDecoration(
                   color: (checkedIn ? AppColors.success : AppColors.warning)
                       .withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: Text(
                   checkedIn ? '已打卡' : '待打卡',
@@ -500,10 +501,10 @@ class _PlanTabState extends State<PlanTab> {
         // 自带透明 Material：PlanTab 是纯 ListView，单独渲染它的测试没有
         // Scaffold 祖先，裸 InkWell 会抛「No Material widget found」。
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             child: Row(
@@ -514,7 +515,7 @@ class _PlanTabState extends State<PlanTab> {
                 Text(
                   label,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: AppType.labelSize,
                     color: AppColors.textMuted,
                   ),
                 ),
@@ -577,7 +578,7 @@ class _TodayCheckinBanner extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: color.withValues(alpha: 0.5)),
       ),
       child: Column(
@@ -595,7 +596,7 @@ class _TodayCheckinBanner extends StatelessWidget {
                   allDone ? '今天的学习计划已全部打卡，继续保持！' : '今天有 $pending 个学习计划待打卡',
                   style: TextStyle(
                     color: color,
-                    fontSize: 16,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -639,7 +640,7 @@ class _FreeFocusButton extends StatelessWidget {
         icon: const Icon(Icons.alarm_add_rounded),
         label: const Text('临时打卡 · 记一段时间'),
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
+          foregroundColor: AppColors.primaryText,
           side: const BorderSide(color: AppColors.primary),
           padding: const EdgeInsets.symmetric(vertical: 12),
         ),

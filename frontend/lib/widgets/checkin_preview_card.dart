@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../services/checkin_question_parser.dart';
 import 'math_text.dart';
+import '../design/tokens.dart';
 
 /// 家长预览一份打卡：题干 + 选项 + **正确答案** + 解析。
 ///
@@ -35,7 +36,7 @@ class CheckinPreviewCard extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -48,7 +49,7 @@ class CheckinPreviewCard extends StatelessWidget {
                   '${index + 1}.',
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
+                    color: AppColors.primaryText,
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -70,9 +71,9 @@ class CheckinPreviewCard extends StatelessWidget {
                 Text(
                   '答案：${_answerLabel(isJudge)}',
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.success,
+                    color: AppColors.successText,
                   ),
                 ),
                 if (question.knowledge.isNotEmpty) ...[
@@ -80,7 +81,7 @@ class CheckinPreviewCard extends StatelessWidget {
                   Expanded(
                     child: MathText(
                       question.knowledge,
-                      style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                      style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                     ),
                   ),
                 ],
@@ -93,14 +94,14 @@ class CheckinPreviewCard extends StatelessWidget {
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: AppColors.background,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
                       '解析',
-                      style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                      style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                     ),
                     const SizedBox(height: 4),
                     MathText(question.analysis!),
@@ -151,7 +152,7 @@ class _PreviewOption extends StatelessWidget {
       decoration: BoxDecoration(
         color: correct ? AppColors.success.withValues(alpha: 0.10) : Colors.transparent,
         border: Border.all(color: correct ? AppColors.success : AppColors.border),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         children: [

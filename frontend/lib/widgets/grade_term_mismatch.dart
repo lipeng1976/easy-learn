@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/grades.dart';
+import '../design/tokens.dart';
 
 /// 教材 / 词表的「年级学期与当前学生不匹配」提醒。
 ///
@@ -41,7 +42,7 @@ class GradeTermMismatchNotice extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.softWarning,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.warning),
       ),
       child: Row(
@@ -52,7 +53,7 @@ class GradeTermMismatchNotice extends StatelessWidget {
             child: Text(
               '这本是「$book」，但当前年级是「$profile」。'
               '年级对不上会一直做错年级的题，建议换一本或先更新年级。',
-              style: const TextStyle(fontSize: 12.5, height: 1.45),
+              style: const TextStyle(fontSize: AppType.labelSize, height: 1.45),
             ),
           ),
           if (onTapFix != null)

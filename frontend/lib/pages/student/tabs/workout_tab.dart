@@ -7,6 +7,7 @@ import '../../../models/workout_model.dart';
 import '../../../services/calendar_summary_service.dart';
 import '../../../services/database_service.dart';
 import '../../../widgets/day_calendar.dart';
+import '../../../design/tokens.dart';
 
 class WorkoutTab extends StatefulWidget {
   const WorkoutTab({super.key});
@@ -501,7 +502,7 @@ class _WorkoutTabState extends State<WorkoutTab> {
           children: [
             const Text(
               '运动日历',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: AppType.headlineSize, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
             WeekStrip(
@@ -518,7 +519,7 @@ class _WorkoutTabState extends State<WorkoutTab> {
               _isSameDay(selectedDate, today)
                   ? '今天的运动计划'
                   : '${selectedDate.month}月${selectedDate.day}日的运动计划',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: AppType.titleSize, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 10),
             if (dayPlans.isEmpty)
@@ -526,7 +527,7 @@ class _WorkoutTabState extends State<WorkoutTab> {
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   border: Border.all(color: AppColors.border),
                 ),
                 child: Column(
@@ -540,7 +541,7 @@ class _WorkoutTabState extends State<WorkoutTab> {
                     const Text(
                       '暂无运动计划',
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: AppType.titleSize,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -593,7 +594,7 @@ class _WorkoutTabState extends State<WorkoutTab> {
             const SizedBox(height: 24),
             const Text(
               '运动记录',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: AppType.titleSize, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
             if (dayRecords.isEmpty)
@@ -612,7 +613,7 @@ class _WorkoutTabState extends State<WorkoutTab> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: AppColors.card,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     border: Border.all(color: AppColors.border),
                   ),
                   child: Column(
@@ -621,7 +622,7 @@ class _WorkoutTabState extends State<WorkoutTab> {
                       Text(
                         record.project,
                         style: const TextStyle(
-                          fontSize: 17,
+                          fontSize: AppType.titleSize,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -699,7 +700,7 @@ class _PlanCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -711,7 +712,7 @@ class _PlanCard extends StatelessWidget {
                 child: Text(
                   plan.title,
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: AppType.titleSize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -722,7 +723,7 @@ class _PlanCard extends StatelessWidget {
                   color: checkedIn
                       ? AppColors.success.withValues(alpha: 0.15)
                       : AppColors.warning.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: Text(
                   checkedIn ? '已打卡' : '待打卡',
@@ -745,7 +746,7 @@ class _PlanCard extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: AppColors.success.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -762,7 +763,7 @@ class _PlanCard extends StatelessWidget {
                         '打卡记录',
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          color: AppColors.success,
+                          color: AppColors.successText,
                         ),
                       ),
                     ],

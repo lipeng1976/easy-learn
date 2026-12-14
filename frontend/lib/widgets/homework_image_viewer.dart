@@ -14,6 +14,7 @@ import '../services/image_storage_service.dart';
 import '../services/remote_image_storage.dart';
 import '../utils/pop_route.dart';
 import 'attachment_player.dart';
+import '../design/tokens.dart';
 
 /// 打开全屏作业照片查看器：多图左右滑动、双指缩放。
 ///
@@ -85,7 +86,7 @@ class _HomeworkImageViewerState extends State<_HomeworkImageViewer> {
                 Expanded(
                   child: Text(
                     image.fileName,
-                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                    style: const TextStyle(color: Colors.white, fontSize: AppType.bodySize),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -94,7 +95,7 @@ class _HomeworkImageViewerState extends State<_HomeworkImageViewer> {
                     padding: const EdgeInsets.only(right: 8),
                     child: Text(
                       '${_current + 1} / ${widget.images.length}',
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      style: const TextStyle(color: Colors.white, fontSize: AppType.bodySize),
                     ),
                   ),
               ],
@@ -628,7 +629,7 @@ class HomeworkImageGrid extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
           color: AppColors.background,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Column(
           children: [
@@ -640,7 +641,7 @@ class HomeworkImageGrid extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               emptyHint,
-              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+              style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
             ),
           ],
         ),
@@ -779,7 +780,7 @@ class _Thumbnail extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           color: AppColors.background,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: AppColors.border),
         ),
         clipBehavior: Clip.antiAlias,
@@ -831,7 +832,7 @@ class _Thumbnail extends StatelessWidget {
             SizedBox(height: 4),
             Text(
               '不可用',
-              style: TextStyle(fontSize: 10, color: AppColors.textMuted),
+              style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
             ),
           ],
         );
@@ -869,7 +870,7 @@ class _MediaThumb extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           kind == null ? '未知附件' : AttachmentLimits.humanSize(byteSize),
-          style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+          style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
         ),
       ],
     );

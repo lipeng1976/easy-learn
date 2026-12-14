@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../constants/app_colors.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../widgets/me_entry_tile.dart';
+import '../../../design/tokens.dart';
 
 /// 家长端「我的」tab（2026-12-14）。
 ///
@@ -79,7 +80,7 @@ class ParentMeTab extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -90,9 +91,9 @@ class ParentMeTab extends StatelessWidget {
             child: Text(
               name.isEmpty ? '家' : name.substring(0, 1),
               style: const TextStyle(
-                  fontSize: 20,
+                  fontSize: AppType.titleSize,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primary),
+                  color: AppColors.primaryText),
             ),
           ),
           const SizedBox(width: 14),
@@ -102,10 +103,10 @@ class ParentMeTab extends StatelessWidget {
               children: [
                 Text(name,
                     style: const TextStyle(
-                        fontSize: 17, fontWeight: FontWeight.w700)),
+                        fontSize: AppType.titleSize, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 3),
                 const Text('家长账号',
-                    style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                    style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted)),
               ],
             ),
           ),
@@ -118,10 +119,10 @@ class ParentMeTab extends StatelessWidget {
     return Row(
       children: [
         Text(title,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700)),
         const Spacer(),
         Text(trailing,
-            style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+            style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted)),
       ],
     );
   }

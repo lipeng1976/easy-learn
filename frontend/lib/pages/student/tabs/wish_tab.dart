@@ -9,6 +9,7 @@ import '../../../utils/date_utils.dart' as date_utils;
 import '../../../widgets/point_widgets.dart';
 import '../../shared/point_ledger_page.dart';
 import '../../../utils/pop_route.dart';
+import '../../../design/tokens.dart';
 
 /// 心愿卡的状态外观：主色 + 徽标图标 + 徽标短词。
 /// 与家长端同款彩色框语言；徽标短词刻意不同于状态行文案，避免同屏重复。
@@ -61,7 +62,7 @@ class WishTab extends StatelessWidget {
             children: [
               const Text(
                 '我的心愿',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                style: TextStyle(fontSize: AppType.titleSize, fontWeight: FontWeight.w800),
               ),
               const Spacer(),
               ElevatedButton.icon(
@@ -75,7 +76,7 @@ class WishTab extends StatelessWidget {
                 ),
                 onPressed: () => _showCreateWishDialog(context, controller),
                 icon: const Icon(Icons.add, size: 14),
-                label: const Text('新增心愿', style: TextStyle(fontSize: 12)),
+                label: const Text('新增心愿', style: TextStyle(fontSize: AppType.labelSize)),
               ),
             ],
           ),
@@ -95,7 +96,7 @@ class WishTab extends StatelessWidget {
             const Text(
               '已归档',
               style: TextStyle(
-                fontSize: 13,
+                fontSize: AppType.bodySize,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textMuted,
               ),
@@ -181,7 +182,7 @@ class WishTab extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: () => expectedDate.value = null,
-                    child: const Text('清除日期', style: TextStyle(fontSize: 12)),
+                    child: const Text('清除日期', style: TextStyle(fontSize: AppType.labelSize)),
                   ),
                 ),
                 SwitchListTile(
@@ -280,7 +281,7 @@ class _WishCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: visual.accent.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -290,7 +291,7 @@ class _WishCard extends StatelessWidget {
           Text(
             visual.label,
             style: TextStyle(
-              fontSize: 10,
+              fontSize: AppType.captionSize,
               fontWeight: FontWeight.w800,
               color: visual.accent,
             ),
@@ -304,7 +305,7 @@ class _WishCard extends StatelessWidget {
   Widget _compactAction(String text, VoidCallback? onPressed, {bool filled = false}) {
     final label = Text(
       text,
-      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+      style: const TextStyle(fontSize: AppType.captionSize, fontWeight: FontWeight.w600),
     );
     return filled
         ? ElevatedButton(
@@ -377,7 +378,7 @@ class _WishCard extends StatelessWidget {
           visual.accent.withValues(alpha: 0.08),
           AppColors.card,
         ),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: visual.accent.withValues(alpha: 0.35)),
       ),
       child: Column(
@@ -394,7 +395,7 @@ class _WishCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -408,7 +409,7 @@ class _WishCard extends StatelessWidget {
               wish.description,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, height: 1.2),
+              style: const TextStyle(fontSize: AppType.labelSize, height: 1.2),
             ),
           ],
           // ③ 日期 + 逾期标签。
@@ -427,7 +428,7 @@ class _WishCard extends StatelessWidget {
                   date_utils.DateUtilsX.formatChineseDate(expectedDate),
                   style: TextStyle(
                     color: dateColor ?? AppColors.textMuted,
-                    fontSize: 11,
+                    fontSize: AppType.captionSize,
                   ),
                 ),
                 if (dateLabel != null) ...[
@@ -441,13 +442,13 @@ class _WishCard extends StatelessWidget {
                       color: (dateColor ?? AppColors.textMuted).withValues(
                         alpha: 0.12,
                       ),
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
                     child: Text(
                       dateLabel,
                       style: TextStyle(
                         color: dateColor ?? AppColors.textMuted,
-                        fontSize: 10,
+                        fontSize: AppType.captionSize,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -462,7 +463,7 @@ class _WishCard extends StatelessWidget {
             children: [
               Text(
                 wish.isPublic ? '公开给家长' : '仅自己可见',
-                style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
               ),
               const Spacer(),
               if (!archived && !wish.parentConfirmed && !wish.studentConfirmed)
@@ -476,21 +477,21 @@ class _WishCard extends StatelessWidget {
                   !wish.studentConfirmed)
                 const Text(
                   '等待学生确认',
-                  style: TextStyle(color: AppColors.warning, fontSize: 11),
+                  style: TextStyle(color: AppColors.warningText, fontSize: AppType.captionSize),
                 )
               else if (!archived &&
                   !wish.parentConfirmed &&
                   wish.studentConfirmed)
                 const Text(
                   '等待家长确认',
-                  style: TextStyle(color: AppColors.warning, fontSize: 11),
+                  style: TextStyle(color: AppColors.warningText, fontSize: AppType.captionSize),
                 )
               else if (!archived && bothConfirmed)
                 Row(
                   children: [
                     const Text(
                       '已闭环',
-                      style: TextStyle(color: AppColors.success, fontSize: 11),
+                      style: TextStyle(color: AppColors.successText, fontSize: AppType.captionSize),
                     ),
                     const SizedBox(width: 4),
                     _compactAction('归档', onArchive),
@@ -525,7 +526,7 @@ class _WishCard extends StatelessWidget {
               SizedBox(width: 4),
               Text(
                 '已兑现',
-                style: TextStyle(color: AppColors.success, fontSize: 11),
+                style: TextStyle(color: AppColors.successText, fontSize: AppType.captionSize),
               ),
             ],
           ),
@@ -548,7 +549,7 @@ class _WishCard extends StatelessWidget {
               const SizedBox(width: 4),
               const Text(
                 '已申请兑换，等家长确认',
-                style: TextStyle(color: AppColors.warning, fontSize: 11),
+                style: TextStyle(color: AppColors.warningText, fontSize: AppType.captionSize),
               ),
               const Spacer(),
               _compactAction('撤回申请', onCancelRedeem),
@@ -569,21 +570,21 @@ class _WishCard extends StatelessWidget {
             const SizedBox(width: 4),
             const Text(
               '需要',
-              style: TextStyle(color: AppColors.primary, fontSize: 11),
+              style: TextStyle(color: AppColors.primaryText, fontSize: AppType.captionSize),
             ),
             Text(
               '${wish.pointCost} 分',
               style: const TextStyle(
-                color: AppColors.primary,
+                color: AppColors.primaryText,
                 fontWeight: FontWeight.w600,
-                fontSize: 11,
+                fontSize: AppType.captionSize,
               ),
             ),
             const SizedBox(width: 6),
             Text(
               missing > 0 ? '还差 $missing 分' : '积分已够',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: AppType.captionSize,
                 color: missing > 0 ? AppColors.danger : AppColors.success,
               ),
             ),
@@ -591,7 +592,7 @@ class _WishCard extends StatelessWidget {
             if (missing > 0)
               const Text(
                 '先去赚分',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                style: TextStyle(color: AppColors.textMuted, fontSize: AppType.captionSize),
               )
             else
               _compactAction('申请兑换', onRequestRedeem, filled: true),
@@ -602,7 +603,7 @@ class _WishCard extends StatelessWidget {
             padding: EdgeInsets.only(top: 2),
             child: Text(
               '上次申请没有被同意，积分没有扣除。',
-              style: TextStyle(color: AppColors.danger, fontSize: 11),
+              style: TextStyle(color: AppColors.dangerText, fontSize: AppType.captionSize),
             ),
           ),
       ],

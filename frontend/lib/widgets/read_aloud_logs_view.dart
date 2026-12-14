@@ -6,6 +6,7 @@ import '../constants/attachment_limits.dart';
 import '../models/read_aloud_model.dart';
 import '../utils/pop_route.dart';
 import 'attachment_player.dart';
+import '../design/tokens.dart';
 
 /// 朗读记录列表。学生端与家长端共用同一份 widget。
 ///
@@ -49,7 +50,7 @@ class ReadAloudLogsView extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            Text(title, style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700)),
             const Spacer(),
             Text('共 ${logs.length} 条', style: const TextStyle(color: Colors.grey)),
           ],

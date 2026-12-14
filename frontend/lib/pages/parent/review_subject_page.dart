@@ -7,6 +7,7 @@ import '../../models/review_model.dart';
 import '../../models/subject_mistake_summary.dart';
 import '../../widgets/mistake_card.dart';
 import '../../widgets/review_components.dart';
+import '../../design/tokens.dart';
 
 /// 某一科的错题详情（家长端「按学科看错题」点色块进来）。
 ///
@@ -114,7 +115,7 @@ class ReviewSubjectPage extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Column(
@@ -132,7 +133,7 @@ class ReviewSubjectPage extends StatelessWidget {
             Text(
               '已掌握里有 ${summary.selfMasteredCount} 道是孩子自评，'
               '没有作答证据，不计入掌握率。',
-              style: const TextStyle(fontSize: 11.5, height: 1.5),
+              style: const TextStyle(fontSize: AppType.captionSize, height: 1.5),
             ),
           ],
           // 只在真有试卷导入的科目上露这一行：恒为 0 时写「试卷导入 0」
@@ -141,7 +142,7 @@ class ReviewSubjectPage extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               '其中 ${summary.examCount} 道来自考试卷导入（ima 整理）。',
-              style: const TextStyle(fontSize: 11.5, height: 1.5),
+              style: const TextStyle(fontSize: AppType.captionSize, height: 1.5),
             ),
           ],
         ],
@@ -157,13 +158,13 @@ class ReviewSubjectPage extends StatelessWidget {
           Text(
             '$value',
             style: TextStyle(
-              fontSize: 20,
+              fontSize: AppType.titleSize,
               fontWeight: FontWeight.w800,
               color: color,
             ),
           ),
           const SizedBox(height: 2),
-          Text(label, style: TextStyle(fontSize: 11, color: color)),
+          Text(label, style: TextStyle(fontSize: AppType.captionSize, color: color)),
         ],
       ),
     );

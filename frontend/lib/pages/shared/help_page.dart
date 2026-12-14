@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../constants/app_colors.dart';
 import '../../controllers/auth_controller.dart';
+import '../../design/tokens.dart';
 
 /// 使用帮助（角色视角手册）。
 ///
@@ -689,7 +690,7 @@ class _RoleTab extends StatelessWidget {
             color: selected
                 ? AppColors.primary.withValues(alpha: 0.1)
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(
               color: selected ? AppColors.primary : AppColors.border,
             ),
@@ -697,7 +698,7 @@ class _RoleTab extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: AppType.bodySize,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               color: selected ? AppColors.primary : AppColors.textMuted,
             ),
@@ -723,7 +724,7 @@ class _Section extends StatelessWidget {
     return Material(
       color: AppColors.card,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         side: const BorderSide(color: AppColors.border),
       ),
       clipBehavior: Clip.antiAlias,
@@ -734,7 +735,7 @@ class _Section extends StatelessWidget {
           children: [
             Text(
               title,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 10),
             ...children,
@@ -756,7 +757,7 @@ class _Paragraph extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         text,
-        style: const TextStyle(fontSize: 13, height: 1.7),
+        style: const TextStyle(fontSize: AppType.bodySize, height: 1.7),
       ),
     );
   }
@@ -780,14 +781,14 @@ class _Bullet extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Text(
               label,
               style: const TextStyle(
-                fontSize: 11.5,
+                fontSize: AppType.captionSize,
                 fontWeight: FontWeight.w600,
-                color: AppColors.primary,
+                color: AppColors.primaryText,
               ),
             ),
           ),
@@ -795,7 +796,7 @@ class _Bullet extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(fontSize: 13, height: 1.7),
+              style: const TextStyle(fontSize: AppType.bodySize, height: 1.7),
             ),
           ),
         ],
@@ -819,7 +820,7 @@ class _Faq extends StatelessWidget {
         childrenPadding: const EdgeInsets.only(bottom: 8),
         title: Text(
           q,
-          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+          style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w600),
         ),
         children: [
           Align(
@@ -827,7 +828,7 @@ class _Faq extends StatelessWidget {
             child: Text(
               a,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: AppType.bodySize,
                 height: 1.7,
                 color: AppColors.textMuted,
               ),
@@ -857,7 +858,7 @@ class _StateFlow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Column(
         children: [
@@ -877,7 +878,7 @@ class _StateFlow extends StatelessWidget {
                         states[i].$1,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: AppType.labelSize,
                           fontWeight: FontWeight.w700,
                           color: states[i].$3,
                         ),
@@ -887,7 +888,7 @@ class _StateFlow extends StatelessWidget {
                         states[i].$2,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          fontSize: 10,
+                          fontSize: AppType.captionSize,
                           color: AppColors.textMuted,
                         ),
                       ),
@@ -900,7 +901,7 @@ class _StateFlow extends StatelessWidget {
           const SizedBox(height: 10),
           const Text(
             '做对但没到两轮 → 回到「待复习」，下一轮再考',
-            style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+            style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
           ),
         ],
       ),

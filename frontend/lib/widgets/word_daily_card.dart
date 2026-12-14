@@ -5,6 +5,7 @@ import '../controllers/parent_controller.dart';
 import '../models/word_checkin.dart';
 import '../services/database_service.dart';
 import '../utils/word_selector.dart';
+import '../design/tokens.dart';
 
 /// 家长端计划页的单词打卡卡：今日完成 / 正确率 / 连续天数 / 错词。
 ///
@@ -101,19 +102,19 @@ class _WordDailyCardState extends State<WordDailyCard> {
             ),
             const SizedBox(height: 8),
             if (one == null)
-              const Text('今天还没有单词打卡记录', style: TextStyle(fontSize: 13))
+              const Text('今天还没有单词打卡记录', style: TextStyle(fontSize: AppType.bodySize))
             else ...[
               Text(
                 '今天完成 ${one.total} 题 · 答对 ${one.correct} 题 · '
                 '正确率 ${(one.accuracy * 100).round()}% · 连续 ${one.streak} 天',
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: AppType.bodySize),
               ),
               if (one.wrongWords.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     '错词：${one.wrongWords.join('、')}',
-                    style: TextStyle(fontSize: 12, color: Colors.red.shade700),
+                    style: TextStyle(fontSize: AppType.labelSize, color: Colors.red.shade700),
                   ),
                 ),
             ],

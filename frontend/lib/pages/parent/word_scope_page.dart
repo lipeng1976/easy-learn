@@ -9,6 +9,7 @@ import '../../repositories/user_repository.dart';
 import '../../services/database_service.dart';
 import '../../services/word_api.dart';
 import '../../widgets/grade_term_mismatch.dart';
+import '../../design/tokens.dart';
 
 /// 家长端「配置词表」：选当前书 / 单元模式 / 当前单元 / 每日题量 + 从 ima 导入。
 ///
@@ -281,7 +282,7 @@ class _WordScopePageState extends State<WordScopePage> {
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Text(
                         _hint!,
-                        style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+                        style: TextStyle(fontSize: AppType.bodySize, color: Colors.grey.shade700),
                       ),
                     ),
                   const Text('当前教材词表', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -411,7 +412,7 @@ class _WordScopePageState extends State<WordScopePage> {
                             // 这里说清楚，别让家长以为「上册里怎么混着下册」。
                             : '档案里没填学期，上下册都列出来了；按下面的学期标题选。'
                                 '（目录：${_shared.rootPath}）',
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                        style: TextStyle(fontSize: AppType.labelSize, color: Colors.grey.shade700),
                       ),
                     ),
                     ..._wordSharedGroups().expand(
@@ -421,7 +422,7 @@ class _WordScopePageState extends State<WordScopePage> {
                             padding: const EdgeInsets.only(top: 6, bottom: 2),
                             child: Text(
                               group.label,
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                              style: const TextStyle(fontSize: AppType.labelSize, fontWeight: FontWeight.w600),
                             ),
                           ),
                         ...group.books.map(
@@ -453,7 +454,7 @@ class _WordScopePageState extends State<WordScopePage> {
                       padding: const EdgeInsets.only(top: 4, bottom: 8),
                       child: Text(
                         '目录：${_books.folderPath}',
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                        style: TextStyle(fontSize: AppType.labelSize, color: Colors.grey.shade700),
                       ),
                     ),
                     ..._books.available.map(

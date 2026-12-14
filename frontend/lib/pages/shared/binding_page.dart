@@ -10,6 +10,7 @@ import '../../models/relationship_model.dart';
 import '../../models/user_model.dart';
 import '../../services/default_child.dart';
 import '../../widgets/class_join_card.dart';
+import '../../design/tokens.dart';
 
 class BindingPage extends StatefulWidget {
   const BindingPage({
@@ -184,7 +185,7 @@ class _BindingPageState extends State<BindingPage> {
                       '点孩子右侧的星标，指定打开 App 默认先看谁',
                       style: TextStyle(
                         color: AppColors.textMuted,
-                        fontSize: 12.5,
+                        fontSize: AppType.labelSize,
                       ),
                     ),
                   ),
@@ -226,7 +227,7 @@ class _BindingPageState extends State<BindingPage> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -242,7 +243,7 @@ class _BindingPageState extends State<BindingPage> {
               Text(
                 isParent ? '按手机号邀请学生' : '按手机号邀请家长',
                 style: const TextStyle(
-                  fontSize: 18,
+                  fontSize: AppType.titleSize,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -282,13 +283,13 @@ class _BindingPageState extends State<BindingPage> {
           height: 18,
           decoration: BoxDecoration(
             color: color ?? AppColors.textMuted,
-            borderRadius: BorderRadius.circular(2),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
         ),
         const SizedBox(width: 8),
         Text(
           title,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
         ),
         if (count != null && count > 0) ...[
           const SizedBox(width: 6),
@@ -296,13 +297,13 @@ class _BindingPageState extends State<BindingPage> {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
               color: (color ?? AppColors.textMuted).withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
             child: Text(
               '$count',
               style: TextStyle(
                 color: color ?? AppColors.textMuted,
-                fontSize: 12,
+                fontSize: AppType.labelSize,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -323,7 +324,7 @@ class _BindingPageState extends State<BindingPage> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
       ),
       child: Row(
@@ -340,7 +341,7 @@ class _BindingPageState extends State<BindingPage> {
                 Text(
                   otherName,
                   style: const TextStyle(
-                    fontSize: 17,
+                    fontSize: AppType.titleSize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -351,7 +352,7 @@ class _BindingPageState extends State<BindingPage> {
                       : '家长 ${item.parentName} 向您发出结伴邀请',
                   style: const TextStyle(
                     color: AppColors.textMuted,
-                    fontSize: 13,
+                    fontSize: AppType.bodySize,
                   ),
                 ),
               ],
@@ -365,7 +366,7 @@ class _BindingPageState extends State<BindingPage> {
                 icon: const Icon(Icons.check_circle, color: AppColors.success),
                 label: const Text(
                   '通过',
-                  style: TextStyle(color: AppColors.success),
+                  style: TextStyle(color: AppColors.successText),
                 ),
               ),
               TextButton.icon(
@@ -373,7 +374,7 @@ class _BindingPageState extends State<BindingPage> {
                 icon: const Icon(Icons.cancel, color: AppColors.danger),
                 label: const Text(
                   '拒绝',
-                  style: TextStyle(color: AppColors.danger),
+                  style: TextStyle(color: AppColors.dangerText),
                 ),
               ),
             ],
@@ -390,7 +391,7 @@ class _BindingPageState extends State<BindingPage> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -407,7 +408,7 @@ class _BindingPageState extends State<BindingPage> {
                 Text(
                   otherName,
                   style: const TextStyle(
-                    fontSize: 17,
+                    fontSize: AppType.titleSize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -416,7 +417,7 @@ class _BindingPageState extends State<BindingPage> {
                   '等待对方确认邀请',
                   style: TextStyle(
                     color: AppColors.warning.withValues(alpha: 0.9),
-                    fontSize: 13,
+                    fontSize: AppType.bodySize,
                   ),
                 ),
               ],
@@ -426,14 +427,14 @@ class _BindingPageState extends State<BindingPage> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: AppColors.warning.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
             child: const Text(
               '待确认',
               style: TextStyle(
-                color: AppColors.warning,
+                color: AppColors.warningText,
                 fontWeight: FontWeight.w600,
-                fontSize: 12,
+                fontSize: AppType.labelSize,
               ),
             ),
           ),
@@ -459,7 +460,7 @@ class _BindingPageState extends State<BindingPage> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
       ),
       child: Row(
@@ -476,7 +477,7 @@ class _BindingPageState extends State<BindingPage> {
                 Text(
                   otherName,
                   style: const TextStyle(
-                    fontSize: 17,
+                    fontSize: AppType.titleSize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -487,7 +488,7 @@ class _BindingPageState extends State<BindingPage> {
                       : '$accountLabel账号 ${UserModel.maskPhone(account)}',
                   style: const TextStyle(
                     color: AppColors.textMuted,
-                    fontSize: 12.5,
+                    fontSize: AppType.labelSize,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -545,7 +546,7 @@ class _BindingPageState extends State<BindingPage> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -563,21 +564,21 @@ class _BindingPageState extends State<BindingPage> {
           Expanded(
             child: Text(
               otherName,
-              style: const TextStyle(fontSize: 15, color: AppColors.textMuted),
+              style: const TextStyle(fontSize: AppType.bodySize, color: AppColors.textMuted),
             ),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: AppColors.textMuted.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
             child: Text(
               label,
               style: const TextStyle(
                 color: AppColors.textMuted,
                 fontWeight: FontWeight.w600,
-                fontSize: 12,
+                fontSize: AppType.labelSize,
               ),
             ),
           ),
@@ -657,7 +658,7 @@ class _BindingPageState extends State<BindingPage> {
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text(
               '解除结伴',
-              style: TextStyle(color: AppColors.danger),
+              style: TextStyle(color: AppColors.dangerText),
             ),
           ),
         ],

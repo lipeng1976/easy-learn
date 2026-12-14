@@ -10,6 +10,7 @@ import '../../services/server_tts.dart';
 import '../../services/speech_rate.dart';
 import '../../services/tts_voice.dart';
 import '../../utils/vocabulary_highlight.dart';
+import '../../design/tokens.dart';
 
 /// 学生阅读页：读一篇英文，读完打卡。
 ///
@@ -217,10 +218,10 @@ class _ReadingPageState extends State<ReadingPage> with WidgetsBindingObserver {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(task.bookTitle, style: const TextStyle(fontSize: 16)),
+              Text(task.bookTitle, style: const TextStyle(fontSize: AppType.bodySize)),
               Text(
                 '${task.doneLessons}/${task.totalLessons} 篇',
-                style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
               ),
             ],
           );
@@ -296,7 +297,7 @@ class _ReadingPageState extends State<ReadingPage> with WidgetsBindingObserver {
                             Text(
                               paragraph,
                               style: const TextStyle(
-                                fontSize: 15,
+                                fontSize: AppType.bodySize,
                                 height: 1.8,
                                 color: AppColors.textMuted,
                               ),
@@ -346,14 +347,14 @@ class _LessonHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Text(
                 '第 ${lesson.lessonNo} 篇 / 共 ${task.totalLessons} 篇',
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: AppType.captionSize,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
+                  color: AppColors.primaryText,
                 ),
               ),
             ),
@@ -363,7 +364,7 @@ class _LessonHeader extends StatelessWidget {
               const SizedBox(width: 3),
               const Text(
                 '已读',
-                style: TextStyle(fontSize: 11, color: AppColors.success, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: AppType.captionSize, color: AppColors.successText, fontWeight: FontWeight.w700),
               ),
             ],
           ],
@@ -371,13 +372,13 @@ class _LessonHeader extends StatelessWidget {
         const SizedBox(height: 12),
         Text(
           lesson.title,
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.3),
+          style: const TextStyle(fontSize: AppType.headlineSize, fontWeight: FontWeight.w800, height: 1.3),
         ),
         if (lesson.titleZh.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(
             lesson.titleZh,
-            style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.bodySize, color: AppColors.textMuted),
           ),
         ],
       ],
@@ -398,14 +399,14 @@ class _ParagraphText extends StatelessWidget {
   final List<ReadingVocabulary> vocabulary;
 
   static const _baseStyle = TextStyle(
-    fontSize: 17,
+    fontSize: AppType.titleSize,
     height: 1.9,
     color: AppColors.text,
   );
 
   static const _wordStyle = TextStyle(
     fontWeight: FontWeight.w700,
-    color: AppColors.primary,
+    color: AppColors.primaryText,
   );
 
   @override
@@ -452,17 +453,17 @@ class _FoldSection extends StatelessWidget {
         backgroundColor: AppColors.card,
         collapsedBackgroundColor: AppColors.card,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           side: const BorderSide(color: AppColors.border),
         ),
         collapsedShape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           side: const BorderSide(color: AppColors.border),
         ),
         leading: Icon(icon, size: 18, color: AppColors.primary),
         title: Text(
           title,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
         ),
         children: [child],
       ),
@@ -489,26 +490,26 @@ class _VocabularyRow extends StatelessWidget {
             children: [
               Text(
                 word.word,
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppType.bodySize),
               ),
               if (word.phonetic.isNotEmpty) ...[
                 const SizedBox(width: 6),
                 Text(
                   word.phonetic,
-                  style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                 ),
               ],
             ],
           ),
           if (word.meaning.isNotEmpty) ...[
             const SizedBox(height: 2),
-            Text(word.meaning, style: const TextStyle(fontSize: 13, height: 1.6)),
+            Text(word.meaning, style: const TextStyle(fontSize: AppType.bodySize, height: 1.6)),
           ],
           if (word.detail.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
               word.detail,
-              style: const TextStyle(fontSize: 12, height: 1.7, color: AppColors.textMuted),
+              style: const TextStyle(fontSize: AppType.labelSize, height: 1.7, color: AppColors.textMuted),
             ),
           ],
         ],
@@ -612,7 +613,7 @@ class _BottomBar extends StatelessWidget {
                           : '还需阅读 ${_clock(remaining)} 才能打卡',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
                 ),
               ),
               const SizedBox(width: 8),
@@ -669,7 +670,7 @@ class SpeechSourceBadge extends StatelessWidget {
                   source.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                  style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
                 ),
               ),
             ],
@@ -699,7 +700,7 @@ class SpeechRateSelector extends StatelessWidget {
             message: '慢速是正常速度的 0.8 倍，声音不会变粗；设一次就记住',
             child: Text(
               '语速',
-              style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+              style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
             ),
           ),
           const SizedBox(width: 6),
@@ -740,12 +741,12 @@ class _RateChip extends StatelessWidget {
             border: Border.all(
               color: selected ? AppColors.primary : AppColors.border,
             ),
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
           child: Text(
             option.label,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: AppType.captionSize,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               color: selected ? AppColors.primary : AppColors.textMuted,
             ),
@@ -822,7 +823,7 @@ class _FinishedView extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               '《${task.bookTitle}》读完了',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: AppType.titleSize, fontWeight: FontWeight.w800),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),

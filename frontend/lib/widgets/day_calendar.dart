@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../design/tokens.dart';
 
 /// 日期工具。**只此一份** —— 三个页面原先各写了一遍 `_isSameDay`。
 ///
@@ -212,7 +213,7 @@ class WeekStrip extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 9),
                   decoration: BoxDecoration(
                     color: isSelected ? AppColors.primary : Colors.transparent,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     border: isToday && !isSelected
                         ? Border.all(color: AppColors.primary)
                         : null,
@@ -231,7 +232,7 @@ class WeekStrip extends StatelessWidget {
                       Text(
                         '${date.day}',
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: AppType.titleSize,
                           fontWeight: FontWeight.w700,
                           color: isSelected ? Colors.white : AppColors.text,
                         ),
@@ -294,7 +295,7 @@ class _FootNote extends StatelessWidget {
       return Text(
         '今天',
         style: TextStyle(
-          fontSize: 10,
+          fontSize: AppType.captionSize,
           color: isSelected ? Colors.white : AppColors.primary,
         ),
       );
@@ -486,7 +487,7 @@ class _MonthPickerSheetState extends State<MonthPickerSheet> {
             margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
               color: AppColors.border,
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
           ),
 
@@ -502,7 +503,7 @@ class _MonthPickerSheetState extends State<MonthPickerSheet> {
                   '${_month.year} 年 ${_month.month} 月',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 17,
+                    fontSize: AppType.titleSize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -521,7 +522,7 @@ class _MonthPickerSheetState extends State<MonthPickerSheet> {
               padding: EdgeInsets.only(bottom: 6),
               child: Text(
                 '正在读取这个月的数据…',
-                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
               ),
             ),
 
@@ -535,7 +536,7 @@ class _MonthPickerSheetState extends State<MonthPickerSheet> {
                       label,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: AppType.labelSize,
                         color: AppColors.textMuted,
                       ),
                     ),
@@ -568,7 +569,7 @@ class _MonthPickerSheetState extends State<MonthPickerSheet> {
                       ? '这个月没有记录'
                       : '有记录的日期会显示小圆点',
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: AppType.labelSize,
                     color: AppColors.textMuted,
                   ),
                 ),
@@ -612,7 +613,7 @@ class _MonthPickerSheetState extends State<MonthPickerSheet> {
           color: isSelected
               ? AppColors.primary
               : (isToday ? AppColors.background : Colors.transparent),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: isToday && !isSelected
               ? Border.all(color: AppColors.primary)
               : null,
@@ -623,7 +624,7 @@ class _MonthPickerSheetState extends State<MonthPickerSheet> {
             Text(
               '$dayNumber',
               style: TextStyle(
-                fontSize: 15,
+                fontSize: AppType.bodySize,
                 fontWeight: isSelected || isToday
                     ? FontWeight.w700
                     : FontWeight.w400,

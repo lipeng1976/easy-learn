@@ -17,6 +17,7 @@ import '../../../utils/attachment_summary.dart';
 import '../../../widgets/attachment_player.dart';
 import '../../../widgets/homework_image_viewer.dart';
 import '../../../widgets/needs_grading_switch.dart';
+import '../../../design/tokens.dart';
 
 /// 学生提交作业面板。
 ///
@@ -411,7 +412,7 @@ class _HomeworkSubmitSheetState extends State<_HomeworkSubmitSheet> {
                           ? '补充提交'
                           : '提交作业',
                       style: const TextStyle(
-                        fontSize: 18,
+                        fontSize: AppType.titleSize,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -433,7 +434,7 @@ class _HomeworkSubmitSheetState extends State<_HomeworkSubmitSheet> {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: AppColors.background,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -441,7 +442,7 @@ class _HomeworkSubmitSheetState extends State<_HomeworkSubmitSheet> {
                     Text(
                       homework.title,
                       style: const TextStyle(
-                        fontSize: 15,
+                        fontSize: AppType.bodySize,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -452,7 +453,7 @@ class _HomeworkSubmitSheetState extends State<_HomeworkSubmitSheet> {
                       // 不是学生定过的期限 —— 见 `doc/open-items.md` B26。
                       '科目：${homework.subject.isEmpty ? '未填写' : homework.subject}',
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: AppType.labelSize,
                         color: AppColors.textMuted,
                       ),
                     ),
@@ -488,7 +489,7 @@ class _HomeworkSubmitSheetState extends State<_HomeworkSubmitSheet> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: AppColors.warning.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: const Row(
                     children: [
@@ -501,7 +502,7 @@ class _HomeworkSubmitSheetState extends State<_HomeworkSubmitSheet> {
                       Expanded(
                         child: Text(
                           '这是第二次提交，之前提交的照片会保留，方便家长对比改正前后。',
-                          style: TextStyle(fontSize: 12, color: AppColors.text),
+                          style: TextStyle(fontSize: AppType.labelSize, color: AppColors.text),
                         ),
                       ),
                     ],
@@ -515,7 +516,7 @@ class _HomeworkSubmitSheetState extends State<_HomeworkSubmitSheet> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: AppColors.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: const Row(
                     children: [
@@ -529,7 +530,7 @@ class _HomeworkSubmitSheetState extends State<_HomeworkSubmitSheet> {
                         child: Text(
                           '这次是补充提交：之前提交的附件会保留，'
                               '提交后会对全部附件重新批改，旧的分数和错题会被新结果替换。',
-                          style: TextStyle(fontSize: 12, color: AppColors.text),
+                          style: TextStyle(fontSize: AppType.labelSize, color: AppColors.text),
                         ),
                       ),
                     ],
@@ -554,7 +555,7 @@ class _HomeworkSubmitSheetState extends State<_HomeworkSubmitSheet> {
                 Text(
                   '已提交的照片（${existing.length} 张）',
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -568,7 +569,7 @@ class _HomeworkSubmitSheetState extends State<_HomeworkSubmitSheet> {
               Text(
                 _pickedSummaryTitle,
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: AppType.bodySize,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -579,7 +580,7 @@ class _HomeworkSubmitSheetState extends State<_HomeworkSubmitSheet> {
                   padding: const EdgeInsets.symmetric(vertical: 18),
                   decoration: BoxDecoration(
                     color: AppColors.background,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     border: Border.all(
                       color: AppColors.border,
                       style: BorderStyle.solid,
@@ -596,7 +597,7 @@ class _HomeworkSubmitSheetState extends State<_HomeworkSubmitSheet> {
                       Text(
                         '还没有选择附件（照片、音频、视频都可以）',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppType.labelSize,
                           color: AppColors.textMuted,
                         ),
                       ),
@@ -682,7 +683,7 @@ class _HomeworkSubmitSheetState extends State<_HomeworkSubmitSheet> {
                   HomeworkGradingMode.unavailable => '当前未开启 AI 批改，本次提交只作记录。',
                 },
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: AppType.captionSize,
                   color: AppColors.textMuted,
                 ),
               ),
@@ -713,7 +714,7 @@ class _HomeworkSubmitSheetState extends State<_HomeworkSubmitSheet> {
                           // 会让他以为自己点错了。
                           _mode.willGrade ? '提交并开始 AI 批改' : '确认提交',
                           style: const TextStyle(
-                            fontSize: 15,
+                            fontSize: AppType.bodySize,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -781,7 +782,7 @@ class _DraftThumbnail extends StatelessWidget {
             height: 78,
             decoration: BoxDecoration(
               color: AppColors.background,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: AppColors.border),
             ),
             clipBehavior: Clip.antiAlias,
@@ -834,7 +835,7 @@ Widget _draftThumbContent(HomeworkPhotoDraft draft) {
           AttachmentLimits.humanSize(draft.bytes.length),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+          style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
         ),
       ),
     ],
@@ -853,12 +854,12 @@ class _MiniTag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: AppType.captionSize,
           color: color,
           fontWeight: FontWeight.w600,
         ),

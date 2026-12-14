@@ -10,6 +10,7 @@ import '../../controllers/parent_controller.dart';
 import '../../controllers/student_controller.dart';
 import '../../models/notification_model.dart';
 import '../../utils/pop_route.dart';
+import '../../design/tokens.dart';
 
 class NotificationsPage extends StatelessWidget {
   const NotificationsPage({super.key});
@@ -131,7 +132,7 @@ class NotificationsPage extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: AppColors.warning.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: Obx(() => Text('${controller.unreadCount} 未读')),
               ),
@@ -158,7 +159,7 @@ class NotificationsPage extends StatelessWidget {
                   color: item.isRead
                       ? Colors.white
                       : AppColors.primary.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   border: Border.all(color: AppColors.border),
                 ),
                 child: Row(
@@ -181,7 +182,7 @@ class NotificationsPage extends StatelessWidget {
                           Text(
                             item.title,
                             style: const TextStyle(
-                              fontSize: 17,
+                              fontSize: AppType.titleSize,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -197,7 +198,7 @@ class NotificationsPage extends StatelessWidget {
                               16,
                             ),
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: AppType.labelSize,
                               color: AppColors.textMuted,
                             ),
                           ),

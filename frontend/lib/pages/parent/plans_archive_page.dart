@@ -7,6 +7,7 @@ import '../../controllers/student_controller.dart';
 import '../../models/plan_archive.dart';
 import '../../models/study_plan_model.dart';
 import '../../widgets/plan_card.dart';
+import '../../design/tokens.dart';
 
 /// 已结束的计划（家长「计划」页底部小框、学生「提升」页历史入口点进来）。
 ///
@@ -87,7 +88,7 @@ class PlansArchivePage extends StatelessWidget {
               '这一页只做归档：已完成的计划不会再出现新的待办，'
               '已暂停的运动计划可以随时恢复。',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppType.labelSize,
                 color: AppColors.textMuted,
                 height: 1.6,
               ),
@@ -160,12 +161,12 @@ class PlansArchivePage extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+            style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w800),
           ),
           const SizedBox(width: 6),
           Text(
             '$count 项',
-            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
           ),
         ],
       ),

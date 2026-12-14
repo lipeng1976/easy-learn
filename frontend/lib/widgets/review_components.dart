@@ -6,6 +6,7 @@ import '../models/review_model.dart';
 import '../pages/parent/review_paper_detail_page.dart';
 import '../pages/student/widgets/review_badges.dart';
 import 'homework_status.dart';
+import '../design/tokens.dart';
 
 /// 复习域共用的页面零件。
 ///
@@ -45,13 +46,13 @@ class ReviewSectionHeader extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           title,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
         ),
         const Spacer(),
         if (trailing != null)
           Text(
             trailing!,
-            style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
           ),
       ],
     );
@@ -72,7 +73,7 @@ class ReviewEmptyHint extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 24),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -85,7 +86,7 @@ class ReviewEmptyHint extends StatelessWidget {
               text,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: AppType.labelSize,
                 color: AppColors.textMuted,
               ),
             ),
@@ -116,7 +117,7 @@ class ReviewPaperCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: AppColors.border),
         ),
         child: Column(
@@ -128,7 +129,7 @@ class ReviewPaperCard extends StatelessWidget {
                   child: Text(
                     paper.title,
                     style: const TextStyle(
-                      fontSize: 14.5,
+                      fontSize: AppType.bodySize,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -148,7 +149,7 @@ class ReviewPaperCard extends StatelessWidget {
               '${paper.itemCount} 道题'
               '${paper.knowledgePoints.isEmpty ? '' : ' · ${paper.knowledgePoints.join('、')}'}',
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: AppType.labelSize,
                 color: AppColors.textMuted,
               ),
             ),
@@ -156,7 +157,7 @@ class ReviewPaperCard extends StatelessWidget {
               Text(
                 '回传于 ${formatReviewDateTime(paper.submittedAt!)}',
                 style: const TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppType.labelSize,
                   color: AppColors.textMuted,
                 ),
               ),
@@ -174,8 +175,8 @@ class ReviewPaperCard extends StatelessWidget {
                     '通过 ${paper.passCount} · 未通过 ${paper.failCount}'
                     ' · 通过率 ${(paper.passRate * 100).round()}%',
                     style: const TextStyle(
-                      fontSize: 12.5,
-                      color: AppColors.success,
+                      fontSize: AppType.labelSize,
+                      color: AppColors.successText,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -211,7 +212,7 @@ class ReviewSubmissionCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: onTap,
         child: Container(
           width: double.infinity,
@@ -219,7 +220,7 @@ class ReviewSubmissionCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(color: AppColors.border),
           ),
           child: Column(
@@ -231,7 +232,7 @@ class ReviewSubmissionCard extends StatelessWidget {
                     child: Text(
                       item.title,
                       style: const TextStyle(
-                        fontSize: 15.5,
+                        fontSize: AppType.bodySize,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -253,8 +254,8 @@ class ReviewSubmissionCard extends StatelessWidget {
                       '${formatReviewDateTime(item.submittedAt!)} 提交'
                       '${attachmentText.isEmpty ? ' · 未上传附件' : ' · $attachmentText'}',
                       style: const TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.success,
+                        fontSize: AppType.labelSize,
+                        color: AppColors.successText,
                       ),
                     ),
                   ),
@@ -274,8 +275,8 @@ class ReviewSubmissionCard extends StatelessWidget {
                       'AI 得分 ${item.score}'
                       '${mistakeCount > 0 ? ' · 错题 $mistakeCount 道' : ' · 全部正确'}',
                       style: const TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.primary,
+                        fontSize: AppType.labelSize,
+                        color: AppColors.primaryText,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -288,8 +289,8 @@ class ReviewSubmissionCard extends StatelessWidget {
                   Text(
                     attachmentText.isEmpty ? '查看批改详情' : '查看附件与批改详情',
                     style: const TextStyle(
-                      fontSize: 12.5,
-                      color: AppColors.primary,
+                      fontSize: AppType.labelSize,
+                      color: AppColors.primaryText,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

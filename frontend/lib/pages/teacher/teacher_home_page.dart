@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../constants/app_colors.dart';
+import '../../constants/subject_colors.dart';
 import '../../constants/teacher_tab.dart';
 import '../../controllers/classroom_controller.dart';
 import '../../models/classroom_model.dart';
@@ -10,6 +11,7 @@ import '../../services/http_classroom_repository.dart';
 import '../../widgets/day_calendar.dart';
 import '../../widgets/roster_table.dart';
 import 'widgets/teacher_context_bar.dart';
+import '../../design/tokens.dart';
 export '../../widgets/roster_table.dart';
 
 /// 科目分组：两级列表（分组 → 科目），每个科目前面是可勾选的 Checkbox。
@@ -26,49 +28,41 @@ const List<({String label, List<String> subjects})> kTeacherSubjectGroups = [
 /// 家长端「计划」页的视觉基准（2026-12-02 老师指定）：
 /// 页底 #F3F5FD、分组面板 #F4F2FB、细分隔线 #D9D7E2，
 /// 彩色卡四套底色/边框/文字色都从截图取样。
-const _planPageBg = Color(0xFFF3F5FD);
-const _planPanelBg = Color(0xFFF4F2FB);
-const _planPanelBorder = Color(0xFFE3E1EA);
+const _planPageBg = AppColors.teacherPageBg;
+const _planPanelBg = AppColors.neutralSurface;
+const _planPanelBorder = AppColors.neutralBorder;
 
 /// 浅色线条框（科目筛选区/单科块）：比面板边更淡一档，白底上只留一道细线。
-const _planSubjBorder = Color(0xFFE8E6EF);
-const _planDivider = Color(0xFFD9D7E2);
-const _planInk = Color(0xFF1A1D26);
-const _planMuted = Color(0xFF6B7280);
-const _planBlue = Color(0xFF1E70EA);
-const _planRed = Color(0xFFD5592F);
-const _planGreen = Color(0xFF5F9818);
-const _planTan = Color(0xFFAE7515);
+const _planSubjBorder = AppColors.teacherSubjBorder;
+const _planDivider = AppColors.teacherDivider;
+const _planInk = AppColors.darkInk;
+const _planMuted = AppColors.textMuted;
+const _planBlue = AppColors.linkBlue;
+const _planRed = AppColors.teacherRed;
+const _planGreen = AppColors.teacherGreen;
+const _planTan = AppColors.teacherTan;
 
-const _planCardBlueBg = Color(0xFFCEDFFC);
-const _planCardBlueBorder = Color(0xFF7FA4DA);
-const _planCardRedBg = Color(0xFFF0DAD9);
-const _planCardRedBorder = Color(0xFFD9A49F);
-const _planCardGreenBg = Color(0xFFDBE5D6);
-const _planCardGreenBorder = Color(0xFFA3B994);
-const _planCardTanBg = Color(0xFFE9DED2);
-const _planCardTanBorder = Color(0xFFC1AD92);
+const _planCardBlueBg = AppColors.teacherCardBlueBg;
+const _planCardBlueBorder = AppColors.teacherCardBlueBorder;
+const _planCardRedBg = AppColors.teacherCardRedBg;
+const _planCardRedBorder = AppColors.teacherCardRedBorder;
+const _planCardGreenBg = AppColors.teacherCardGreenBg;
+const _planCardGreenBorder = AppColors.teacherCardGreenBorder;
+const _planCardTanBg = AppColors.teacherCardTanBg;
+const _planCardTanBorder = AppColors.teacherCardTanBorder;
 
-const _subjectSwatches = <String, Color>{
-  '语文': Color(0xFFED6A5A),
-  '数学': Color(0xFF4D7CFE),
-  '英语': Color(0xFF34C759),
-  '物理': Color(0xFF8B5CF6),
-  '化学': Color(0xFF36CFC9),
-  '生物': Color(0xFF7CB342),
-  '历史': Color(0xFFFF9500),
-  '地理': Color(0xFF2E9E8F),
-  '政治': Color(0xFFD9534F),
-  '其他': Color(0xFF6B7280),
-};
+/// 学科色只有一份：直接复用全局 kSubjectColors。
+/// 2026-12-14 虫子纠正 —— 12-02 那套截图取样色只是样例，不是第二套真值。
+const _subjectSwatches = kSubjectColors;
 
+/// 班级行色块不按科目，仍从同一份学科色里取，不自造第六种蓝。
 const _classRowSwatches = <Color>[
-  Color(0xFF4D7CFE),
-  Color(0xFF34C759),
-  Color(0xFFFF9500),
-  Color(0xFF8B5CF6),
-  Color(0xFF36CFC9),
-  Color(0xFFED6A5A),
+  AppPalette.subjectMath,
+  AppPalette.subjectEnglish,
+  AppPalette.subjectHistory,
+  AppPalette.subjectPhysics,
+  AppPalette.subjectChemistry,
+  AppPalette.subjectChinese,
 ];
 
 Color _swatchFor(String subject) => _subjectSwatches[subject] ?? _planMuted;
@@ -216,7 +210,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
             const SizedBox(height: 8),
             Text(
               '班级号 = 简称 + 班号，共 8 位。建班的人就是班主任。',
-              style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+              style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
             ),
           ],
         ),
@@ -372,7 +366,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
           SizedBox(height: 12),
           Text(
             '还没有班级，先到「班级」页建班',
-            style: TextStyle(color: _planMuted, fontSize: 13),
+            style: TextStyle(color: _planMuted, fontSize: AppType.bodySize),
           ),
         ],
       ),
@@ -432,7 +426,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                             rooms[i].isHead ? '班主任' : '任课老师',
                             style: const TextStyle(
                               color: _planBlue,
-                              fontSize: 13,
+                              fontSize: AppType.bodySize,
                             ),
                           ),
                           const SizedBox(width: 2),
@@ -513,7 +507,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
             const SizedBox(height: 8),
             Text(
               '$scopeLabel · 按截止日统计，点日期可换天',
-              style: const TextStyle(color: _planMuted, fontSize: 13),
+              style: const TextStyle(color: _planMuted, fontSize: AppType.bodySize),
             ),
             const SizedBox(height: 18),
             // 只有班主任能改科目范围；任课老师的数据本来就是本科目。
@@ -638,20 +632,20 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                           maxLines: 3,
                           style: const TextStyle(
                             color: _planInk,
-                            fontSize: 15,
+                            fontSize: AppType.bodySize,
                             height: 1.35,
                           ),
                           decoration: InputDecoration(
                             hintText: '例如：本周三前交作业',
                             hintStyle: const TextStyle(
                               color: _planMuted,
-                              fontSize: 14,
+                              fontSize: AppType.bodySize,
                             ),
                             filled: true,
                             fillColor: Colors.white,
                             counterStyle: const TextStyle(
                               color: _planMuted,
-                              fontSize: 11,
+                              fontSize: AppType.captionSize,
                             ),
                             contentPadding: const EdgeInsets.fromLTRB(
                               12,
@@ -660,19 +654,19 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                               10,
                             ),
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               borderSide: const BorderSide(
                                 color: _planPanelBorder,
                               ),
                             ),
                             enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               borderSide: const BorderSide(
                                 color: _planPanelBorder,
                               ),
                             ),
                             focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               borderSide: const BorderSide(
                                 color: _planBlue,
                                 width: 1.4,
@@ -687,7 +681,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                               '有效期',
                               style: TextStyle(
                                 color: _planMuted,
-                                fontSize: 12.5,
+                                fontSize: AppType.labelSize,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -800,7 +794,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                   notice.content,
                   style: TextStyle(
                     color: notice.expired ? _planMuted : _planInk,
-                    fontSize: 15,
+                    fontSize: AppType.bodySize,
                     height: 1.35,
                   ),
                 ),
@@ -809,7 +803,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                   '${notice.authorName} · $time · $validity',
                   style: TextStyle(
                     color: notice.expired ? _planRed : _planMuted,
-                    fontSize: 12.5,
+                    fontSize: AppType.labelSize,
                   ),
                 ),
               ],
@@ -866,7 +860,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
               isHead ? '班主任可改学号；学号只在本班使用，不会写进学生档案。' : '任课老师只读；学号由班主任维护。',
               style: const TextStyle(
                 color: _planMuted,
-                fontSize: 13,
+                fontSize: AppType.bodySize,
                 height: 1.35,
               ),
             ),
@@ -1091,14 +1085,14 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                       '加入班级需要认证',
                       style: TextStyle(
                         color: _planInk,
-                        fontSize: 16,
+                        fontSize: AppType.bodySize,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       room.requireApproval ? '学生申请后要班主任通过才进班' : '学生凭班级号申请即加入',
-                      style: const TextStyle(color: _planMuted, fontSize: 13),
+                      style: const TextStyle(color: _planMuted, fontSize: AppType.bodySize),
                     ),
                   ],
                 ),
@@ -1113,7 +1107,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
               else
                 Text(
                   room.requireApproval ? '已开启' : '未开启',
-                  style: const TextStyle(color: _planMuted, fontSize: 13),
+                  style: const TextStyle(color: _planMuted, fontSize: AppType.bodySize),
                 ),
             ],
           ),
@@ -1237,7 +1231,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                     )
                   : const Text(
                       '任课',
-                      style: TextStyle(color: _planMuted, fontSize: 13),
+                      style: TextStyle(color: _planMuted, fontSize: AppType.bodySize),
                     ),
             ),
       ],
@@ -1261,7 +1255,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                 '已入班',
                 style: TextStyle(
                   color: _planGreen,
-                  fontSize: 13,
+                  fontSize: AppType.bodySize,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -1298,7 +1292,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
                       : (item.isNeedsUpdate
                           ? _planTan
                           : (item.isSubmitted ? _planBlue : _planTan)),
-                  fontSize: 13,
+                  fontSize: AppType.bodySize,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -1321,7 +1315,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
         initial,
         style: const TextStyle(
           color: _planBlue,
-          fontSize: 13,
+          fontSize: AppType.bodySize,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -1337,7 +1331,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Row(
@@ -1349,7 +1343,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(text, style: TextStyle(color: color, fontSize: 13)),
+            child: Text(text, style: TextStyle(color: color, fontSize: AppType.bodySize)),
           ),
         ],
       ),
@@ -1372,13 +1366,13 @@ class _PlanPageHeader extends StatelessWidget {
         title,
         style: const TextStyle(
           color: _planInk,
-          fontSize: 26,
+          fontSize: AppType.headlineSize,
           fontWeight: FontWeight.w800,
         ),
       ),
       const Spacer(),
       if (meta != null)
-        Text(meta!, style: const TextStyle(color: _planMuted, fontSize: 13)),
+        Text(meta!, style: const TextStyle(color: _planMuted, fontSize: AppType.bodySize)),
     ],
   );
 }
@@ -1398,13 +1392,13 @@ class _PlanSectionHeader extends StatelessWidget {
         title,
         style: const TextStyle(
           color: _planInk,
-          fontSize: 17,
+          fontSize: AppType.titleSize,
           fontWeight: FontWeight.w700,
         ),
       ),
       const Spacer(),
       if (meta != null)
-        Text(meta!, style: const TextStyle(color: _planMuted, fontSize: 13)),
+        Text(meta!, style: const TextStyle(color: _planMuted, fontSize: AppType.bodySize)),
     ],
   );
 }
@@ -1419,7 +1413,7 @@ class _PlanPanel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
       color: _planPanelBg,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       border: Border.all(color: _planPanelBorder, width: 0.8),
     ),
     clipBehavior: Clip.antiAlias,
@@ -1479,7 +1473,7 @@ class _PlanRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: _planInk,
-                      fontSize: 16,
+                      fontSize: AppType.bodySize,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -1491,7 +1485,7 @@ class _PlanRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: _planMuted,
-                        fontSize: 13,
+                        fontSize: AppType.bodySize,
                         height: 1.25,
                       ),
                     ),
@@ -1526,20 +1520,20 @@ class _PlanAction extends StatelessWidget {
     opacity: onTap == null ? 0.45 : 1,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppRadius.sm),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: filled
             ? BoxDecoration(
                 color: color,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               )
             : null,
         child: Text(
           text,
           style: TextStyle(
             color: filled ? Colors.white : color,
-            fontSize: 12.5,
+            fontSize: AppType.labelSize,
             fontWeight: filled ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
@@ -1573,13 +1567,13 @@ class _PlanStatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: background,
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: BorderRadius.circular(AppRadius.md),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: border, width: 0.9),
         ),
         padding: const EdgeInsets.fromLTRB(12, 11, 12, 10),
@@ -1597,12 +1591,12 @@ class _PlanStatCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: accent,
-                      fontSize: 15,
+                      fontSize: AppType.bodySize,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                Text(meta, style: TextStyle(color: accent, fontSize: 12.5)),
+                Text(meta, style: TextStyle(color: accent, fontSize: AppType.labelSize)),
               ],
             ),
             const SizedBox(height: 8),
@@ -1612,7 +1606,7 @@ class _PlanStatCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: _planInk,
-                fontSize: 13,
+                fontSize: AppType.bodySize,
                 height: 1.3,
               ),
             ),
@@ -1621,7 +1615,7 @@ class _PlanStatCard extends StatelessWidget {
               link,
               style: TextStyle(
                 color: accent,
-                fontSize: 13,
+                fontSize: AppType.bodySize,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1637,13 +1631,13 @@ Widget _planSwatch(Color color, {double size = 9}) => Container(
   height: size,
   decoration: BoxDecoration(
     color: color,
-    borderRadius: BorderRadius.circular(2),
+    borderRadius: BorderRadius.circular(AppRadius.sm),
   ),
 );
 
 Widget _emptyPlanRow(String text) => Padding(
   padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-  child: Text(text, style: const TextStyle(color: _planMuted, fontSize: 14)),
+  child: Text(text, style: const TextStyle(color: _planMuted, fontSize: AppType.bodySize)),
 );
 
 /// 空结果：一行主文案 + 一行灰色解释（「空不是加载失败」这类）。
@@ -1654,12 +1648,12 @@ Widget _emptyPlanHint(String text, String hint) => Padding(
     children: [
       Text(
         text,
-        style: const TextStyle(color: _planInk, fontSize: 14, height: 1.3),
+        style: const TextStyle(color: _planInk, fontSize: AppType.bodySize, height: 1.3),
       ),
       const SizedBox(height: 4),
       Text(
         hint,
-        style: const TextStyle(color: _planMuted, fontSize: 12.5, height: 1.3),
+        style: const TextStyle(color: _planMuted, fontSize: AppType.labelSize, height: 1.3),
       ),
     ],
   ),
@@ -1676,14 +1670,14 @@ class _PlanChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: selected ? _planBlue : Colors.white,
-    borderRadius: BorderRadius.circular(6),
+    borderRadius: BorderRadius.circular(AppRadius.sm),
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(AppRadius.sm),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           border: Border.all(
             color: selected ? _planBlue : _planSubjBorder,
             width: 0.8,
@@ -1693,7 +1687,7 @@ class _PlanChip extends StatelessWidget {
           text,
           style: TextStyle(
             color: selected ? Colors.white : _planMuted,
-            fontSize: 12.5,
+            fontSize: AppType.labelSize,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
@@ -1717,10 +1711,10 @@ class _PlanPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: onTap == null ? _planBlue.withValues(alpha: 0.4) : _planBlue,
-    borderRadius: BorderRadius.circular(10),
+    borderRadius: BorderRadius.circular(AppRadius.md),
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: SizedBox(
         height: 42,
         width: double.infinity,
@@ -1733,7 +1727,7 @@ class _PlanPrimaryButton extends StatelessWidget {
               label,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 14,
+                fontSize: AppType.bodySize,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1777,7 +1771,7 @@ class _SubjectMultiPicker extends StatelessWidget {
       decoration: BoxDecoration(
         // 白底 + 浅色细线：跟参考页「学科范围」那块一样，是框住而不是重底色。
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: _planSubjBorder, width: 0.8),
       ),
       clipBehavior: Clip.antiAlias,
@@ -1795,14 +1789,14 @@ class _SubjectMultiPicker extends StatelessWidget {
                     '科目（可多选）',
                     style: TextStyle(
                       color: _planInk,
-                      fontSize: 13,
+                      fontSize: AppType.bodySize,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
                 Text(
                   summary,
-                  style: const TextStyle(color: _planMuted, fontSize: 12),
+                  style: const TextStyle(color: _planMuted, fontSize: AppType.labelSize),
                 ),
                 const SizedBox(width: 4),
                 _PlanAction(
@@ -1848,14 +1842,14 @@ class _SubjectBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: selected ? _planBlue.withValues(alpha: 0.10) : Colors.white,
-    borderRadius: BorderRadius.circular(7),
+    borderRadius: BorderRadius.circular(AppRadius.sm),
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(7),
+      borderRadius: BorderRadius.circular(AppRadius.sm),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           border: Border.all(
             color: selected
                 ? _planBlue.withValues(alpha: 0.45)
@@ -1876,7 +1870,7 @@ class _SubjectBox extends StatelessWidget {
               subject,
               style: TextStyle(
                 color: selected ? _planBlue : _planInk,
-                fontSize: 12.5,
+                fontSize: AppType.labelSize,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
               ),
             ),
@@ -1939,13 +1933,13 @@ class _StudentProgressCard extends StatelessWidget {
         : (pending.isNotEmpty ? _planRed : _planTan);
     return Material(
       color: background,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(color: border, width: 0.9),
           ),
           padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
@@ -1963,7 +1957,7 @@ class _StudentProgressCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: _planInk,
-                    fontSize: 15,
+                    fontSize: AppType.bodySize,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -1978,7 +1972,7 @@ class _StudentProgressCard extends StatelessWidget {
                   textAlign: TextAlign.right,
                   style: TextStyle(
                     color: accent,
-                    fontSize: 12.5,
+                    fontSize: AppType.labelSize,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -2015,7 +2009,7 @@ class _ClassProgressDetailPage extends StatelessWidget {
         elevation: 0,
         title: const Text(
           '作业明细',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
         ),
       ),
       body: ListView(
@@ -2031,7 +2025,7 @@ class _ClassProgressDetailPage extends StatelessWidget {
               color: done
                   ? _planCardGreenBg
                   : (pending.isNotEmpty ? _planCardRedBg : _planCardTanBg),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(
                 color: done
                     ? _planCardGreenBorder
@@ -2053,7 +2047,7 @@ class _ClassProgressDetailPage extends StatelessWidget {
                             : '已交齐，${group.needsUpdateSummary}'),
                     style: const TextStyle(
                       color: _planInk,
-                      fontSize: 13,
+                      fontSize: AppType.bodySize,
                       height: 1.35,
                     ),
                   ),
@@ -2087,7 +2081,7 @@ class _ClassProgressDetailPage extends StatelessWidget {
                           : (item.isNeedsUpdate
                               ? _planTan
                               : (item.isSubmitted ? _planBlue : _planRed)),
-                      fontSize: 12.5,
+                      fontSize: AppType.labelSize,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

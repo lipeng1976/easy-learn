@@ -14,6 +14,7 @@ import '../../services/database_service.dart';
 import '../../services/dictation_api.dart';
 import '../../services/server_tts.dart';
 import '../../services/word_api.dart';
+import '../../design/tokens.dart';
 
 /// 备词音频的注入点：`(词表, 语言, 进度回调) → 全部备好`。
 ///
@@ -476,10 +477,10 @@ class _DictationPageState extends State<DictationPage> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text('听写', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+        const Text('听写', style: TextStyle(fontSize: AppType.headlineSize, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
         const Text('选好范围后点「开始听写」，App 依次念词，你在纸上写',
-            style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
+            style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted)),
         const SizedBox(height: 16),
         // 学科
         Row(
@@ -501,7 +502,7 @@ class _DictationPageState extends State<DictationPage> {
         ],
         if (_message.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text(_message, style: const TextStyle(color: AppColors.warning, fontSize: 12)),
+          Text(_message, style: const TextStyle(color: AppColors.warningText, fontSize: AppType.labelSize)),
         ],
         const SizedBox(height: 16),
         SizedBox(
@@ -526,14 +527,14 @@ class _DictationPageState extends State<DictationPage> {
           const Text(
             '前几个词备好就开播，其余在后台接着备；播报期间不会再联网换音色',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+            style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
           ),
         ],
         const SizedBox(height: 8),
         const Text(
           '听写结束会列出已念词语，自己对答案；App 不判分、不记对错',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+          style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
         ),
       ],
     );
@@ -554,14 +555,14 @@ class _DictationPageState extends State<DictationPage> {
               unawaited(_prepareEnglish());
             }
           },
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 12),
             decoration: BoxDecoration(
               color: _subject == value
                   ? AppColors.primary.withValues(alpha: 0.1)
                   : Colors.white,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(
                 color: _subject == value ? AppColors.primary : AppColors.border,
               ),
@@ -732,7 +733,7 @@ class _DictationPageState extends State<DictationPage> {
           words.isEmpty
               ? '不选 From / To 就是整个 Unit'
               : '本次范围：${_rangeHint(words)}；两项都不选 = 整个 Unit',
-          style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+          style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
         ),
       ],
     );
@@ -799,7 +800,7 @@ class _DictationPageState extends State<DictationPage> {
           const SizedBox(height: 4),
           const Text(
             '念两遍：同一个词念完，停 1 秒再念一次；不同词之间的间隔仍按上面的秒数',
-            style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+            style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
           ),
         ],
       );
@@ -831,7 +832,7 @@ class _DictationPageState extends State<DictationPage> {
               ),
               const SizedBox(height: 4),
               const Text('确认无误再点开始；开始时词表会隐藏，App 依次念词。',
-                  style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                  style: TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted)),
               const SizedBox(height: 8),
               ..._wordControllers.asMap().entries.map((entry) {
                 final i = entry.key;
@@ -841,7 +842,7 @@ class _DictationPageState extends State<DictationPage> {
                     children: [
                       SizedBox(
                         width: 24,
-                        child: Text('${i + 1}.', style: const TextStyle(fontSize: 12)),
+                        child: Text('${i + 1}.', style: const TextStyle(fontSize: AppType.labelSize)),
                       ),
                       Expanded(
                         child: TextFormField(
@@ -898,18 +899,18 @@ class _DictationPageState extends State<DictationPage> {
             const SizedBox(height: 16),
             Text(
               phase == DictationPhase.paused ? '已暂停' : '正在听写',
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: AppType.headlineSize, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
-            Text('第 $done / $total 个词', style: const TextStyle(fontSize: 16)),
+            Text('第 $done / $total 个词', style: const TextStyle(fontSize: AppType.bodySize)),
             const SizedBox(height: 4),
             const Text('在纸上写下听到的词，屏幕不显示答案',
-                style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted)),
             const SizedBox(height: 24),
             LinearProgressIndicator(value: progress),
             if (_c.error.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text(_c.error, style: const TextStyle(color: AppColors.danger, fontSize: 12)),
+              Text(_c.error, style: const TextStyle(color: AppColors.dangerText, fontSize: AppType.labelSize)),
             ],
             const SizedBox(height: 32),
             Row(
@@ -954,11 +955,11 @@ class _DictationPageState extends State<DictationPage> {
         const Icon(Icons.check_circle, size: 56, color: AppColors.success),
         const SizedBox(height: 12),
         const Text('听写完成', textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+            style: TextStyle(fontSize: AppType.headlineSize, fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
         const Text('下面是刚才念过的词，按顺序排列。自己对纸面答案，App 不判分。',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
+            style: TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted)),
         const SizedBox(height: 6),
         // 总数放在这儿：学生对着手写检查时，先确认「是不是全在这儿了」，
         // 再逐条比。念 2 遍的词只出现一次，所以 N 恒等于词表长度。
@@ -966,7 +967,7 @@ class _DictationPageState extends State<DictationPage> {
           '共 ${words.length} 个词',
           key: const Key('dictation_result_count'),
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: AppType.bodySize, fontWeight: FontWeight.w700),
         ),
         if (early) ...[
           const SizedBox(height: 4),
@@ -974,7 +975,7 @@ class _DictationPageState extends State<DictationPage> {
             '提前结束：原计划 $total 个词，这次念了 ${words.length} 个，后面的没有念',
             key: const Key('dictation_result_early_hint'),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted),
           ),
         ],
         const SizedBox(height: 20),
@@ -982,7 +983,7 @@ class _DictationPageState extends State<DictationPage> {
               key: Key('dictation_result_word_${e.key}'),
               child: ListTile(
                 leading: CircleAvatar(child: Text('${e.key + 1}')),
-                title: Text(e.value, style: const TextStyle(fontSize: 18)),
+                title: Text(e.value, style: const TextStyle(fontSize: AppType.titleSize)),
               ),
             )),
         const SizedBox(height: 20),

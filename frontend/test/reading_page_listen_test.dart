@@ -434,7 +434,8 @@ void main() {
 
     final swimming = styleOf('swimming');
     expect(swimming?.fontWeight, FontWeight.w700, reason: 'swimming 是 swim 的变形，应该标');
-    expect(swimming?.color, AppColors.primary, reason: '生词要蓝色');
+    expect(swimming?.color, AppColors.primaryText,
+        reason: '生词用 AA 达标的文字蓝，品牌蓝只做图形');
 
     final boy = styleOf('boy');
     expect(boy?.fontWeight, FontWeight.w700);
