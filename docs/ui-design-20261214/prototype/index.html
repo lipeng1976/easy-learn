@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F7FB" id="metaTheme">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>伴学 · 真机原型</title>
+<style>
+:root,[data-theme="light"]{
+  --bg:#F6F7FB; --card:#FFFFFF; --fg:#1F2937; --mut:#6B7280; --line:#E7EAF0;
+  --pri:#3B66E0; --pri-soft:#EAF0FE; --brand:#4D7CFE; --ok:#137A3D; --warn:#996400; --err:#C0392B;
+  --warn-fill:#FFB020; --ok-fill:#34C759; --err-fill:#ED6A5A;
+  --nav:#FFFFFF; --hint:#F0F3F9; --shadow:0 1px 2px rgba(16,24,40,.04);
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+[data-theme="dark"]{
+  --bg:#12161D; --card:#1C2330; --fg:#EDF1F7; --mut:#9AA7B8; --line:#2C3644;
+  --pri:#7BA0FF; --pri-soft:#22304A; --brand:#7BA0FF; --ok:#6ED6A8; --warn:#FFC86B; --err:#FF8E85;
+  --nav:#1C2330; --hint:#232C39; --shadow:0 1px 2px rgba(0,0,0,.2);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+#app{height:100dvh;display:flex;flex-direction:column;max-width:560px;margin:0 auto;background:var(--bg);position:relative;overflow:hidden}
+.status{height:calc(28px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 18px 0;display:flex;align-items:center;justify-content:space-between;font:600 11px var(--mono);color:var(--fg);flex:none}
+.top{display:flex;align-items:center;gap:10px;padding:6px 16px 10px;flex:none}
+.top .t{flex:1;min-width:0}
+.top .t b{display:block;font-size:19px;line-height:1.3;letter-spacing:-.01em}
+.top .t small{display:block;font-size:11px;color:var(--mut);font-weight:400}
+.ico{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--fg);position:relative;flex:none;padding:0}
+.ico:active,.task:active,.tile:active,.opt:active,.btn:active,.row:active{transform:scale(.97)}
+.ico .dot{position:absolute;right:7px;top:6px;min-width:16px;height:16px;padding:0 3px;border-radius:9px;background:var(--err);color:#fff;font:700 10px var(--sans);display:flex;align-items:center;justify-content:center}
+.avatar{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#4D7CFE,#36CFC9);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:none}
+.avatar.sm{width:30px;height:30px;border-radius:9px;font-size:11px}
+.ctx{margin:0 16px 10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 11px;display:flex;align-items:center;gap:10px;flex:none;box-shadow:var(--shadow)}
+.ctx .who{font-size:13px;font-weight:700;line-height:1.25}
+.ctx .gd{font-size:11px;color:var(--mut)}
+.ctx .sw{margin-left:auto;font-size:11px;color:var(--pri);font-weight:600;background:var(--pri-soft);padding:6px 9px;border-radius:9px;border:0}
+.ctx .upd{font:10px var(--mono);color:var(--mut)}
+.body{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 16px calc(16px + env(safe-area-inset-bottom))}
+.body::-webkit-scrollbar{width:3px}.body::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin:18px 2px 10px}
+.sec b{font-size:14px}.sec span{font-size:11px;color:var(--mut)}
+/* 首页主行动：登记 / 提交必须是第一眼 */
+.heroact{background:var(--pri-soft);border:1px solid var(--line);border-radius:18px;padding:16px;margin:4px 0 0;position:relative;overflow:hidden}
+.heroact:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--brand)}
+.heroact .lead{font-size:16px;font-weight:700}
+.heroact .sub{font-size:11px;color:var(--mut);margin:2px 0 13px}
+.actrow{display:flex;gap:8px}
+.actrow button{flex:1;min-height:48px;border-radius:13px;font:600 13px var(--sans);border:1px solid var(--line)}
+.actrow .main{background:var(--pri);color:#fff;border-color:transparent}
+.actrow .sub2{background:var(--card);color:var(--fg)}
+[data-theme="dark"] .actrow .main{color:#10161F}
+.cal{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 14px;margin-bottom:4px}
+.cal .mini2{font-size:12px;color:var(--fg)}
+.cal .mini2 small{display:block;color:var(--mut);font-size:11px}
+.hero{background:var(--pri-soft);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;align-items:center;gap:14px;margin-bottom:4px}
+.ring{width:58px;height:58px;border-radius:50%;background:conic-gradient(var(--brand) 0 75%,var(--hint) 75% 100%);display:flex;align-items:center;justify-content:center;flex:none}
+.ring i{width:46px;height:46px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font:700 13px var(--mono);color:var(--fg);font-style:normal}
+.hero .h{font-size:15px;font-weight:700}.hero .d{font-size:11px;color:var(--mut);margin:2px 0 10px}
+.cta{background:var(--pri);color:#fff;border:0;border-radius:12px;min-height:44px;padding:0 18px;font:600 14px var(--sans)}
+[data-theme="dark"] .cta,[data-theme="dark"] .primary,[data-theme="dark"] .segs button.on{color:#10161F}
+.cta[disabled]{opacity:.5;pointer-events:none}
+.task{display:flex;align-items:center;gap:11px;padding:11px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;min-height:66px;width:100%;text-align:left;color:var(--fg);transition:transform .15s}
+.task:hover{border-color:var(--pri)}
+.sq{width:42px;height:42px;border-radius:11px;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--fg);position:relative;overflow:hidden;background:color-mix(in srgb,var(--sq) 16%,var(--card))}
+.sq:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--sq)}
+.task .tx{flex:1;min-width:0}.task .tx b{display:block;font-size:13px;font-weight:600}.task .tx span{font-size:11px;color:var(--mut)}
+.go{font-size:11px;color:var(--pri);font-weight:600;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{border-radius:14px;padding:12px;border:1px solid var(--line);background:var(--card);position:relative;overflow:hidden;text-align:left;color:var(--fg);width:100%;transition:transform .15s}
+.tile:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--sq)}
+.tile b{display:block;font-size:13px}.tile small{font-size:11px;color:var(--mut)}
+.tile .num{font:700 20px var(--mono);margin:6px 0 2px;display:block}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;box-shadow:var(--shadow)}
+.kpi small{font-size:11px;color:var(--mut)}.kpi b{display:block;font:700 21px var(--mono);margin-top:3px}
+.quick{display:flex;gap:8px;flex-wrap:wrap}
+.quick button{font-size:11px;color:var(--fg);background:var(--hint);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-height:40px}
+.row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);width:100%;background:transparent;border-left:0;border-right:0;border-top:0;text-align:left;color:var(--fg);transition:transform .15s}
+.row:last-child{border-bottom:0}.row .t{flex:1;font-size:12px}.row .t small{display:block;color:var(--mut);font-size:11px}
+.badge{font:600 11px var(--sans);padding:4px 9px;border-radius:8px;border:1px solid var(--line);background:var(--hint);white-space:nowrap}
+.badge.ok{color:var(--ok)}.badge.warn{color:var(--warn)}.badge.err{color:var(--err)}.badge.info{color:var(--pri)}
+.strip{display:flex;align-items:center;gap:9px;background:var(--pri-soft);border:1px solid var(--line);color:var(--fg);border-radius:12px;padding:10px 12px;font-size:12px;margin-bottom:12px}
+.strip .dot{width:8px;height:8px;border-radius:50%;background:var(--warn-fill);flex:none}
+.strip .act{margin-left:auto;font-weight:600;color:var(--pri);border:0;background:transparent;font-size:12px;padding:4px}
+.strip .x{border:0;background:transparent;color:var(--mut);font-size:15px;padding:0 2px}
+.nav{height:calc(62px + env(safe-area-inset-bottom));background:var(--nav);border-top:1px solid var(--line);display:flex;flex:none;padding-bottom:env(safe-area-inset-bottom)}
+.nav button{flex:1;border:0;background:transparent;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 10px var(--sans);position:relative;min-height:48px;padding:0 2px}
+.nav button .ic{font-size:18px;line-height:1}
+.nav button[aria-selected="true"]{color:var(--pri)}
+.nav button[aria-selected="true"]:before{content:"";position:absolute;top:0;width:22px;height:3px;border-radius:0 0 3px 3px;background:var(--pri)}
+.bottom{padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--nav);flex:none}
+.primary{width:100%;min-height:48px;border:0;border-radius:13px;background:var(--pri);color:#fff;font:600 14px var(--sans)}
+.primary[disabled]{opacity:.5;pointer-events:none}
+.prog{height:5px;border-radius:3px;background:var(--hint);overflow:hidden;margin:10px 0 14px}
+.prog i{display:block;height:100%;background:var(--brand);border-radius:3px;transition:width .25s}
+.q{font-size:15px;line-height:1.6;font-weight:600;margin-bottom:14px}
+.opt{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px;font-size:13px;color:var(--fg);min-height:48px;width:100%;text-align:left;transition:transform .15s}
+.opt.sel{border-color:var(--pri);background:var(--pri-soft)}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok-fill) 14%,var(--card))}
+.opt.wrong{border-color:var(--err);background:color-mix(in srgb,var(--err-fill) 14%,var(--card))}
+.opt em{width:26px;height:26px;border-radius:8px;background:var(--hint);display:flex;align-items:center;justify-content:center;font:600 12px var(--mono);font-style:normal;flex:none}
+.field{margin-bottom:14px}.field label{display:block;font-size:12px;color:var(--mut);margin-bottom:7px}
+.val{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px;font-size:13px;display:flex;justify-content:space-between;align-items:center;min-height:46px}
+.segs{display:flex;gap:6px}.segs button{flex:1;text-align:center;padding:10px 0;border-radius:10px;background:var(--hint);border:1px solid transparent;font-size:12px;color:var(--fg);min-height:44px}
+.segs button.on{background:var(--pri);color:#fff;border-color:transparent}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;font-size:12px;min-height:38px}
+.chips button.on{background:var(--pri-soft);border-color:var(--pri);color:var(--pri)}
+.paper{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:13px;margin-bottom:10px}
+.paper .qt{font-size:13px;font-weight:600;margin-bottom:9px}
+.paper .an{font-size:12px;color:var(--mut);margin-top:6px}.paper .an b{color:var(--ok)}
+/* 复习流程：三步可见，一题一证 */
+.flowcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:4px 0 0;box-shadow:var(--shadow)}
+.flowcard .fh{font-size:14px;font-weight:700}
+.flowcard .fs{font-size:11px;color:var(--mut);margin:2px 0 12px}
+.flowline{display:flex;align-items:center;gap:5px;margin-bottom:12px}
+.flowline .fx{flex:1;text-align:center;border:1px solid var(--line);border-radius:10px;padding:8px 3px;font-size:11px;color:var(--mut);background:var(--hint);min-height:44px;display:flex;align-items:center;justify-content:center}
+.flowline .fx.on{border-color:var(--pri);background:var(--pri-soft);color:var(--pri);font-weight:700}
+.flowline .fx.done{border-color:var(--ok);color:var(--ok)}
+.flowline .ar{font-size:11px;color:var(--mut);flex:none}
+.stepbar{display:flex;gap:6px;margin:0 0 14px}
+.stepbar .st{flex:1;border-radius:10px;padding:9px 4px;text-align:center;font-size:11px;background:var(--hint);color:var(--mut);border:1px solid transparent;min-height:44px}
+.stepbar .st.on{background:var(--pri-soft);border-color:var(--pri);color:var(--pri);font-weight:700}
+.stepbar .st.done{color:var(--ok);border-color:var(--ok)}
+.explain{background:var(--hint);border-radius:12px;padding:11px;font-size:12px;margin-bottom:10px;line-height:1.8}
+.photo{border:1px dashed var(--line);border-radius:14px;min-height:120px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;background:var(--card);color:var(--mut);font-size:12px;margin-bottom:12px;width:100%;padding:12px}
+.input{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);padding:11px 12px;font:13px var(--sans);min-height:46px}
+.overlay{position:absolute;inset:0;background:rgba(8,12,18,.5);display:flex;align-items:flex-end;z-index:20}
+.sheet{background:var(--card);width:100%;border-radius:20px 20px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));max-height:76%;overflow-y:auto}
+.sheet h3{font-size:16px;margin:0 0 12px}.sheet .close{float:right;border:0;background:var(--hint);color:var(--mut);width:30px;height:30px;border-radius:9px;font-size:15px}
+.sheet .optline{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line);width:100%;background:transparent;border-left:0;border-right:0;border-top:0;text-align:left;color:var(--fg);font-size:13px;min-height:48px}
+.sheet .optline:last-child{border-bottom:0}
+.toast{position:absolute;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1F2937;color:#fff;border-radius:12px;padding:10px 16px;font-size:12px;z-index:30;max-width:88%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+[data-theme="dark"] .toast{background:#EDF1F7;color:#12161D}
+.hintline{font-size:11px;color:var(--mut);text-align:center;margin-top:12px}
+.mini{font:10px var(--mono);color:var(--mut)}
+#__QA__{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="__QA__" data-qa="pending"></div>
+<script>
+(function(){
+  'use strict';
+  var app = document.getElementById('app');
+  var SUB = {'数学':'#1F6FEB','语文':'#D85A30','英语':'#639922','物理':'#7F77DD','语文朗读':'#34C759','其他':'#888780'};
+  var CHILDREN = [
+    {name:'李小宇', initial:'宇', grade:'五年级 · 上学期', done:12, mistakes:12, points:128},
+    {name:'李小萌', initial:'萌', grade:'三年级 · 上学期', done:5, mistakes:4, points:76}
+  ];
+  var QUESTIONS = [
+    {q:'下面哪个分数与 1/2 相等？', o:['1/3','2/4','3/5','2/3'], a:'B'},
+    {q:'把 3/4 和 1/4 相加，结果是？', o:['4/8','1','4/4','3/8'], a:'C'},
+    {q:'下列哪一项是真分数？', o:['5/3','7/7','2/5','9/4'], a:'C'},
+    {q:'6/8 约分后是？', o:['3/4','2/3','1/2','6/4'], a:'A'},
+    {q:'1/3 与 1/6 哪个更大？', o:['1/3','1/6','一样大','无法比较'], a:'A'}
+  ];
+  /* 复习闭环的示例错题：讲解答 ≠ 毕业，变式 3 题全对才算一轮通过 */
+  var MISTAKE = {
+    q:'把 6/8 约分成最简分数，结果是？',
+    my:'2/3', right:'3/4',
+    reason:'分子分母没有同时除以同一个数；6÷2=3、8÷2=4，应是 3/4',
+    point:'约分 · 分子分母同除最大公因数',
+    wrongCount:3,
+    variants:[
+      {q:'把 9/12 约分成最简分数', o:['3/4','2/3','3/6','9/4'], a:'A'},
+      {q:'下列哪个分数与 3/4 相等？', o:['6/8','4/6','2/3','8/12'], a:'A'},
+      {q:'12/16 约分后是？', o:['2/3','3/4','4/5','6/12'], a:'B'}
+    ]
+  };
+  function initialHomework(){
+    return [
+      {id:1, subject:'数学', title:'练习册 P29', detail:'拍照提交 · 学校布置', status:'todo'},
+      {id:2, subject:'语文', title:'抄写与听写', detail:'已提交 · 等待批改', status:'submitted'}
+    ];
+  }
+  function initialReview(){ return {step:1, understood:false, variantAns:{}, round:0, graduated:false, stateTab:'pending', practiceWrong:false}; }
+  var S = {
+    role:'student', theme:'light', screen:'homework', child:0,
+    quiz:{idx:0, answers:{}, submitted:false},
+    setup:{subject:'数学', count:5, level:'基础', points:['分数的意义','约分','通分']},
+    homework:initialHomework(), hwDraft:{subject:'数学',title:'',detail:''}, hwPhoto:false, hwSubmitId:null, hwNote:'',
+    review:initialReview(), sportDone:false,
+    unread:2, status:true, generated:false, redeemed:false,
+    sheet:null, toast:null, notesRead:false, stack:[]
+  };
+  /* 一级入口：首页即作业；提升承载运动与计划；复习独立成 tab */
+  var TABS = {
+    student:[['homework','📕','作业'],['boost','🌱','提升'],['review','📖','复习'],['wish','🎁','心愿'],['me','👤','我的']],
+    parent:[['overview','📊','概览'],['plan','📝','计划'],['review','📖','复习'],['reward','⭐','激励']]
+  };
+  var STUDENT_GROUP = {homework:['addhw','submit'], boost:['sport','quiz','result','paper'], review:['reviewflow'], me:['notes']};
+  var SCREEN_ROLE = {homework:'student',addhw:'student',submit:'student',boost:'student',sport:'student',quiz:'student',result:'student',paper:'student',
+    review:'student',reviewflow:'student',wish:'student',me:'student',notes:'both',
+    overview:'parent',plan:'parent',preward:'parent',reward:'parent'};
+
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function c(){ return CHILDREN[S.child]; }
+  function sq(name,label){ return '<span class="sq" style="--sq:'+(SUB[name]||SUB['其他'])+'">'+esc(label||name.slice(0,2))+'</span>'; }
+  function badge(t,k){ return '<span class="badge '+(k||'info')+'">'+esc(t)+'</span>'; }
+  function sec(t,r){ return '<div class="sec"><b>'+esc(t)+'</b><span>'+(r||'')+'</span></div>'; }
+  function toast(msg){ S.toast=msg; render(); clearTimeout(toast._t); toast._t=setTimeout(function(){ S.toast=null; render(); },2200); }
+  function nav(name,keep){ if(keep!==true){ S.stack.push(S.screen); try{ history.pushState({p:name},'',''); }catch(e){} } S.screen=name; S.sheet=null; render(); var b=document.querySelector('.body'); if(b) b.scrollTop=0; }
+  function back(){ if(S.stack.length){ S.screen=S.stack.pop(); render(); } else { toast('已经在首页了'); } }
+
+  function statusBar(){ return '<div class="status"><span>9:41</span><span>▮▮▮ 100%</span></div>'; }
+  function top(title,sub,opts){
+    opts=opts||{};
+    var left = opts.back ? '<button class="ico" data-act="back" aria-label="返回">‹</button>' : '';
+    return '<div class="top">'+left+'<div class="t"><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div>'+
+      '<button class="ico" data-act="notes" aria-label="消息通知">🔔'+(S.unread>0?'<i class="dot">'+S.unread+'</i>':'')+'</button>'+
+      '<button class="ico" data-act="settings" aria-label="原型设置">⋯</button></div>';
+  }
+  function ctx(){
+    if(S.role!=='parent') return '';
+    return '<div class="ctx"><span class="avatar sm">'+c().initial+'</span><div><div class="who">'+c().name+'</div><div class="gd">'+c().grade+'</div></div>'+
+      '<button class="sw" data-act="child">切孩子 ˅</button><span class="upd">14:20</span></div>';
+  }
+  function strip(){
+    if(!S.status) return '';
+    var txt = S.role==='parent' ? '数据更新于 14:20，可能不是此刻的进度' : '当前显示缓存数据，下拉可刷新';
+    return '<div class="strip"><i class="dot"></i><span>'+esc(txt)+'</span><button class="act" data-act="refresh">刷新 ›</button><button class="x" data-act="closestrip" aria-label="关闭">×</button></div>';
+  }
+  function navbar(){
+    var t=TABS[S.role], h='<div class="nav">';
+    for(var i=0;i<t.length;i++){
+      var on = S.screen===t[i][0] ||
+        (t[i][0]==='review' && S.role==='parent' && S.screen==='preward') ||
+        (t[i][0]==='plan' && S.screen==='plan') ||
+        (t[i][0]==='overview' && S.screen==='notes' && S.role==='parent') ||
+        (t[i][0]==='reward' && S.screen==='reward') ||
+        (S.role==='student' && STUDENT_GROUP[t[i][0]] && STUDENT_GROUP[t[i][0]].indexOf(S.screen)>=0);
+      h+='<button data-act="tab" data-tab="'+t[i][0]+'" aria-selected="'+(on?'true':'false')+'"><span class="ic">'+t[i][1]+'</span>'+t[i][2]+'</button>';
+    }
+    return h+'</div>';
+  }
+
+  /* ---------- 学生端：首页 = 学校作业 ---------- */
+  /* 每天第一件事：登记作业 → 拍照提交。主行动放在第一屏，不套入口卡、不做任务瀑布。 */
+  function homework(){
+    var todo=0, done=0;
+    for(var i=0;i<S.homework.length;i++){ if(S.homework[i].status==='todo') todo++; else done++; }
+    var h = statusBar()+top('今天的作业','12 月 14 日 · 周一 · 先登记，再提交')+'<div class="body">'+strip();
+    h+='<div class="heroact" id="firstAction"><div class="lead">今天老师布置了什么？</div><div class="sub">先记下来，做完再拍照提交 · 一分钟搞定</div>'+
+       '<div class="actrow"><button class="main" data-act="addhw">＋ 登记作业</button><button class="sub2" data-act="hwquick">📷 拍照提交</button></div></div>';
+    h+=sec('今天要交',todo+' 项待提交 · '+done+' 项已交');
+    for(var j=0;j<S.homework.length;j++){
+      var w=S.homework[j];
+      h+='<button class="task" data-act="hwrow" data-v="'+w.id+'">'+sq(w.subject)+'<span class="tx"><b>'+esc(w.subject+' · '+w.title)+'</b><span>'+esc(w.detail)+'</span></span>'+
+        (w.status==='todo'?badge('待提交','warn'):w.status==='graded'?badge('已批改','ok'):badge('已提交','ok'))+'</button>';
+    }
+    h+=sec('作业和错题');
+    h+='<div class="card" style="padding:4px 14px"><button class="row" data-act="tab" data-tab="review"><span class="t">作业里的错题会进错题本<small>批改之后自动进池，去「复习」里解决它</small></span><span class="go">›</span></button></div>';
+    h+='<div class="hintline">原型演示 · 所有按钮都可点 · 右上角 ⋯ 切换角色与主题</div></div>'+navbar();
+    return h;
+  }
+  /* 登记作业：只收科目 + 内容，落进今天的清单 */
+  function addhw(){
+    var d=S.hwDraft;
+    var h=statusBar()+top('登记作业','写清楚科目和内容就行',{back:true})+'<div class="body" style="padding-top:6px">';
+    h+='<div class="field"><label>学科</label><div class="segs">';
+    ['数学','语文','英语','其他'].forEach(function(x){ h+='<button data-act="hwdraft" data-k="subject" data-v="'+x+'" class="'+(d.subject===x?'on':'')+'">'+x+'</button>'; });
+    h+='</div></div>';
+    h+='<div class="field"><label>作业内容</label><input class="input" data-k="title" placeholder="例：练习册 P29" value="'+esc(d.title)+'"></div>';
+    h+='<div class="field"><label>补充说明（可不填）</label><input class="input" data-k="detail" placeholder="例：第 1、2 题" value="'+esc(d.detail)+'"></div>';
+    h+='<div class="card" style="background:var(--pri-soft);font-size:12px">登记后出现在「今天要交」；拍照提交后状态变「已提交 · 等待批改」，批改出的错题自动进错题本。</div>';
+    h+='<div class="hintline">原型只做界面流程，不写真机数据库</div></div>';
+    h+='<div class="bottom"><button class="primary" data-act="savehw">保存到今天的作业 ›</button></div>';
+    return h;
+  }
+  /* 提交作业：拍照 → 状态从待提交变已提交 */
+  function submit(){
+    var w=null;
+    for(var i=0;i<S.homework.length;i++) if(S.homework[i].id===S.hwSubmitId) w=S.homework[i];
+    if(!w) w=S.homework[0];
+    var h=statusBar()+top('提交作业',w.subject+' · '+w.title,{back:true})+'<div class="body" style="padding-top:6px">';
+    h+='<button class="photo" data-act="photo">'+(S.hwPhoto?'<span style="font-size:26px">🖼</span><span>已添加 1 张作业照片（演示）</span><span class="mini">点一下可重选</span>':'<span style="font-size:26px">📷</span><span>点这里拍作业照片</span><span class="mini">弱网走 ?w= 缩图，只重试网络错误</span>')+'</button>';
+    h+='<div class="field"><label>给爸妈的一句话（可不填）</label><input class="input" data-k="note" placeholder="例：第 3 题不太确定" value="'+esc(S.hwNote)+'"></div>';
+    h+='<div class="card" style="background:var(--pri-soft);font-size:12px">提交后：作业状态 → 「已提交 · 等待批改」。批改出的错题会进错题本，在复习 tab 里走完闭环。</div>';
+    h+='<div class="hintline">作业照片只认本会话的上传，隔天不读旧图</div></div>';
+    h+='<div class="bottom"><button class="primary" data-act="dosubmit"'+(S.hwPhoto?'':' disabled')+'>提交作业 ›</button></div>';
+    return h;
+  }
+  /* 提升：爸妈布置的运动与计划入口在这里，可选打卡也在这里 */
+  function boost(){
+    var h=statusBar()+top('提升','爸妈给的加油包 · 可选，不赶进度')+'<div class="body">'+strip();
+    h+='<div class="strip" style="background:color-mix(in srgb,var(--ok-fill) 12%,var(--card))"><i class="dot" style="background:var(--ok-fill)"></i><span>这些是额外练习，不是今天必须做完的</span></div>';
+    h+=sec('爸妈布置的计划','运动与计划的入口');
+    h+='<button class="task" data-act="sport"><span class="sq" style="--sq:#97C459">运动</span><span class="tx"><b>运动计划</b><span>每天 20 分钟 · 家长布置</span></span>'+(S.sportDone?badge('今天已完成','ok'):'<span class="go">去看看 ›</span>')+'</button>';
+    h+='<button class="task" data-act="unlinked"><span class="sq" style="--sq:#7F77DD">计划</span><span class="tx"><b>学习计划 · 布置阅读</b><span>目前只是计划文本，未关联英文阅读打卡</span></span>'+badge('未关联','warn')+'</button>';
+    h+=sec('可以直接开始','已有可操作的打卡');
+    h+='<button class="task" data-act="quiz">'+sq('数学')+'<span class="tx"><b>数学 · 概念打卡</b><span>5 题 · 分数的意义 · 基础</span></span><span class="go">去做 ›</span></button>';
+    h+='<button class="task" data-act="task">'+sq('英语')+'<span class="tx"><b>英文阅读</b><span>任务挂书不挂天 · 读一篇打卡</span></span><span class="go">去做 ›</span></button>';
+    h+='<button class="task" data-act="task">'+sq('语文朗读','朗读')+'<span class="tx"><b>朗读打卡</b><span>约 3 分钟 · 可录音</span></span><span class="go">去做 ›</span></button>';
+    h+='<button class="task" data-act="task">'+sq('英语')+'<span class="tx"><b>英语 · 单词打卡</b><span>10 词 · Unit 3 · 本地出题</span></span><span class="go">去做 ›</span></button>';
+    h+='<div class="hintline">后续设计点：学习计划如何映射到已有可操作打卡（英文阅读 / 朗读 / 概念 / 运动）</div></div>'+navbar();
+    return h;
+  }
+  function sport(){
+    var h=statusBar()+top('运动计划','爸妈布置 · 每天 20 分钟',{back:true})+'<div class="body">';
+    h+='<div class="hero"><div class="ring" style="background:conic-gradient(var(--brand) 0 '+(S.sportDone?100:0)+'%,var(--hint) '+(S.sportDone?100:0)+'% 100%)"><i>'+(S.sportDone?'✓':'20′')+'</i></div>'+
+       '<div style="flex:1"><div class="h">'+(S.sportDone?'今天已完成':'今天还没打卡')+'</div><div class="d">跳绳 / 慢跑自选 · 不计入学校作业</div></div></div>';
+    h+=sec('这周','家长布置，不赶进度');
+    h+='<div class="kpis"><div class="kpi"><small>已打卡</small><b>'+(S.sportDone?4:3)+' 天</b></div><div class="kpi"><small>今日目标</small><b>20 分钟</b></div></div>';
+    h+='<button class="cta" style="width:100%;margin-top:14px" data-act="sportdone"'+(S.sportDone?' disabled':'')+'>'+(S.sportDone?'今天已完成 ✓':'完成今天的运动打卡 ›')+'</button>';
+    h+='<div class="hintline">运动计划不计入「今天必须完成数」</div></div>'+navbar();
+    return h;
+  }
+  /* ---------- 复习：一道错题，三步彻底解决 ---------- */
+  var RSTATE = {pending:'待复习',reviewing:'复习中',verifying:'待批改',mastered:'已掌握'};
+  function review(){
+    var r=S.review, counts={pending:12, reviewing:3-(r.graduated?1:0), verifying:2, mastered:41+(r.graduated?1:0)};
+    var h=statusBar()+top('复习','一道错题，三步彻底解决')+'<div class="body">'+strip();
+    h+='<div class="flowcard" id="flowCard"><div class="fh">这道题走到哪一步了</div><div class="fs">数学 · 约分 · 已错 '+MISTAKE.wrongCount+' 次 · '+(r.graduated?'已毕业':'第 '+(r.round+1)+' 轮')+'</div>';
+    h+='<div class="flowline">';
+    var names=['① 看懂错在哪','② 举一反三','③ 通过检查毕业'];
+    for(var i=0;i<3;i++){
+      var cls='fx'+(!r.graduated&&r.step===i+1?' on':'')+(r.graduated||r.step>i+1?' done':'');
+      h+='<span class="'+cls+'">'+names[i]+'</span>'+(i<2?'<span class="ar">›</span>':'');
+    }
+    h+='</div><button class="cta" style="width:100%" data-act="flow">'+(r.graduated?'回看这道题的毕业过程 ›':'继续第 '+r.step+' 步 ›')+'</button></div>';
+    h+=sec('错题到哪一步了','按状态分段 · 数字来自错题状态');
+    h+='<div class="segs" style="margin-bottom:10px">';
+    ['pending','reviewing','verifying','mastered'].forEach(function(k){ h+='<button data-act="rstate" data-v="'+k+'" class="'+(r.stateTab===k?'on':'')+'">'+RSTATE[k]+' '+counts[k]+'</button>'; });
+    h+='</div>';
+    h+='<div class="mini" style="margin-bottom:8px">'+RSTATE[r.stateTab]+' · 下面列最近 2 道预览，真机列表按该状态总数分页，数字与卡片同源</div>';
+    var cards={
+      pending:[['数学 · 分数比较','错 1 次 · 12-13 作业批改'],['英语 · 一般过去时','错 1 次 · 12-12 每日打卡']],
+      reviewing:[['数学 · 约分','错 3 次 · 正在走三步闭环'],['语文 · 多音字','错 2 次 · 已组卷待做']],
+      verifying:[['数学 · 通分','已回传 · 等待批改分流']],
+      mastered:[['数学 · 真分数','连续 2 轮通过 · 12-10 毕业'],['英语 · Unit 2 单词','1 轮通过 · 12-08 毕业']]
+    }[r.stateTab];
+    for(var j=0;j<cards.length;j++){
+      h+='<button class="task" data-act="'+(r.stateTab==='reviewing'&&j===0?'flow':'task')+'"><span class="sq" style="--sq:'+(cards[j][0].indexOf('英语')===0?'#639922':'#1F6FEB')+'">'+esc(cards[j][0].split(' · ')[0])+'</span>'+
+         '<span class="tx"><b>'+esc(cards[j][0])+'</b><span>'+esc(cards[j][1])+'</span></span><span class="go">'+(r.stateTab==='reviewing'&&j===0?'继续 ›':'查看 ›')+'</span></button>';
+    }
+    h+=sec('另一条路','纸质 / 打印，不另起一套逻辑');
+    h+='<div class="card" style="padding:4px 14px"><button class="row" data-act="task"><span class="t">组卷打印 → 做完回传 → 批改分流<small>与屏幕上做题写进同一份作答证据 review_attempt</small></span><span class="go">查看 ›</span></button></div>';
+    h+=sec('按科目','颜色是第二线索');
+    h+='<div class="tiles"><button class="tile" data-act="task" style="--sq:#1F6FEB"><b>数学</b><span class="num">7</span><small>看错题 ›</small></button><button class="tile" data-act="task" style="--sq:#639922"><b>英语</b><span class="num">5</span><small>看错题 ›</small></button></div>';
+    h+='<div class="hintline">讲解不等于毕业 · 错 ≥3 次需连续 2 轮通过 · 计划做错自动进错题本</div></div>'+navbar();
+    return h;
+  }
+  function reviewflow(){
+    var r=S.review, m=MISTAKE;
+    var h=statusBar()+top('把这道题彻底解决','数学 · 约分 · 第 '+(r.round+1)+' 轮',{back:true})+'<div class="body" style="padding-top:6px">';
+    h+='<div class="stepbar">';
+    var names=['① 看懂错在哪','② 举一反三','③ 通过检查毕业'];
+    for(var i=0;i<3;i++) h+='<span class="st'+(r.step===i+1?' on':'')+(r.step>i+1?' done':'')+'">'+names[i]+'</span>';
+    h+='</div>';
+    if(r.step===1){
+      h+='<div class="card"><div class="q">'+esc(m.q)+'</div><div class="explain">✗ 我当时答 '+esc(m.my)+'　　✓ 正确 '+esc(m.right)+'</div><div style="font-size:12px;color:var(--mut)">错因：'+esc(m.reason)+'</div></div>';
+      h+='<div class="card"><div style="font-size:13px;font-weight:700;margin-bottom:6px">知识点讲解 · '+esc(m.point)+'</div>';
+      if(r.understood){
+        h+='<div style="font-size:12px;line-height:1.9;color:var(--fg)">约分要找分子分母的<b>最大公因数</b>，两边同时除。6 和 8 的最大公因数是 2，得 3/4；3 和 4 互质，不能再约。<br><span class="mini">讲解配图：模型不给坐标时 draw=false 是正当结果，不硬画一张</span></div>';
+      } else {
+        h+='<button class="cta" data-act="understand">看讲解 ›</button>';
+      }
+      h+='</div><div class="hintline">看懂 ≠ 会做：讲解只作过程记录，不单独构成毕业</div>';
+      h+='</div><div class="bottom"><button class="primary" data-act="toPractice"'+(r.understood?'':' disabled')+'>我看懂了，去练变式 ›</button></div>';
+      return h;
+    }
+    if(r.step===2){
+      h+='<div class="mini" style="margin-bottom:10px">由这道错题出的 3 道变式 · 全对才算这一轮通过'+(r.practiceWrong?' · 上一轮有错，可以重做':'')+'</div>';
+      for(var v=0;v<m.variants.length;v++){
+        var q=m.variants[v];
+        h+='<div class="card" style="padding:12px"><div class="q" style="font-size:13px;margin-bottom:10px">'+(v+1)+'. '+esc(q.q)+'</div>';
+        for(var k=0;k<q.o.length;k++){
+          var L='ABCD'[k];
+          h+='<button class="opt'+(r.variantAns[v]===L?' sel':'')+'" data-act="variant" data-v="'+v+':'+L+'"><em>'+L+'</em>'+esc(q.o[k])+'</button>';
+        }
+        h+='</div>';
+      }
+      h+='<div class="hintline">变式题不渲染答案 · 点选项只记选择，检查后才知道结果</div></div>';
+      h+='<div class="bottom"><button class="primary" data-act="variantcheck"'+(Object.keys(r.variantAns).length===3?'':' disabled')+'>检查这 3 题 ›</button></div>';
+      return h;
+    }
+    h+='<div class="card" style="background:var(--pri-soft)"><div style="font-size:14px;font-weight:700">本轮 3 / 3 全对</div><div class="mini" style="margin-top:6px">作答证据已写入 review_attempt（轮次 / 渠道 / 答案 / 结果 / 时间）</div></div>';
+    if(r.round<2){
+      h+='<div class="card"><div style="font-size:13px;font-weight:700;margin-bottom:6px">还差一轮才算彻底解决</div><div style="font-size:12px;color:var(--mut);line-height:1.9">这道题已错 '+m.wrongCount+' 次（wrongCount ≥ 3），按毕业规则需要<b style="color:var(--fg)">连续 2 轮通过</b>，现在只通过第 1 轮。防的是"蒙对一次就毕业"。</div></div>';
+      h+='<div class="hintline">错 ≤2 次的题 1 轮通过就毕业 · 自评"我会了"不计掌握率，7 天后回池复核</div></div>';
+      h+='<div class="bottom"><button class="primary" data-act="again">再练一轮巩固 ›</button></div>';
+      return h;
+    }
+    h+='<div class="card"><div style="font-size:13px;font-weight:700;margin-bottom:6px">连续 2 轮通过 → 满足毕业条件</div><div style="font-size:12px;color:var(--mut);line-height:1.9">毕业判定只看作答证据，不看走了哪条路（纸质 / 讲解 / 练习写进同一张表）。确认后移出待复习池，进已掌握档案，可回访。</div></div>';
+    h+='<div class="hintline">一题一证，计数按 paperId 聚合；判定可复现，家长刷新不会翻案</div></div>';
+    h+='<div class="bottom"><button class="primary" data-act="graduate">确认毕业 · 移出待复习池 ›</button></div>';
+    return h;
+  }
+  function quiz(){
+    var q=QUESTIONS[S.quiz.idx], chosen=S.quiz.answers[S.quiz.idx];
+    var h=statusBar()+top('数学 · 概念打卡','第 '+(S.quiz.idx+1)+' / '+QUESTIONS.length+' 题 · 分数的意义',{back:true})+'<div class="body">';
+    h+='<div style="display:flex;justify-content:space-between;font:11px var(--mono);color:var(--mut)"><span>单选题</span><span>基础</span></div>';
+    h+='<div class="prog"><i style="width:'+((S.quiz.idx+1)/QUESTIONS.length*100)+'%"></i></div>';
+    h+='<div class="card"><div class="q">'+esc(q.q)+'</div>';
+    /* 答题态只读题干与选项，绝不读 answer 字段；答案只在交卷后判分时使用 */
+    for(var i=0;i<q.o.length;i++){
+      var L='ABCD'[i];
+      h+='<button class="opt'+(chosen===L?' sel':'')+'" data-act="answer" data-opt="'+L+'"><em>'+L+'</em>'+esc(q.o[i])+'</button>';
+    }
+    h+='</div><div class="hintline">答案在交卷后才显示 · 交卷本机立即出分</div></div>';
+    h+='<div class="bottom"><button class="primary" data-act="next"'+(chosen?'':' disabled')+'>'+(S.quiz.idx===QUESTIONS.length-1?'交卷并出分 ›':'下一题 ›')+'</button></div>';
+    return h;
+  }
+  function result(){
+    var score=0;
+    for(var i=0;i<QUESTIONS.length;i++) if(S.quiz.answers[i]===QUESTIONS[i].a) score++;
+    var h=statusBar()+top('成绩单','数学 · 5 题 · 本机即时判分',{back:true})+'<div class="body">';
+    h+='<div class="card" style="text-align:center;background:var(--pri-soft)"><div style="font:700 34px var(--mono)">'+score+' / '+QUESTIONS.length+'</div><div class="mini">服务端复算只作存档真值，不一致会亮冲突提示</div></div>';
+    h+=sec('逐题回放','正确答案永远绿 · 选错项浅红');
+    for(var j=0;j<QUESTIONS.length;j++){
+      var q=QUESTIONS[j], my=S.quiz.answers[j];
+      h+='<div class="paper"><div class="qt">'+(j+1)+'. '+esc(q.q)+'</div>';
+      for(var k=0;k<q.o.length;k++){
+        var L='ABCD'[k], cls='opt';
+        if(L===q.a) cls+=' right'; else if(L===my) cls+=' wrong';
+        h+='<div class="'+cls+'" style="pointer-events:none"><em>'+L+'</em>'+esc(q.o[k])+(L===q.a?' <span class="mini" style="margin-left:auto;color:var(--ok)">正确</span>':'')+'</div>';
+      }
+      h+='<div class="an">你的答案：<b>'+(my===q.a?esc(my||'—'):'<span style="color:var(--err)">'+esc(my||'—')+'</span>')+'</b> · 正确答案 '+q.a+'</div></div>';
+    }
+    h+='</div><div class="bottom"><button class="primary" data-act="tab" data-tab="boost">完成，回到提升 ›</button></div>';
+    return h;
+  }
+  function wish(){
+    var h=statusBar()+top('心愿','攒积分，换想要的东西')+'<div class="body">';
+    h+='<div class="card" style="background:var(--pri-soft)"><small style="color:var(--mut)">当前积分</small><div style="font:700 32px var(--mono)">128</div><small style="color:var(--mut)">连续打卡 6 天 · 查看明细 ›</small></div>';
+    h+=sec('我的心愿','3 个');
+    h+='<div class="card" style="padding:4px 14px">'+
+       '<button class="row" data-act="task"><span class="t">一套水彩笔<small>需要 200 积分 · 还差 72</small></span>'+badge('攒够兑换','info')+'</button>'+
+       '<button class="row" data-act="task"><span class="t">周末去公园<small>需要 100 积分</small></span>'+badge(S.redeemed?'已兑现':'待家长确认',S.redeemed?'ok':'warn')+'</button>'+
+       '<button class="row" data-act="task"><span class="t">一本课外书<small>已兑现 · 12-06</small></span>'+badge('已兑现','ok')+'</button></div>';
+    h+='<div class="hintline">兑现需家长确认 parentConfirmed · 逾期判定 !both &amp;&amp; !isRedeemed</div></div>'+navbar();
+    return h;
+  }
+  function me(){
+    var items=[['🔔','消息中心','2 条未读','notes'],['🤝','伴学结伴','绑定家长 / 老师','task'],['👤','个人信息','年级 · 学期','task'],['💬','伴学消息','','task'],['❓','使用帮助','','task'],['📚','知识库设置','可选 · 未配置时不显示','task']];
+    var h=statusBar()+top('我的','设置与关系 · 顶栏图标收口于此')+'<div class="body">';
+    h+='<div class="card" style="padding:4px 14px">';
+    for(var i=0;i<items.length;i++) h+='<button class="row" data-act="'+(items[i][3]==='notes'?'notes':'task')+'"><span class="t">'+items[i][0]+' '+items[i][1]+'<small>'+items[i][2]+'</small></span><span class="go">›</span></button>';
+    h+='</div>'+strip();
+    h+='<div class="hintline">可选能力安静降级：未开通不报错、不占位</div></div>'+navbar();
+    return h;
+  }
+  function paper(){
+    var h=statusBar()+top('数学 · 打卡记录','共 12 份 · 页内展开，不进第三层',{back:true})+'<div class="body">';
+    var rows=[['12-14 · 基础 · 5 题','4/5'],['12-12 · 基础 · 5 题','5/5'],['12-10 · 进阶 · 8 题','6/8']];
+    for(var i=0;i<rows.length;i++) h+='<button class="task" data-act="paperdetail"><span class="sq" style="--sq:#1F6FEB">数学</span><span class="tx"><b>'+rows[i][0]+'</b><span>已交卷 · 点击查看逐题回放</span></span>'+badge(rows[i][1],'ok')+'</button>';
+    h+='<div class="hintline">份数来自服务端 group by，不是数已加载的那一页</div></div>'+navbar();
+    return h;
+  }
+
+  /* ---------- 家长端 ---------- */
+  function overview(){
+    var h=statusBar()+top('伴学','晚上好，看看孩子今天')+ctx()+'<div class="body">'+strip();
+    if(S.generated) h+='<div class="strip" style="background:color-mix(in srgb,var(--ok-fill) 12%,var(--card))"><i class="dot" style="background:var(--ok-fill)"></i><span>刚生成 1 份 '+esc(S.setup.subject)+' 打卡（'+S.setup.count+' 题 · '+esc(S.setup.level)+'）</span><button class="act" data-act="tab" data-tab="plan">查看 ›</button></div>';
+    h+='<div class="kpis"><div class="kpi"><small>今日打卡</small><b>3/4</b></div><div class="kpi"><small>错题待复习</small><b>'+c().mistakes+'</b></div><div class="kpi"><small>连续打卡</small><b>6 天</b></div><div class="kpi"><small>当前积分</small><b>'+c().points+'</b></div></div>';
+    h+=sec('今天练什么','<button class="go" style="border:0;background:transparent" data-act="plan">配置范围 ›</button>');
+    h+='<div class="tiles">'+
+      '<button class="tile" data-act="plan" style="--sq:#1F6FEB"><b>数学</b><small>已配 · 5 知识点</small><small style="color:var(--pri)">出题 ›</small></button>'+
+      '<button class="tile" data-act="plan" style="--sq:#639922"><b>英语</b><small>已配 · Unit 3</small><small style="color:var(--pri)">出题 ›</small></button>'+
+      '<button class="tile" data-act="plan" style="--sq:#D85A30"><b>语文</b><small>未配置</small><small style="color:var(--pri)">去配 ›</small></button>'+
+      '<button class="tile" data-act="task" style="--sq:#888780"><b>＋ 其他科</b><small>十科可配</small><small style="color:var(--pri)">添加 ›</small></button></div>';
+    h+=sec('待你处理','2 条');
+    h+='<div class="card" style="padding:4px 14px"><button class="row" data-act="tab" data-tab="reward"><span class="t">「周末去公园」申请兑现<small>孩子已提交 · 今天 19:42</small></span>'+badge(S.redeemed?'已兑现':'待确认',S.redeemed?'ok':'warn')+'</button>'+
+       '<button class="row" data-act="task"><span class="t">今日点评还没写<small>一句话，孩子明天能看到</small></span>'+badge('去写 ›','info')+'</button></div>';
+    h+='<div class="hintline">孩子上下文常驻 · 切孩子后所有数据按新孩子重拉</div></div>'+navbar();
+    return h;
+  }
+  function plan(){
+    var st=S.setup;
+    var h=statusBar()+top('出一份打卡','家长选范围 · 一次出题 = 一份试卷',{back:true})+ctx()+'<div class="body" style="padding-top:6px">';
+    h+='<div class="field"><label>学科</label><div class="segs">';
+    ['数学','语文','英语','其他'].forEach(function(x){ h+='<button data-act="setup" data-k="subject" data-v="'+x+'" class="'+(st.subject===x?'on':'')+'">'+x+'</button>'; });
+    h+='</div></div>';
+    h+='<div class="field"><label>知识点（最多 6 个）</label><div class="chips">';
+    ['分数的意义','约分','通分','分数比较','小数互化'].forEach(function(x){
+      h+='<button data-act="point" data-v="'+x+'" class="'+(st.points.indexOf(x)>=0?'on':'')+'">'+x+'</button>';
+    });
+    h+='</div></div>';
+    h+='<div class="field"><label>题量</label><div class="segs">';
+    [3,5,8,10].forEach(function(x){ h+='<button data-act="setup" data-k="count" data-v="'+x+'" class="'+(st.count===x?'on':'')+'">'+x+' 题</button>'; });
+    h+='</div></div>';
+    h+='<div class="field"><label>难度</label><div class="segs">';
+    ['基础','进阶','挑战'].forEach(function(x){ h+='<button data-act="setup" data-k="level" data-v="'+x+'" class="'+(st.level===x?'on':'')+'">'+x+'</button>'; });
+    h+='</div></div>';
+    h+='<div class="card" style="background:var(--pri-soft)"><div style="font-size:12px;font-weight:600">范围来自教材 / 家长指定</div><div style="font-size:11px;color:var(--mut);margin-top:4px">只出选择题与判断题 · 做错自动进错题本 · 答案随题下发但答题页不渲染</div></div>';
+    h+='<button class="row" data-act="task" style="border-bottom:0"><span class="t">上一次：12-12 · 数学 · 5 题<small>得分 4/5 · 查看逐题回放</small></span><span class="go">›</span></button>';
+    h+='<div class="hintline">出题不写回配置 · 全越界返回 502</div></div>';
+    h+='<div class="bottom"><button class="primary" data-act="generate">生成试卷 ›</button></div>';
+    return h;
+  }
+  function preward(){
+    var h=statusBar()+top('复习','孩子的错题与复习资料')+ctx()+'<div class="body">';
+    h+='<div class="kpis"><div class="kpi"><small>待复习</small><b>'+c().mistakes+'</b></div><div class="kpi"><small>本周掌握率</small><b>78%</b></div></div>';
+    h+=sec('错题档案','按学科查看');
+    h+='<div class="tiles"><button class="tile" data-act="task" style="--sq:#1F6FEB"><b>数学</b><span class="num">7</span><small>分科档案 ›</small></button><button class="tile" data-act="task" style="--sq:#639922"><b>英语</b><span class="num">5</span><small>分科档案 ›</small></button></div>';
+    h+=sec('近期试卷');
+    h+='<div class="card" style="padding:4px 14px"><button class="row" data-act="task"><span class="t">12-12 · 数学 · 5 题<small>得分 4/5 · 已回放</small></span>'+badge('已归档','ok')+'</button><button class="row" data-act="task"><span class="t">12-11 · 英语 · 10 词<small>得分 9/10</small></span>'+badge('已归档','ok')+'</button></div>';
+    h+='</div>'+navbar();
+    return h;
+  }
+  function reward(){
+    var h=statusBar()+top('激励','心愿 + 积分，同一个闭环')+ctx()+'<div class="body">';
+    h+='<div class="segs" style="margin-bottom:14px"><button class="on">心愿</button><button data-act="task">积分明细</button></div>';
+    h+='<div class="card" style="background:var(--pri-soft)"><small style="color:var(--mut)">孩子当前积分</small><div style="font:700 32px var(--mono)">'+c().points+'</div></div>';
+    h+=sec('待确认',S.redeemed?'0 条':'1 条');
+    h+='<div class="card"><div style="font-size:13px;font-weight:600">周末去公园</div><div style="font-size:11px;color:var(--mut);margin:4px 0 10px">需要 100 积分 · 今天 19:42 申请</div>'+
+       (S.redeemed?badge('已兑现 · parentConfirmed 已写','ok'):'<button class="cta" style="width:100%" data-act="redeem">确认兑现</button>')+'</div>';
+    h+=sec('今日点评');
+    h+='<div class="card" style="font-size:12px;color:var(--mut)">「今天数学比昨天稳，约分那题自己想出来了。」<div style="margin-top:8px;color:var(--pri);font-weight:600"><button class="go" style="border:0;background:transparent" data-act="task">修改 ›</button></div></div>';
+    h+='</div>'+navbar();
+    return h;
+  }
+  function notes(){
+    var h=statusBar()+top('消息中心',S.notesRead?'全部已读':S.unread+' 条未读',{back:true})+ctx()+'<div class="body">';
+    var list=[['孩子提交了数学作业','今天 19:42'],['「周末去公园」申请兑现','今天 19:42'],['12-12 打卡成绩已归档','12 月 12 日']];
+    h+='<div class="card" style="padding:4px 14px">';
+    for(var i=0;i<list.length;i++) h+='<div class="row" style="pointer-events:none"><span class="t">'+list[i][0]+'<small>'+list[i][1]+'</small></span>'+(S.notesRead?badge('已读','ok'):(i<2?badge('未读','info'):''))+'</div>';
+    h+='</div><button class="cta" style="width:100%;margin-bottom:12px" data-act="readall">'+(S.notesRead?'已全部已读':'全部已读')+'</button>';
+    h+='<div class="hintline">按 isVisibleTo 筛选，只标当前可见孩子的消息</div></div>'+navbar();
+    return h;
+  }
+
+  /* ---------- 浮层 ---------- */
+  function sheet(){
+    if(!S.sheet) return '';
+    var h='<div class="overlay"><div class="sheet"><button class="close" data-act="closesheet" aria-label="关闭">×</button>';
+    if(S.sheet==='settings'){
+      h+='<h3>原型设置</h3><div class="mini" style="margin-bottom:12px">UI Designer · 伴学真机原型 v1.1</div>';
+      h+='<div class="field"><label>角色</label><div class="segs"><button data-act="role" data-v="student" class="'+(S.role==='student'?'on':'')+'">学生端</button><button data-act="role" data-v="parent" class="'+(S.role==='parent'?'on':'')+'">家长端</button></div></div>';
+      h+='<div class="field"><label>主题</label><div class="segs"><button data-act="theme" data-v="light" class="'+(S.theme==='light'?'on':'')+'">日间</button><button data-act="theme" data-v="dark" class="'+(S.theme==='dark'?'on':'')+'">夜间</button></div></div>';
+      h+='<button class="optline" data-act="reset"><span style="flex:1">重置原型状态</span><span class="go">›</span></button>';
+      h+='<div class="hintline">支持 Android 返回键 / 浏览器后退 · 可「添加到主屏」全屏运行</div>';
+    } else if(S.sheet==='child'){
+      h+='<h3>切换孩子</h3>';
+      for(var i=0;i<CHILDREN.length;i++) h+='<button class="optline" data-act="pickchild" data-v="'+i+'"><span class="avatar sm">'+CHILDREN[i].initial+'</span><span style="flex:1">'+CHILDREN[i].name+'<small style="display:block;color:var(--mut)">'+CHILDREN[i].grade+'</small></span>'+(S.child===i?badge('当前','info'):'')+'</button>';
+    }
+    return h+'</div></div>';
+  }
+
+  var RENDER = {homework:homework,addhw:addhw,submit:submit,boost:boost,sport:sport,review:review,reviewflow:reviewflow,
+    quiz:quiz,result:result,wish:wish,me:me,paper:paper,
+    overview:overview,plan:plan,preward:preward,reward:reward,notes:notes};
+  function render(){
+    if(SCREEN_ROLE[S.screen] && SCREEN_ROLE[S.screen]!=='both' && SCREEN_ROLE[S.screen]!==S.role) S.screen = TABS[S.role][0][0];
+    app.innerHTML=(RENDER[S.screen]||RENDER[TABS[S.role][0][0]])()+sheet()+(S.toast?'<div class="toast">'+esc(S.toast)+'</div>':'');
+    document.documentElement.setAttribute('data-theme',S.theme);
+    document.getElementById('metaTheme').setAttribute('content',S.theme==='dark'?'#12161D':'#F6F7FB');
+  }
+
+  var A={
+    tab:function(d){ var t=d.tab; if(t==='review'&&S.role==='parent') t='preward'; nav(t); },
+    addhw:function(){ nav('addhw'); },
+    hwdraft:function(d){ S.hwDraft[d.k]=d.v; render(); },
+    savehw:function(){
+      var title=S.hwDraft.title.trim();
+      if(!title){ toast('先写一下作业内容'); return; }
+      var subject=S.hwDraft.subject;
+      S.homework.push({id:Date.now(), subject:subject, title:title, detail:S.hwDraft.detail.trim()||'拍照提交 · 学校布置', status:'todo'});
+      S.hwDraft={subject:'数学',title:'',detail:''};
+      nav('homework'); toast('已登记 '+subject+' 作业，出现在「今天要交」');
+    },
+    hwquick:function(){
+      var w=null;
+      for(var i=0;i<S.homework.length;i++) if(S.homework[i].status==='todo'){ w=S.homework[i]; break; }
+      if(!w){ toast('今天没有待提交的作业，先登记一项'); return; }
+      S.hwSubmitId=w.id; S.hwPhoto=false; S.hwNote=''; nav('submit');
+    },
+    hwrow:function(d){
+      var id=Number(d.v), w=null;
+      for(var i=0;i<S.homework.length;i++) if(S.homework[i].id===id) w=S.homework[i];
+      if(!w) return;
+      if(w.status==='todo'){ S.hwSubmitId=w.id; S.hwPhoto=false; S.hwNote=''; nav('submit'); }
+      else toast('已提交 · 等待批改；作业里的错题会进错题本');
+    },
+    photo:function(){ S.hwPhoto=!S.hwPhoto; render(); },
+    dosubmit:function(){
+      for(var i=0;i<S.homework.length;i++) if(S.homework[i].id===S.hwSubmitId) S.homework[i].status='submitted';
+      S.hwPhoto=false; S.hwNote=''; nav('homework'); toast('已提交 · 等待批改');
+    },
+    sport:function(){ nav('sport'); },
+    sportdone:function(){ S.sportDone=true; render(); toast('运动打卡已完成 · 不计入今天必须完成数'); },
+    unlinked:function(){ toast('学习计划暂未关联英文阅读等打卡 · 后续设计待定'); },
+    flow:function(){ nav('reviewflow'); },
+    rstate:function(d){ S.review.stateTab=d.v; render(); },
+    understand:function(){ S.review.understood=true; render(); toast('讲解只记过程，不算毕业'); },
+    toPractice:function(){ S.review.step=2; S.review.variantAns={}; S.review.practiceWrong=false; render(); },
+    variant:function(d){ var p=d.v.split(':'); S.review.variantAns[Number(p[0])]=p[1]; render(); },
+    variantcheck:function(){
+      var r=S.review, ok=true;
+      if(Object.keys(r.variantAns).length!==3){ toast('还有变式没作答'); return; }
+      for(var i=0;i<MISTAKE.variants.length;i++) if(r.variantAns[i]!==MISTAKE.variants[i].a) ok=false;
+      if(!ok){ r.practiceWrong=true; render(); toast('这轮还有答错的，再看一遍讲解或重做'); return; }
+      r.round++; r.step=3; r.practiceWrong=false; render(); toast('本轮 3/3 全对 · 作答证据已记录');
+    },
+    again:function(){ var r=S.review; r.step=2; r.variantAns={}; render(); },
+    graduate:function(){ var r=S.review; r.graduated=true; r.stateTab='mastered'; nav('review'); toast('已彻底解决 · 移出待复习池'); },
+    quiz:function(){ S.quiz={idx:0,answers:{},submitted:false}; nav('quiz'); },
+    answer:function(d){ S.quiz.answers[S.quiz.idx]=d.opt; render(); },
+    next:function(){
+      if(S.quiz.idx<QUESTIONS.length-1){ S.quiz.idx++; render(); }
+      else { nav('result'); toast('交卷完成 · 本机立即出分'); }
+    },
+    paper:function(){ nav('paper'); },
+    paperdetail:function(){ toast('逐题回放：正确答案永远绿，选错项浅红'); },
+    plan:function(){ nav('plan'); },
+    setup:function(d){ S.setup[d.k]=(d.k==='count')?Number(d.v):d.v; render(); },
+    point:function(d){
+      var i=S.setup.points.indexOf(d.v);
+      if(i>=0) S.setup.points.splice(i,1);
+      else if(S.setup.points.length<6) S.setup.points.push(d.v);
+      else { toast('知识点最多 6 个'); return; }
+      render();
+    },
+    generate:function(){ S.generated=true; nav('overview'); toast('已生成 1 份 '+S.setup.subject+' 打卡（'+S.setup.count+' 题）'); },
+    redeem:function(){ S.redeemed=true; render(); toast('已兑现 · parentConfirmed 同时写入'); },
+    child:function(){ S.sheet='child'; render(); },
+    pickchild:function(d){ S.child=Number(d.v); S.sheet=null; S.generated=false; render(); toast('已切到 '+c().name+' · 数据已重拉'); },
+    notes:function(){ nav('notes'); },
+    readall:function(){ S.notesRead=true; S.unread=0; render(); toast('已按可见孩子范围全部标记已读'); },
+    settings:function(){ S.sheet='settings'; render(); },
+    closesheet:function(){ S.sheet=null; render(); },
+    role:function(d){ S.role=d.v; S.screen=TABS[S.role][0][0]; S.sheet=null; S.stack=[]; render(); toast(d.v==='student'?'已切到学生端':'已切到家长端'); },
+    theme:function(d){ S.theme=d.v; S.sheet=null; render(); },
+    reset:function(){ S.quiz={idx:0,answers:{},submitted:false}; S.setup={subject:'数学',count:5,level:'基础',points:['分数的意义','约分','通分']};
+      S.homework=initialHomework(); S.hwDraft={subject:'数学',title:'',detail:''}; S.hwPhoto=false; S.hwSubmitId=null; S.hwNote='';
+      S.review=initialReview(); S.sportDone=false;
+      S.unread=2; S.status=true; S.generated=false; S.redeemed=false; S.notesRead=false; S.child=0; S.sheet=null; S.stack=[]; S.screen=TABS[S.role][0][0]; render(); toast('原型状态已重置'); },
+    refresh:function(){ toast('已重拉：下拉刷新 / 回前台重拉'); },
+    closestrip:function(){ S.status=false; render(); },
+    back:function(){ back(); },
+    task:function(){ toast('此为界面原型：该入口在正式版会进入对应业务页'); }
+  };
+  app.addEventListener('click',function(e){
+    if(e.target.classList.contains('overlay')){ S.sheet=null; render(); return; }
+    var t=e.target.closest('[data-act]');
+    if(!t) return;
+    var f=A[t.getAttribute('data-act')];
+    if(f) f({tab:t.getAttribute('data-tab'),opt:t.getAttribute('data-opt'),k:t.getAttribute('data-k'),v:t.getAttribute('data-v')});
+  });
+  /* 输入框只记状态、不重绘，避免真机上每敲一个字就丢焦点 */
+  app.addEventListener('input',function(e){
+    var k=e.target.getAttribute && e.target.getAttribute('data-k');
+    if(!k) return;
+    if(k==='title'||k==='detail') S.hwDraft[k]=e.target.value;
+    else if(k==='note') S.hwNote=e.target.value;
+  });
+  window.addEventListener('popstate',function(){ if(S.stack.length){ S.screen=S.stack.pop(); render(); } });
+  try{ history.replaceState({p:'homework'},'',''); }catch(e){}
+  if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
+
+  /* 真机自检：?qa=1 触发，不污染正常浏览 */
+  if(location.search.indexOf('qa=1')>=0){
+    render();
+    var Q={checks:{},errors:[]};
+    function click(sel){ var n=document.querySelector(sel); if(!n){ Q.errors.push('missing '+sel); return false; } n.click(); return true; }
+    function setInput(sel,val){ var n=document.querySelector(sel); if(!n){ Q.errors.push('missing '+sel); return false; } n.value=val; n.dispatchEvent(new Event('input',{bubbles:true})); return true; }
+    Q.checks.initialScreen=S.screen;
+    Q.checks.tabs=document.querySelectorAll('.nav button').length;
+    Q.checks.gates=document.querySelectorAll('.gate').length;
+    Q.checks.homeFirstAction=!!document.getElementById('firstAction');
+    Q.checks.firstActionInFirstScreen=document.getElementById('firstAction').getBoundingClientRect().top<window.innerHeight/2;
+    Q.checks.topIcons=document.querySelectorAll('.top .ico').length;
+    Q.checks.noHScroll=document.documentElement.scrollWidth<=document.documentElement.clientWidth+1;
+    Q.checks.appHeight=Math.round(app.getBoundingClientRect().height);
+    Q.checks.viewportH=window.innerHeight;
+    /* 首页：登记 → 提交，状态真变化 */
+    click('[data-act="addhw"]'); Q.checks.addHwScreen=S.screen==='addhw';
+    click('[data-act="hwdraft"][data-k="subject"][data-v="英语"]'); Q.checks.draftSubject=S.hwDraft.subject==='英语';
+    setInput('.input[data-k="title"]','英语 · 听写 Unit 3'); Q.checks.draftTitle=S.hwDraft.title==='英语 · 听写 Unit 3';
+    click('[data-act="savehw"]'); Q.checks.hwAdded=S.screen==='homework'&&S.homework.length===3;
+    Q.checks.hwTodoCount=S.homework.filter(function(w){return w.status==='todo';}).length;
+    click('[data-act="hwquick"]'); Q.checks.submitScreen=S.screen==='submit';
+    click('[data-act="photo"]'); Q.checks.photoAdded=S.hwPhoto===true;
+    Q.checks.submitGate=!document.querySelector('[data-act="dosubmit"]').hasAttribute('disabled');
+    click('[data-act="dosubmit"]'); Q.checks.hwSubmitted=S.screen==='homework'&&S.homework.filter(function(w){return w.status==='submitted';}).length===2;
+    /* 提升 tab：运动与计划在这里 */
+    click('[data-act="tab"][data-tab="boost"]'); Q.checks.boostTab=S.screen==='boost';
+    Q.checks.boostItems=document.querySelectorAll('.body .task').length;
+    Q.checks.unlinkedBadge=document.body.innerHTML.indexOf('未关联')>=0;
+    click('[data-act="unlinked"]'); Q.checks.unlinkedToast=!!document.querySelector('.toast')&&document.querySelector('.toast').textContent.indexOf('未关联')>=0;
+    click('[data-act="sport"]'); Q.checks.sportScreen=S.screen==='sport';
+    click('[data-act="sportdone"]'); Q.checks.sportDone=S.sportDone;
+    click('[data-act="tab"][data-tab="boost"]');
+    /* 概念打卡：答案不进 DOM、判分真实 */
+    click('[data-act="quiz"]'); Q.checks.quizEntered=S.screen==='quiz';
+    click('[data-act="answer"][data-opt="B"]'); Q.checks.answerSelected=S.quiz.answers[0]==='B';
+    Q.checks.answerNotInDom=!document.querySelector('.q').innerHTML.includes('正确');
+    click('[data-act="next"]'); Q.checks.nextQuestion=S.quiz.idx===1;
+    for(var qi=0;qi<4;qi++){ click('[data-act="answer"][data-opt="A"]'); click('[data-act="next"]'); }
+    Q.checks.resultShown=S.screen==='result';
+    Q.checks.score=document.querySelector('.body .card div[style*="34px"]')?document.querySelector('.body .card div[style*="34px"]').textContent.trim():'?';
+    click('[data-act="tab"][data-tab="boost"]'); Q.checks.backToBoost=S.screen==='boost';
+    /* 复习闭环：三步 + 连续两轮 + 毕业 */
+    click('[data-act="tab"][data-tab="review"]'); Q.checks.reviewScreen=S.screen==='review';
+    Q.checks.flowSteps=document.querySelectorAll('#flowCard .fx').length;
+    Q.checks.reviewStates=document.querySelectorAll('[data-act="rstate"]').length;
+    click('[data-act="rstate"][data-v="verifying"]'); Q.checks.stateSwitched=S.review.stateTab==='verifying';
+    click('[data-act="flow"]'); Q.checks.flowEntered=S.screen==='reviewflow'&&S.review.step===1;
+    Q.checks.explainLocked=!!document.querySelector('[data-act="toPractice"]').hasAttribute('disabled');
+    click('[data-act="understand"]'); Q.checks.understood=S.review.understood;
+    click('[data-act="toPractice"]'); Q.checks.step2=S.review.step===2;
+    Q.checks.variantNoAnswer=!!document.querySelector('[data-act="variantcheck"]')&&document.querySelector('[data-act="variantcheck"]').hasAttribute('disabled');
+    var answers=['A','A','B'];
+    for(var vi=0;vi<3;vi++) click('[data-act="variant"][data-v="'+vi+':'+answers[vi]+'"]');
+    click('[data-act="variantcheck"]'); Q.checks.round1=S.review.step===3&&S.review.round===1;
+    click('[data-act="again"]'); Q.checks.round2Start=S.review.step===2;
+    for(var vi2=0;vi2<3;vi2++) click('[data-act="variant"][data-v="'+vi2+':'+answers[vi2]+'"]');
+    click('[data-act="variantcheck"]'); Q.checks.round2=S.review.round===2&&S.review.step===3;
+    click('[data-act="graduate"]'); Q.checks.graduated=S.review.graduated&&S.screen==='review'&&S.review.stateTab==='mastered';
+    /* 家长端既有闭环 */
+    click('[data-act="settings"]'); click('[data-act="role"][data-v="parent"]');
+    Q.checks.roleParent=S.role==='parent'&&S.screen==='overview';
+    Q.checks.contextBar=!!document.querySelector('.ctx');
+    click('[data-act="child"]'); click('[data-act="pickchild"][data-v="1"]'); Q.checks.childSwitched=S.child===1;
+    click('[data-act="plan"]'); Q.checks.planScreen=S.screen==='plan';
+    click('[data-act="setup"][data-k="count"][data-v="8"]'); Q.checks.setupCount=S.setup.count===8;
+    click('[data-act="generate"]'); Q.checks.generated=S.generated&&S.screen==='overview';
+    click('[data-act="tab"][data-tab="reward"]'); click('[data-act="redeem"]'); Q.checks.redeemed=S.redeemed;
+    click('[data-act="settings"]'); click('[data-act="theme"][data-v="dark"]'); Q.checks.darkTheme=document.documentElement.getAttribute('data-theme')==='dark';
+    Q.checks.darkBg=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    click('[data-act="settings"]'); click('[data-act="closesheet"]');
+    click('[data-act="notes"]'); click('[data-act="readall"]'); Q.checks.readAll=S.notesRead&&S.unread===0;
+    click('[data-act="settings"]'); click('[data-act="role"][data-v="student"]');
+    click('[data-act="settings"]'); click('[data-act="theme"][data-v="light"]');
+    click('[data-act="settings"]'); click('[data-act="reset"]');
+    Q.checks.reset=S.role==='student'&&S.screen==='homework'&&S.theme==='light'&&S.child===0&&S.homework.length===2&&!S.review.graduated;
+    Q.checks.finalTabs=document.querySelectorAll('.nav button').length;
+    Q.checks.finalNoHScroll=document.documentElement.scrollWidth<=document.documentElement.clientWidth+1;
+    /* 模拟 390px 真机窄屏：无头浏览器有最小窗口宽限制，用等宽容器复现真实手机布局 */
+    document.documentElement.style.width='390px';
+    Q.checks.narrowAppWidth=Math.round(app.getBoundingClientRect().width);
+    Q.checks.narrowTabsFit=(function(){ var bs=document.querySelectorAll('.nav button'); return bs.length===5&&bs[4].getBoundingClientRect().right<=app.getBoundingClientRect().right+1; })();
+    Q.checks.narrowTopIconsFit=(function(){ var icos=document.querySelectorAll('.top .ico'); return icos.length===2&&icos[1].getBoundingClientRect().right<=app.getBoundingClientRect().right+1; })();
+    Q.checks.narrowActionFit=(function(){ var a=document.querySelector('#firstAction .actrow'); return a.children[1].getBoundingClientRect().right<=app.getBoundingClientRect().right+1; })();
+    document.documentElement.style.width='';
+    Q.ok=Q.errors.length===0&&Q.checks.noHScroll&&Q.checks.finalNoHScroll&&Q.checks.initialScreen==='homework'&&
+      Q.checks.tabs===5&&Q.checks.finalTabs===5&&Q.checks.gates===0&&Q.checks.homeFirstAction&&Q.checks.firstActionInFirstScreen&&
+      Q.checks.addHwScreen&&Q.checks.draftSubject&&Q.checks.draftTitle&&Q.checks.hwAdded&&Q.checks.hwTodoCount===2&&
+      Q.checks.submitScreen&&Q.checks.photoAdded&&Q.checks.submitGate&&Q.checks.hwSubmitted&&
+      Q.checks.boostTab&&Q.checks.boostItems===6&&Q.checks.unlinkedBadge&&Q.checks.unlinkedToast&&Q.checks.sportScreen&&Q.checks.sportDone&&
+      Q.checks.quizEntered&&Q.checks.answerSelected&&Q.checks.answerNotInDom&&Q.checks.nextQuestion&&Q.checks.resultShown&&Q.checks.backToBoost&&
+      Q.checks.reviewScreen&&Q.checks.flowSteps===3&&Q.checks.reviewStates===4&&Q.checks.stateSwitched&&Q.checks.flowEntered&&
+      Q.checks.explainLocked&&Q.checks.understood&&Q.checks.step2&&Q.checks.variantNoAnswer&&Q.checks.round1&&Q.checks.round2Start&&Q.checks.round2&&Q.checks.graduated&&
+      Q.checks.roleParent&&Q.checks.contextBar&&Q.checks.childSwitched&&Q.checks.planScreen&&
+      Q.checks.setupCount&&Q.checks.generated&&Q.checks.redeemed&&Q.checks.darkTheme&&Q.checks.readAll&&Q.checks.reset&&
+      Q.checks.narrowTabsFit&&Q.checks.narrowTopIconsFit&&Q.checks.narrowActionFit;
+    document.getElementById('__QA__').setAttribute('data-qa',JSON.stringify(Q));
+  }
+  /* 深链：?screen=review / boost / reviewflow ... &theme=dark，真机上可直接跳到某一屏看设计 */
+  var deep = location.search.match(/[?&]screen=([a-z]+)/);
+  if(deep && RENDER[deep[1]] && SCREEN_ROLE[deep[1]]==='student') S.screen=deep[1];
+  var dt = location.search.match(/[?&]theme=(light|dark)/);
+  if(dt) S.theme=dt[1];
+  render();
+})();
+</script>
+</body>
+</html>

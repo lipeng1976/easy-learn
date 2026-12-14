@@ -1,0 +1,16 @@
+{
+  "name": "伴学 · 真机原型",
+  "short_name": "伴学原型",
+  "description": "伴学 APP 双端界面设计的可点真机原型（学生端 / 家长端 · 日间 / 夜间）",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F7FB",
+  "theme_color": "#3B66E0",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
