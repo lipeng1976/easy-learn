@@ -115,19 +115,32 @@ void main() {
         .where((l) => !l.trimLeft().startsWith('//'))
         .join('\n');
 
-    test('顶栏只剩通知 + 个人信息，切孩子移到第二行常驻条', () {
+    test('顶栏压成单行：通知与切孩子并排在上下文条，个人信息图标撤掉', () {
       final bar = read('lib/pages/parent/widgets/parent_app_bar.dart');
       final context = read('lib/pages/parent/widgets/parent_context_bar.dart');
       final barCode = codeOnly(bar);
+      final contextCode = codeOnly(context);
+      // 2026-12-15：标题行撤掉，顶栏只剩一行 48dp 的上下文条。
+      expect(barCode.contains('toolbarHeight: 0'), isTrue,
+          reason: '标题行要压成 0，否则两行没有合并');
       expect(barCode.contains('bottom: PreferredSize('), isTrue);
       expect(barCode.contains('ParentContextBar('), isTrue);
       expect(barCode.contains('ChildSelectorDropdown('), isFalse,
-          reason: '切孩子不该还留在第一行顶栏');
-      expect(barCode.contains("tooltip: '个人信息'"), isTrue);
+          reason: '切孩子不该在组件外另起一行');
+      expect(contextCode.contains('ChildSelectorDropdown('), isTrue,
+          reason: '切孩子是全局真值，挪位置不等于删掉');
+      // 个人信息已在第五个 tab「我的」，顶栏不再重复图标与跳转。
+      expect(barCode.contains("tooltip: '个人信息'"), isFalse,
+          reason: '个人信息入口在「我的」tab，顶栏不重复');
+      expect(barCode.contains("Get.toNamed('/profile')"), isFalse,
+          reason: '顶栏不该还有去个人信息的第二入口');
       expect(barCode.contains('PopupMenuButton'), isFalse,
           reason: '头像菜单五项已搬进「我的」tab，不该在顶栏再留一份');
-      expect(codeOnly(context).contains('ChildSelectorDropdown('), isTrue,
-          reason: '切孩子是全局真值，挪位置不等于删掉');
+      // 通知（伴学消息）从标题行下移到上下文条，与选孩子并排。
+      expect(contextCode.contains("tooltip: '消息通知'"), isTrue,
+          reason: '通知铃铛必须并在上下文条这一行');
+      expect(barCode.contains("Get.toNamed('/notifications')"), isTrue,
+          reason: '通知入口只是挪位置，跳转不能丢');
     });
 
     test('更新时间不现场取值：上下文条里没有 DateTime.now()', () {

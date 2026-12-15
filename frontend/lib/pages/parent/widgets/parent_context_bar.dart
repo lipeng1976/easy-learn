@@ -6,13 +6,18 @@ import '../../../controllers/parent_controller.dart';
 import 'child_selector.dart';
 import '../../../design/tokens.dart';
 
-/// 家长端**常驻孩子上下文条**：顶栏下方第二行，48dp。
+/// 家长端**常驻孩子上下文条**：现在是首页顶栏的**唯一一行**（48dp）。
 ///
 /// 为什么单独做一条而不是继续塞进 AppBar 标题：
 /// `selectedStudentId` 是家长端的全局真值（切它会清 6 个控制器、点评草稿、
 /// 进度卡 ever 重拉），原来却藏在一个下拉里，家长要「看着谁的数据」这件事
 /// 得先点开菜单才知道。现在固定成一行：`头像 + 姓名 + 年级学期 + 切孩子`，
 /// 右侧是这份快照的`更新于 HH:mm`。
+///
+/// 2026-12-15：原来上面还有一行「tab 标题 + 通知 + 个人信息」。按真机反馈
+/// 把两行压成一行：标题行整个撤掉（当前 tab 由底栏高亮表达），
+/// 「伴学消息」通知挪到这一行与切孩子下拉并排，个人信息图标撤掉
+/// （入口在第五个 tab「我的」里，顶栏不再重复）。
 ///
 /// 🔴 时间只读控制器里 `loadData()` **真正跑完**时记下的值；
 /// 没刷新过就写「尚未更新」，绝不现场 `DateTime.now()` 装新 ——
@@ -29,6 +34,8 @@ class ParentContextBar extends StatelessWidget {
     required this.onSelect,
     required this.lastUpdatedAt,
     required this.onDailyComment,
+    required this.unreadCount,
+    required this.onNotifications,
   });
 
   final List<ParentChild> students;
@@ -40,6 +47,12 @@ class ParentContextBar extends StatelessWidget {
 
   /// 每日点评从顶栏挪到这里，仍然是家长每天要做的一件事，不能丢。
   final VoidCallback onDailyComment;
+
+  /// 未读消息数，用于铃铛上的红点。
+  final int unreadCount;
+
+  /// 点铃铛进通知页（原来在标题行右侧，2026-12-15 挪到这行与选孩子并排）。
+  final VoidCallback onNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -131,6 +144,32 @@ class ParentContextBar extends StatelessWidget {
             tooltip: '每日点评',
             constraints: const BoxConstraints.tightFor(width: 40, height: 44),
             padding: EdgeInsets.zero,
+          ),
+          // 通知（伴学消息）：2026-12-15 从标题行右侧挪下来，与选孩子并排。
+          // 红点仍用圆形 DecoratedBox —— `parent_app_bar_test` 靠它认未读。
+          Stack(
+            alignment: Alignment.topRight,
+            children: [
+              IconButton(
+                onPressed: onNotifications,
+                icon: const Icon(Icons.notifications_active_outlined, size: 19),
+                tooltip: '消息通知',
+                constraints: const BoxConstraints.tightFor(width: 40, height: 44),
+                padding: EdgeInsets.zero,
+              ),
+              if (unreadCount > 0)
+                const Positioned(
+                  right: 8,
+                  top: 8,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.danger,
+                      shape: BoxShape.circle,
+                    ),
+                    child: SizedBox(width: 10, height: 10),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(width: 2),
           Text(

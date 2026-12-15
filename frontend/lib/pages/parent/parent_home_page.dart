@@ -118,7 +118,6 @@ class _ParentHomePageState extends State<ParentHomePage>
       return Scaffold(
         backgroundColor: AppColors.background,
         appBar: ParentAppBar(
-          title: controller.currentTab.value.title,
           students: controller.boundStudents.toList(),
           selectedId: controller.selectedStudentId.value,
           onSelect: (id) => controller.selectedStudentId.value = id,

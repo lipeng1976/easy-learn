@@ -14,7 +14,7 @@ import 'package:get/get.dart';
 ///   ① 原头像菜单五项一个不少地落到「我的」tab（每项有明确路由落点）；
 ///   ② ima 同步 / 版本更新 / 测试版本验证只在「我的 > 设置」里，
 ///      不在「我的」页再复制一份降级逻辑；
-///   ③ 顶栏头像菜单整个撤掉，且个人信息图标仍一键可达；
+///   ③ 顶栏头像菜单整个撤掉，个人信息图标也撤（入口只在「我的」tab，不重复）；
 ///   ④ 入口行只从公共 widget 出，学生 / 家长两端不再各画一套。
 String read(String path) => File(path).readAsStringSync();
 
@@ -74,15 +74,16 @@ void main() {
       expect(parentTabForNotification(NotificationType.review), ParentTab.review);
     });
 
-    test('顶栏没有头像菜单，个人信息图标仍在', () {
+    test('顶栏没有头像菜单，个人信息图标也已撤（入口只在「我的」tab）', () {
       final src = read('lib/pages/parent/widgets/parent_app_bar.dart');
       final codeOnly = src
           .split('\n')
           .where((l) => !l.trimLeft().startsWith('//'))
           .join('\n');
       expect(codeOnly.contains('PopupMenuButton'), isFalse);
-      expect(codeOnly.contains("tooltip: '个人信息'"), isTrue);
-      expect(codeOnly.contains("Get.toNamed('/profile')"), isTrue);
+      // 2026-12-15：个人信息图标从顶栏撤掉，严格只保留「我的」tab 一处入口。
+      expect(codeOnly.contains("tooltip: '个人信息'"), isFalse);
+      expect(codeOnly.contains("Get.toNamed('/profile')"), isFalse);
     });
 
     test('入口行只有一份公共 widget，学生 / 家长都从它出', () {

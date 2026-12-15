@@ -1,24 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../constants/app_colors.dart';
 import '../../../controllers/parent_controller.dart';
 import '../../shared/daily_comment_page.dart';
 import 'parent_context_bar.dart';
 
-/// 家长端顶栏（两行）。
+/// 家长端顶栏（**单行 48dp**）。
 ///
-/// 第一行只剩**通知 + 个人信息**：原来的孩子下拉与每日点评都挪到第二行的
-/// [ParentContextBar]（48dp 常驻上下文条）；头像下拉里的五项在第五个一级
-/// tab「我的」里（[ParentMeTab] 的落地页）。原因见那里 ——
-/// 切孩子是全局真值，不该只在点开菜单时才看得见。
+/// 2026-12-15：原来是两行 —— 第一行是「tab 标题 + 通知 + 个人信息」，
+/// 第二行是 [ParentContextBar] 常驻上下文条。真机反馈最上一层只有
+/// 「伴学消息」和「个人信息」两个图标，个人信息已经在第五个一级 tab
+/// 「我的」（[ParentMeTab]）里有入口，于是做了两件事：
 ///
-/// ## 为什么仍然把两行做在同一个 PreferredSizeWidget 里
+/// 1. 个人信息图标撤掉，顶栏不再重复；
+/// 2. 通知（伴学消息）下移进 [ParentContextBar]，与切孩子下拉并排。
 ///
-/// 这里原来藏着一个**只在真机上才看得见**的 bug：孩子多于 1 个时，
-/// 标题换成「孩子下拉选择器」，紧挨着它就会出现黄黑斜纹的
-/// 「OVERFLOWED BY 51 PIXELS」（AppBar 的按钮吃掉宽度 + 下拉不收缩）。
-/// 两行放进同一个组件后，宽度预算才是一个能被测试钉住的东西：
+/// 两行随之压成一行：整个标题行撤掉，顶栏就是上下文条本身 —— 当前 tab
+/// 由底部导航的高亮表达，不再单独占 56dp 的标题行，正文多出一行空间。
+///
+/// ## 为什么仍然包在 AppBar 里
+///
+/// 不是要标题，而是要它处理状态栏内缩与 Material 背景。`toolbarHeight: 0`
+/// 把标题行压成 0，剩下的 48dp 全部交给 [ParentContextBar]。
+///
+/// ## 宽度预算仍被钉住
+///
+/// 孩子多于 1 个时下拉 + 通知 + 每日点评 + 更新时间都挤在这一行，
 /// `test/parent_app_bar_test.dart` 按真机宽度渲染，断言既不溢出、
 /// 名字也没被省略（只断前者的话，把名字藏起来也能通过）。
 ///
@@ -30,9 +37,9 @@ class ParentAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.selectedId,
     required this.onSelect,
     required this.unreadCount,
-    this.title = '家长端',
     this.lastUpdatedAt,
     this.onDailyComment,
+    this.onNotifications,
   });
 
   /// 已结伴的孩子。常驻条上多于一个才出现切换下拉。
@@ -43,66 +50,39 @@ class ParentAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// 未读消息数，用于铃铛上的红点。
   final int unreadCount;
 
-  /// 顶栏标题由当前 tab 的单一真值给出（`ParentTab.title`）。
-  /// 默认值只在单独渲染组件的测试里用。
-  final String title;
-
   /// 这份数据快照的刷新时刻，`null` = 尚未成功刷新过。
   final DateTime? lastUpdatedAt;
 
   /// 每日点评入口。挪到常驻条上，但功能一个不少。
   final VoidCallback? onDailyComment;
 
+  /// 通知入口（伴学消息）。默认跳通知页；测试可注入回调。
+  final VoidCallback? onNotifications;
+
+  static const double _barHeight = 48;
+
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 48);
+  Size get preferredSize => const Size.fromHeight(_barHeight);
 
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      title: Text(title),
+      // 标题行整个撤掉：当前 tab 由底部导航高亮表达。保留 AppBar 是为了
+      // 状态栏内缩与 Material 背景，`toolbarHeight: 0` 让它不占高度。
+      toolbarHeight: 0,
+      automaticallyImplyLeading: false,
       bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(48),
+        preferredSize: const Size.fromHeight(_barHeight),
         child: ParentContextBar(
           students: students,
           selectedId: selectedId,
           onSelect: onSelect,
           lastUpdatedAt: lastUpdatedAt,
           onDailyComment: onDailyComment ?? () => Get.to(() => const DailyCommentPage()),
+          unreadCount: unreadCount,
+          onNotifications: onNotifications ?? () => Get.toNamed('/notifications'),
         ),
       ),
-      actions: [
-        Stack(
-          alignment: Alignment.topRight,
-          children: [
-            IconButton(
-              onPressed: () => Get.toNamed('/notifications'),
-              icon: const Icon(Icons.notifications_active_outlined),
-              tooltip: '消息通知',
-            ),
-            if (unreadCount > 0)
-              const Positioned(
-                right: 8,
-                top: 8,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppColors.danger,
-                    shape: BoxShape.circle,
-                  ),
-                  child: SizedBox(width: 10, height: 10),
-                ),
-              ),
-          ],
-        ),
-        // 头像下拉整个撤掉：伴学消息 / 伴学绑定 / 个人信息 / ima 设置 /
-        // 使用帮助五项全部落到第五个一级 tab「我的」（ParentMeTab），
-        // 顶栏只留通知与个人信息两个随时要用的图标 —— 和学生端一致。
-        // ima 设置不再单列：它是「我的 > 设置」里 ima 同步卡的下一级。
-        IconButton(
-          onPressed: () => Get.toNamed('/profile'),
-          icon: const Icon(Icons.person_outline),
-          tooltip: '个人信息',
-        ),
-      ],
     );
   }
 }

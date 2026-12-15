@@ -318,8 +318,12 @@ void _parentAppBarMatrix() {
           ),
         );
         _expectNoOverflow(tester, viewport, '顶栏（单孩子）');
-        // 反面：单孩子时标题是固定的「家长端」，它必须在。
-        expect(find.text('家长端'), findsOneWidget);
+        // 反面：单孩子时没有下拉，常驻条上的姓名仍在。
+        expect(
+          find.byKey(const ValueKey('parent-context-name')),
+          findsOneWidget,
+          reason: '顶栏只剩单行上下文条，姓名是这一行的核心信息',
+        );
       });
 
       testWidgets('${viewport.label} · 多孩子（下拉）', (tester) async {

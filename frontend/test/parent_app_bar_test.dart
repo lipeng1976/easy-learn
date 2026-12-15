@@ -1,5 +1,6 @@
 import 'package:easy_learn_app/controllers/parent_controller.dart';
 import 'package:easy_learn_app/pages/parent/widgets/parent_app_bar.dart';
+import 'package:easy_learn_app/pages/parent/widgets/parent_context_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +16,12 @@ import 'package:get/get.dart';
 /// 它只在**孩子多于 1 个**时出现（标题此时才换成下拉选择器），而且
 /// **只在真机上出现**：默认测试视口是 800×600，宽 800，怎么都够。
 /// 所以这一组把视口设成真机宽度再渲。
+///
+/// 2026-12-15 起顶栏是**单行 48dp**：标题行撤掉，通知与切孩子下拉并排在
+/// 常驻上下文条里。这一组仍按真机宽度渲染，钉住同一件事：窄屏不溢出、
+/// 姓名不被省略；另加一条防两条「假的通过」：
+/// - 顶栏确实降到 48dp（不是只改 preferredSize 的谎报）；
+/// - 通知确实在上下文条里（别还留在 AppBar actions 里）。
 ///
 /// ## 两条断言缺一不可
 ///
@@ -121,42 +128,67 @@ void main() {
   });
 
   group('顶栏的其余部分', () {
-    testWidgets('只有一个孩子时用文字标题，不出现下拉', (tester) async {
+    testWidgets('单行 48dp：标题行撤掉，常驻上下文条就是顶栏', (tester) async {
+      await pumpAppBar(tester, width: 360);
+
+      // 2026-12-15：原来两行（标题+通知+个人信息 / 上下文条）压成一行，
+      // 正文多出一行空间。高度必须真的是 48，且上下文条**从顶栏顶部开始** ——
+      // 只量 AppBar 高度不够：Scaffold 会按 preferredSize 把它夹到 48，
+      // 里面两行互相挤着也仍然是 48（这一点在还原证伪里实际踩到过）。
+      expect(tester.getTopLeft(find.byType(ParentContextBar)).dy, 0,
+          reason: '上下文条上方不能再有标题行');
+      expect(tester.getSize(find.byType(ParentContextBar)).height, 48);
+      expect(find.byType(ParentContextBar), findsOneWidget);
+      expect(find.text('家长端'), findsNothing,
+          reason: '标题行已撤，当前 tab 由底部导航高亮表达');
+    });
+
+    testWidgets('只有一个孩子时不出现下拉', (tester) async {
       await pumpAppBar(
         tester,
         width: 360,
         students: const [ParentChild(id: 'stu_0', name: '林小宇')],
       );
 
-      expect(find.text('家长端'), findsOneWidget);
       expect(find.byType(DropdownButton<String>), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('头像菜单已撤，顶栏只留个人信息图标，其余入口在「我的」tab', (tester) async {
+    testWidgets('头像菜单与个人信息图标都已撤，通知与选孩子并排在上下文条', (tester) async {
       await pumpAppBar(tester, width: 360);
 
-      // 头像下拉五项（伴学消息 / 伴学绑定 / 个人信息 / ima 设置 / 使用帮助）
-      // 已全搬到第五个 tab「我的」；顶栏只留随时要用的个人信息图标。
-      // 折叠成 tab 是让路，**不是删功能** —— 这里证明个人信息仍一键可达。
-      expect(find.byTooltip('个人信息'), findsOneWidget);
+      // 头像下拉五项已全搬到第五个 tab「我的」；个人信息在「我的」里也有
+      // 入口，顶栏不再重复显示（2026-12-15 真机反馈）。
+      expect(find.byTooltip('个人信息'), findsNothing,
+          reason: '个人信息入口已在「我的」tab，顶栏不重复');
       expect(find.byTooltip('我的'), findsNothing,
           reason: '头像菜单整个撤掉，不该还挂在顶栏上');
+      // 通知（伴学消息）下移到常驻条，与切孩子下拉在同一行组件里。
+      expect(
+        find.descendant(
+          of: find.byType(ParentContextBar),
+          matching: find.byTooltip('消息通知'),
+        ),
+        findsOneWidget,
+        reason: '通知铃铛必须与切孩子下拉并排在上下文条里',
+      );
     });
 
     testWidgets('有未读时铃铛上出现红点，没有时不出现', (tester) async {
+      Finder redDot() => find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).shape == BoxShape.circle,
+      );
+
       await pumpAppBar(tester, width: 360, unreadCount: 3);
       expect(find.byTooltip('消息通知'), findsOneWidget);
-      expect(
-        find.byWidgetPredicate(
-          (w) =>
-              w is DecoratedBox &&
-              w.decoration is BoxDecoration &&
-              (w.decoration as BoxDecoration).shape == BoxShape.circle,
-        ),
-        findsOneWidget,
-        reason: '未读红点是「有人等家长处理」的唯一信号，别在改布局时丢掉',
-      );
+      expect(redDot(), findsOneWidget,
+          reason: '未读红点是「有人等家长处理」的唯一信号，别在改布局时丢掉');
+
+      await pumpAppBar(tester, width: 360, unreadCount: 0);
+      expect(redDot(), findsNothing, reason: '没有未读时不出现红点');
     });
   });
 }
