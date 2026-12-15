@@ -260,28 +260,10 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _planPageBg,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        // 标题固定「老师端」，页面名交给正文里的大标题：
-        // 跟「班级」页一致，也避免顶栏和正文标题各行写一遍。
-        title: const Text('老师端'),
-        actions: [
-          // 老师端的帮助入口：没有它，老师视角的手册写了也打不开。
-          IconButton(
-            icon: const Icon(Icons.help_outline),
-            tooltip: '使用帮助',
-            onPressed: () => Get.toNamed('/help'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.person_outline),
-            tooltip: '个人信息',
-            onPressed: () => Get.toNamed('/profile'),
-          ),
-        ],
-      ),
+      // 2026-12-15：老师端顶栏整体撤掉（与学生端同批）——
+      // 当前 tab 由底栏高亮表达，班级上下文由常驻 TeacherContextBar 给出。
+      // 原顶栏的「使用帮助 / 个人信息」迁进 TeacherContextBar，四页都在。
+      // 没有 AppBar 自动让出状态栏，正文自己套 SafeArea。
       // 建班是「班级管理」页的动作，别在检查/公告页也摆一个「+」。
       floatingActionButton: _tab == TeacherTab.classroom
           ? FloatingActionButton(
@@ -325,20 +307,23 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
             BottomNavigationBarItem(icon: Icon(tab.icon), label: tab.label),
         ],
       ),
-      // 班级上下文是老师端的第二行「常驻」：切班一次，四页共用同一份选择。
+      // 班级上下文是老师端的常驻行：切班一次，四页共用同一份选择。
       // 之前三页各画一份选择器，切了 A 页再进 B 页还是旧班 —— 那是静默串页。
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Obx(
-            () => TeacherContextBar(
-              classrooms: controller.classrooms.toList(),
-              selectedId: _selectedClassId,
-              onSelect: (id) => _openSelected(id),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Obx(
+              () => TeacherContextBar(
+                classrooms: controller.classrooms.toList(),
+                selectedId: _selectedClassId,
+                onSelect: (id) => _openSelected(id),
+              ),
             ),
-          ),
-          Expanded(child: _buildTab()),
-        ],
+            Expanded(child: _buildTab()),
+          ],
+        ),
       ),
     );
   }

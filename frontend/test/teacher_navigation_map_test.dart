@@ -114,8 +114,11 @@ void main() {
         expect(src, contains('TeacherTab.${tab.name} =>'),
             reason: '${tab.label} 没有对应分支，点了会没反应');
       }
-      // 老师视角手册的入口不能因为改顶栏而消失。
-      expect(src, contains("tooltip: '使用帮助'"));
+      // 老师视角手册的入口不能因为撤顶栏而消失：入口迁进常驻班级条。
+      final bar = read('lib/pages/teacher/widgets/teacher_context_bar.dart');
+      expect(bar, contains("tooltip: '使用帮助'"));
+      expect(bar, contains("tooltip: '个人信息'"),
+          reason: '老师端没有「我的」tab，撤顶栏后个人信息只能留在这条上');
     });
   });
 
