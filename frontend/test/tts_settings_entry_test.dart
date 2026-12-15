@@ -105,10 +105,10 @@ void main() {
   });
 
   testWidgets('设置页上有「朗读设置」，点开就是朗读面板', (tester) async {
-    // 设置页正文比资料页短得多，但 `TtsSettingsTile` 仍排在退出登录卡与
-    // 「账号与安全」卡**后面**（见 `settings_page.dart` 里 children 的顺序），
-    // 默认 800×600 的视口装不下三张卡 —— 不撑高的话它压根不构建
-    // （`ListView` 懒构建），滚过去才看得见。
+    // 设置页从上到下是「账号与安全」→ 朗读设置 → ima → 版本更新 → 退出登录
+    // （退出登录按危险动作约定置底）。默认 800×600 的视口装不下账号卡 + 朗读
+    // 入口，`ListView` 懒构建，不撑高的话「朗读设置」压根不建 element。
+    // 滚过去虽然也行，但这一条要验的是「点开面板」，撑高最省干扰。
     await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 

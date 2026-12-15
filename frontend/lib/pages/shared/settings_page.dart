@@ -22,9 +22,10 @@ import '../student/widgets/tts_settings_sheet.dart';
 /// `BetaUpdateCard` 的状态逻辑仍只在公共组件里，本页只是换了个调用点；
 /// 账号安全与退出登录两张卡原本就长在个人信息页上，这里是原样迁移。
 ///
-/// 「退出登录」刻意排在最前：它是这一页里**最不可发现**的功能（迁移前整个
-/// 界面没有任何地方调 `AuthController.logout`），藏在中段等于没有。
-/// 测试视口只有 800×600，它必须第一屏就能滚到。
+/// 「退出登录」刻意排在**最底部**：它是危险动作，按通用约定放最后 ——
+/// 跟「账号与安全」这类常看常改的条目分开，避免一进设置页就误触。
+/// 它仍然在第一屏之后紧接着，滑到底就能看到，不是藏起来。
+/// 卡片自己写清要退出哪个账号，并有第二次确认，详见 [_SignOutCard]。
 ///
 /// ima 对老师隐藏：老师没有伴学学生，ima 配置按学生归属，给它一个空壳只是
 /// 制造困惑。其余各项对三端一致。
@@ -59,9 +60,6 @@ class _SettingsPageState extends State<SettingsPage> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
           if (user != null) ...[
-            // 退出登录：整页最不可发现的一项，所以置顶。
-            _SignOutCard(name: user.name, phone: user.phone, role: user.role),
-            const SizedBox(height: 16),
             // 默认孩子的入口在「伴学结伴」已结伴列表：那里本来就列着所有孩子，
             // 直接点星标指定，比在设置页另起一张卡更顺手。
             _AccountSecurityCard(
@@ -90,6 +88,11 @@ class _SettingsPageState extends State<SettingsPage> {
           if (UpdateController.currentChannel == UpdateChannel.beta) ...[
             const SizedBox(height: 16),
             const BetaUpdateCard(),
+          ],
+          if (user != null) ...[
+            const SizedBox(height: 16),
+            // 危险动作置底（见文件头注释）：不当成常看常改的设置项。
+            _SignOutCard(name: user.name, phone: user.phone, role: user.role),
           ],
         ],
       ),

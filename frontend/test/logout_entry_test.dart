@@ -146,8 +146,23 @@ void main() {
     Finder entry() => find.widgetWithText(OutlinedButton, '退出登录');
     Finder confirm() => find.widgetWithText(TextButton, '退出登录');
 
-    testWidgets('入口在，并且写明了要退出哪个账号', (tester) async {
+    /// 滚到底把「退出登录」卡露出来。
+    ///
+    /// 它按危险动作约定置底，默认 800×600 视口装不下整页，`ListView` 不会
+    /// 为屏幕外的条目建 element —— 不滚的话 `find` 直接找不到，看起来像
+    /// 「入口没了」。滚动只影响测试视口，不影响用户看到的位置。
+    Future<void> revealSignOut(WidgetTester tester) async {
+      await tester.scrollUntilVisible(
+        entry(),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('入口在，并且写明了要退出哪个账号（置底）', (tester) async {
       await openSettings(tester);
+      await revealSignOut(tester);
 
       expect(find.text('退出当前账号'), findsOneWidget);
       expect(entry(), findsOneWidget);
@@ -156,8 +171,24 @@ void main() {
       expect(find.text('当前登录：林小宇 · 学生（138****0001）'), findsOneWidget);
     });
 
+    testWidgets('按约定置底：排序在「账号与安全」等设置条目之后', (tester) async {
+      // 撑高视口让整页一次性建完，直接比较纵向位置，不依赖懒加载。
+      await tester.binding.setSurfaceSize(const Size(800, 2600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await openSettings(tester);
+
+      final signOutY = tester.getTopLeft(find.text('退出当前账号')).dy;
+      final accountY = tester.getTopLeft(find.text('账号与安全')).dy;
+      final ttsY = tester.getTopLeft(find.text('朗读设置')).dy;
+      expect(signOutY, greaterThan(accountY),
+          reason: '退出登录是危险动作，不能排在最新要改的「账号与安全」前面');
+      expect(signOutY, greaterThan(ttsY),
+          reason: '退出登录必须排在所有普通设置条目之后（最底部）');
+    });
+
     testWidgets('退出前必须确认一次；取消则什么都不发生', (tester) async {
       final auth = await openSettings(tester);
+      await revealSignOut(tester);
 
       await tester.tap(entry());
       await tester.pumpAndSettle();
@@ -180,6 +211,7 @@ void main() {
 
     testWidgets('确认后回到登录页', (tester) async {
       final auth = await openSettings(tester);
+      await revealSignOut(tester);
 
       await tester.tap(entry());
       await tester.pumpAndSettle();
