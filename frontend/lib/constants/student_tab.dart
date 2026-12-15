@@ -45,7 +45,8 @@ extension StudentTabX on StudentTab {
     StudentTab.me => Icons.person_outline,
   };
 
-  /// 顶栏标题随 tab 变：首页直接说「今天的作业」，与「第一件事是登记作业」对齐。
+  /// 2026-12-15 学生端顶栏整体撤掉后暂无 UI 使用（当前 tab 由底栏高亮表达）；
+  /// 保留供判据引用，别再把它当成「页面上会显示标题」的承诺。
   String get title => switch (this) {
     StudentTab.homework => '今天的作业',
     StudentTab.boost => '提升',

@@ -224,45 +224,14 @@ class _StudentHomePageState extends State<StudentHomePage>
           : rawIndex;
       return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(StudentTab.values[selectedIndex].title),
-        actions: [
-          Stack(
-            alignment: Alignment.topRight,
-            children: [
-              IconButton(
-                onPressed: () => Get.toNamed('/notifications'),
-                icon: const Icon(Icons.notifications_none),
-                tooltip: '消息通知',
-              ),
-              Obx(
-                () => notificationController.unreadCount > 0
-                    ? Positioned(
-                        right: 8,
-                        top: 8,
-                        child: Container(
-                          width: 10,
-                          height: 10,
-                          decoration: const BoxDecoration(
-                            color: AppColors.danger,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-            ],
-          ),
-          // 顶栏 5→2：结伴 / 帮助 / 伴学消息收进「我的」tab（[MeTab]），
-          // 这里只留「消息通知」与「个人信息」两个真正随时要用的图标。
-          IconButton(
-            onPressed: () => Get.toNamed('/profile'),
-            icon: const Icon(Icons.person_outline),
-            tooltip: '个人信息',
-          ),
-        ],
-      ),
-      body: Column(
+      // 2026-12-15：学生端顶栏整体撤掉（与家长端单行化同批）——
+      // 当前 tab 由底栏高亮表达；`StudentTab.title` 因此暂无 UI 使用（保留备查）。
+      // 「个人信息」入口只在「我的」tab；「消息通知」入口也在「我的」tab，
+      // 未读红点挂在底栏「我的」图标上。
+      // 没有 AppBar 自动让出状态栏，所以正文自己套 SafeArea。
+      body: SafeArea(
+        bottom: false,
+        child: Column(
         children: [
           // 横幅在 tab 之外：降级可能发生在任何一个 tab 的后台调用上，
           // 而它一旦发生，学生需要的是「换到哪个页面都能看见」。
@@ -283,6 +252,7 @@ class _StudentHomePageState extends State<StudentHomePage>
             ),
           ),
         ],
+        ),
       ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: selectedIndex,
@@ -290,12 +260,57 @@ class _StudentHomePageState extends State<StudentHomePage>
         type: BottomNavigationBarType.fixed,
         selectedItemColor: AppColors.primary,
         // 5 个一级入口，标签与图标都从 [StudentTab] 来，别在这里另写一份。
+        // 未读红点挂在「我的」图标上（顶栏撤掉后，这是任何 tab 都看得见的信号）。
         items: [
           for (final tab in StudentTab.values)
-            BottomNavigationBarItem(icon: Icon(tab.icon), label: tab.label),
+            BottomNavigationBarItem(
+              icon: tab == StudentTab.me
+                  ? Obx(
+                      () => StudentMeNavIcon(
+                        unreadCount: notificationController.unreadCount,
+                      ),
+                    )
+                  : Icon(tab.icon),
+              label: tab.label,
+            ),
         ],
       ),
       );
     });
+  }
+}
+
+/// 底部导航「我的」图标：未读消息 > 0 时右上角带红点。
+///
+/// 2026-12-15 学生端顶栏整个撤掉后，通知铃铛不再常驻顶部：
+/// 入口移进「我的」tab 的「消息通知」行，而未读信号不能跟着消失 ——
+/// 红点挂在底栏「我的」上，切到任何一个 tab 都看得见。
+/// 抽成独立 widget 是为了真跑判据能直接往它身上喂 0 / 非 0 两种未读数。
+class StudentMeNavIcon extends StatelessWidget {
+  const StudentMeNavIcon({super.key, required this.unreadCount});
+
+  final int unreadCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        const Icon(Icons.person_outline),
+        if (unreadCount > 0)
+          Positioned(
+            right: -5,
+            top: -3,
+            child: Container(
+              width: 9,
+              height: 9,
+              decoration: const BoxDecoration(
+                color: AppColors.danger,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }

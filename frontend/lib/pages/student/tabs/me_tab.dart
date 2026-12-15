@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../constants/app_colors.dart';
 import '../../../controllers/auth_controller.dart';
+import '../../../controllers/notification_controller.dart';
 import '../../../widgets/me_entry_tile.dart';
 import '../classroom_tab.dart';
 import '../../../design/tokens.dart';
@@ -75,6 +76,9 @@ class MeTab extends StatelessWidget {
         const SizedBox(height: 18),
         _sectionLabel('常用', '原来在右上角'),
         const SizedBox(height: 10),
+        // 2026-12-15 顶栏整个撤掉：通知铃铛不再常驻顶部，入口收进这里；
+        // 未读份数写在副标题上，底栏「我的」图标另有红点提示。
+        const StudentNotificationsEntry(),
         MeEntryTile(
           icon: Icons.person_outline,
           title: '个人信息',
@@ -133,6 +137,32 @@ class MeTab extends StatelessWidget {
             style: const TextStyle(fontSize: AppType.captionSize, color: AppColors.textMuted)),
       ],
     );
+  }
+}
+
+/// 「消息通知」入口行（原来只挂在顶栏铃铛上）。
+///
+/// 控制器用 `Get.isRegistered` 守着：某些单测只 pump `MeTab` 而不注册通知控制器，
+/// 没注册时仍给出入口（只是没有未读数）—— 入口不能因为环境不同而消失。
+class StudentNotificationsEntry extends StatelessWidget {
+  const StudentNotificationsEntry({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tile(String subtitle) => MeEntryTile(
+          icon: Icons.notifications_none,
+          title: '消息通知',
+          subtitle: subtitle,
+          onTap: () => Get.toNamed('/notifications'),
+        );
+    if (!Get.isRegistered<NotificationController>()) {
+      return tile('作业、复习与家长提醒');
+    }
+    final controller = Get.find<NotificationController>();
+    return Obx(() {
+      final unread = controller.unreadCount;
+      return tile(unread > 0 ? '$unread 条未读' : '作业、复习与家长提醒');
+    });
   }
 }
 
