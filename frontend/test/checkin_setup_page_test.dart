@@ -178,6 +178,30 @@ void main() {
     expect(harness.result!.difficulty, '基础');
   });
 
+  testWidgets('同义知识点只显示一条、错次累加，并把总数露出来', (tester) async {
+    // 12-15 现场：数学候选 67 条里同义写法成片，后端还把后 37 条静默切掉。
+    // 这三条都归到 kKnowledgeAlias 的「有理数混合运算」；第四条不在别名表里。
+    final repo = _FakeRepo(
+      seeds: const [
+        CheckinSeed(knowledge: '文字到数学逻辑转换', wrongCount: 25),
+        CheckinSeed(knowledge: '有理数混合运算', wrongCount: 8),
+        CheckinSeed(knowledge: '有理数简便运算', wrongCount: 4),
+        CheckinSeed(knowledge: '有理数加减', wrongCount: 3),
+      ],
+    );
+    final harness = await _open(tester, repo);
+
+    expect(find.byType(CheckboxListTile), findsNWidgets(2), reason: '同义必须合并成一条');
+    expect(find.text('错过 15 次'), findsOneWidget, reason: '同组的错次要累加');
+    expect(find.textContaining('共 4 个知识点'), findsOneWidget, reason: 'total 必须可见');
+    expect(find.textContaining('合并同义后 2 个'), findsOneWidget);
+
+    // 提交的必须是显示的那个规范词，不能「显示 A、提交 B」。
+    await _tapSeed(tester, '有理数混合运算');
+    await _tapText(tester, '出题');
+    expect(harness.result!.knowledgePoints, ['有理数混合运算']);
+  });
+
   testWidgets('最多选 6 个：第 7 个选不上，并且明确告诉用户', (tester) async {
     final repo = _FakeRepo(
       seeds: [

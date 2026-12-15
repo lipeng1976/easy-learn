@@ -9,6 +9,7 @@ import '../../services/data_api_client.dart';
 import '../../services/database_service.dart';
 import '../../services/homework_item_normalizer.dart';
 import '../../design/tokens.dart';
+import '../../utils/drill_selector.dart';
 
 /// 家长发起打卡时的范围设置。
 ///
@@ -36,6 +37,40 @@ class CheckinSetupPage extends StatefulWidget {
 
   @override
   State<CheckinSetupPage> createState() => _CheckinSetupPageState();
+}
+
+/// 候选列表里的一行：同义知识点折成一条之后的展示 / 提交口径。
+class _SeedOption {
+  const _SeedOption({required this.knowledge, required this.wrongCount});
+
+  final String knowledge;
+  final int wrongCount;
+}
+
+/// 按 `kKnowledgeAlias` 把错题本里的自由文本折成规范词，同义只留一条。
+///
+/// 12-15：数学候选 67 条里「解方程族 7 条 / 有理数族 12 条 / 整式族 6 条」
+/// 全是同一个概念的不同写法，家长看到的是一堆近义 chip。归一表在
+/// `drill_selector.dart` 只定义了一份，这里直接复用，不另造第二套词。
+///
+/// 勾选时提交的也是这个规范词 —— 显示 A、提交 B 是另一类静默不一致。
+/// 代价：错题本里若只有别名，服务端 `resolveCheckinSeeds` 精确匹配不到，
+/// 这条的 `wrongCount` / `wrongReason` 会按 0 处理（只影响模型调难度，
+/// 不影响出题）。刻意不在服务端再抄一份别名表。
+List<_SeedOption> _canonicalSeedOptions(List<CheckinSeed> seeds) {
+  final counts = <String, int>{};
+  for (final seed in seeds) {
+    final point = normalizeKnowledgePoint(seed.knowledge);
+    if (point.isEmpty) continue;
+    counts[point] = (counts[point] ?? 0) + seed.wrongCount;
+  }
+  final options = [
+    for (final entry in counts.entries)
+      _SeedOption(knowledge: entry.key, wrongCount: entry.value),
+  ];
+  // 不再排序：后端已按累计错次降序，`counts` 保序 = 每组首次出现的位置。
+  // 前端另排一次会让「先考哪个」的次序和后端不一致。
+  return options;
 }
 
 class _CheckinSetupPageState extends State<CheckinSetupPage> {
@@ -340,18 +375,30 @@ class _CheckinSetupPageState extends State<CheckinSetupPage> {
         style: TextStyle(color: AppColors.textMuted, fontSize: AppType.bodySize, height: 1.4),
       );
     }
+    final options = _canonicalSeedOptions(_seeds);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final seed in _seeds)
+        // 把 `total` 露出来：后端已不截断，`_seeds.length` 就是错题本里的
+        // 全部知识点数；归一后少几条也直说，别让家长以为数据丢了。
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Text(
+            '错题本共 ${_seeds.length} 个知识点'
+            '${options.length < _seeds.length ? '，合并同义后 ${options.length} 个' : ''}',
+            style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
+          ),
+        ),
+        for (final option in options)
           CheckboxListTile(
-            value: _selected.contains(seed.knowledge),
-            onChanged: (_) => _toggle(seed.knowledge),
+            value: _selected.contains(option.knowledge),
+            onChanged: (_) => _toggle(option.knowledge),
             dense: true,
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
-            title: Text(seed.knowledge, style: const TextStyle(fontSize: AppType.bodySize)),
+            title: Text(option.knowledge, style: const TextStyle(fontSize: AppType.bodySize)),
             subtitle: Text(
-              seed.wrongCount > 0 ? '错过 ${seed.wrongCount} 次' : '还没有错题记录',
+              option.wrongCount > 0 ? '错过 ${option.wrongCount} 次' : '还没有错题记录',
               style: const TextStyle(fontSize: AppType.labelSize, color: AppColors.textMuted),
             ),
           ),

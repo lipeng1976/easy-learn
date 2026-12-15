@@ -537,10 +537,97 @@ test('范围比较忽略空白：模型把「第 7 课」写成「第7课」仍�
   );
 });
 
+// 12-15 真机事故：数学范围页配了教材（book_id + 起始章），家长在计划页
+// 点「随机出题」勾了「文字到数学逻辑转换」，两次出的却都是教材章节
+// （6.1 几何图形 / 6.2 直线、射线、线段）。旧实现的「教材优先」把
+// `knowledgePoints` 一并当成「范围页手填」覆盖掉，界面上完全看不出来，
+// 而且每点一次还把教材游标往前推一节。
+test('随机出题当场勾的知识点优先于已配教材，且不推进教材游标', async () => {
+  const client = makeFakeClient({
+    textbook: {
+      scope: { book_id: 'tb_math', start_unit_no: 13, units_per_day: 1 },
+      units: [{
+        unit_no: 13,
+        title: '6.1 几何图形',
+        summary: '立体图形与平面图形、立体图形的展开图、点线面体的关系',
+      }],
+    },
+  });
+  const ctx = makeCtx({
+    aiGateway: makeGateway({
+      questions: [{
+        type: 'choice',
+        stem: '「一个数的 3 倍」记作 $x$ 时写成？',
+        options: ['$x+3$', '$3x$', '$x-3$', '$x^3$'],
+        answer: 'B',
+        knowledge: '文字到数学逻辑转换',
+      }],
+    }),
+  });
+
+  const result = await generateCheckin(client, ctx, {
+    ...BODY,
+    knowledgePoints: ['文字到数学逻辑转换'],
+  });
+
+  assert.deepEqual(
+    ctx.aiGateway.calls[0].opts.body.items.map((i) => i.knowledge),
+    ['文字到数学逻辑转换'],
+    '当场勾的就是这次的范围，教材章节不能顶掉它',
+  );
+  assert.equal(result.quiz.questions[0].knowledge, '文字到数学逻辑转换');
+  assert.equal(
+    client.queries.some((q) => /select book_id, start_unit_no/.test(q.sql)),
+    false,
+    '显式指定时连教材都不该去读：那是一次性的明确指令，不是长期配置',
+  );
+  assert.equal(
+    client.queries.some((q) => /update subject_scope/.test(q.sql)),
+    false,
+    '没按课本题就不能推课本游标，否则下一节点色块会跳过一节',
+  );
+});
+
+test('对照：没勾知识点时仍按教材出、游标照常推进', async () => {
+  const client = makeFakeClient({
+    textbook: {
+      scope: { book_id: 'tb_math', start_unit_no: 13, units_per_day: 1 },
+      units: [{
+        unit_no: 13,
+        title: '6.1 几何图形',
+        summary: '立体图形与平面图形、立体图形的展开图、点线面体的关系',
+      }],
+    },
+  });
+  const ctx = makeCtx({
+    aiGateway: makeGateway({
+      questions: [{
+        type: 'judge',
+        stem: '长方体和长方形是同一种图形。',
+        options: ['正确', '错误'],
+        answer: 'F',
+        knowledge: '立体图形与平面图形',
+      }],
+    }),
+  });
+
+  await generateCheckin(client, ctx, BODY);
+
+  assert.deepEqual(
+    ctx.aiGateway.calls[0].opts.body.items.map((i) => i.knowledge),
+    ['立体图形与平面图形', '立体图形的展开图', '点线面体的关系'],
+    '点色块 / 学生自发起不带 knowledgePoints，仍走按课本进度',
+  );
+  const update = client.queries.find((q) => /update subject_scope/.test(q.sql));
+  assert.equal(update.params[2], 14, '按课本出了题，游标就要推到 6.2');
+});
+
 // ===== 候选列表 =====
 
-test('候选列表返回全部错题知识点（家长要从更大的集合里挑）', async () => {
-  const many = Array.from({ length: 10 }, (_, i) => ({
+test('候选列表返回全部错题知识点（家长要从更大的集合里挑，不做静默截断）', async () => {
+  // 40 条 > 旧上限 30：12-15 本机数学错题本实测 67 条，后 37 条全都是
+  // 错 1 次的，按名字排序后被切掉，界面上既看不到也没有任何提示。
+  const many = Array.from({ length: 40 }, (_, i) => ({
     knowledge_point: `知识点${i + 1}`,
     wrong_count: i + 1,
     wrong_reason: '',
@@ -550,11 +637,13 @@ test('候选列表返回全部错题知识点（家长要从更大的集合里�
     studentId: 'stu_1',
   });
 
-  // 出题时截到 6 个；候选不能也截 —— 只给 6 个再让人从中挑 6 个等于没得选。
-  assert.equal(out.seeds.length, 10);
-  assert.equal(out.total, 10);
-  assert.equal(out.seeds[0].knowledge, '知识点10', '按累计错次降序');
-  assert.equal(out.seeds[0].wrongCount, 10);
+  // 出题时截到 6 个；候选不能也截 —— 只给 6 个再让人从中挑 6 个等于没得选，
+  // 给 30 个再把后 10 个静默藏起来同样等于没得选。
+  assert.equal(out.seeds.length, 40);
+  assert.equal(out.total, 40, 'total 必须是全部候选数，不能只报截断后的数');
+  assert.equal(out.seeds[0].knowledge, '知识点40', '按累计错次降序');
+  assert.equal(out.seeds[0].wrongCount, 40);
+  assert.equal(out.seeds[39].knowledge, '知识点1', '末位也要在列表里');
 });
 
 test('出题：一条范围都没有时不调网关、不落库，并且按科目说清下一步', async () => {

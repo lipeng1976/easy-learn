@@ -168,7 +168,7 @@ test('读单科：有行按行回，没行回未配置（不返回 null）', asy
   assert.equal(miss.scope.subject, '英语');
 });
 
-test('配置页候选只取这一科：SQL 带 subject 过滤，上限 30 条', async () => {
+test('配置页候选只取这一科：SQL 带 subject 过滤，且不做静默截断', async () => {
   const { listSubjectSeeds } = await import('../src/routes/subject.js');
 
   const seen = [];
@@ -208,5 +208,9 @@ test('配置页候选只取这一科：SQL 带 subject 过滤，上限 30 条', 
     },
   };
   const capped = await listSubjectSeeds(many, parentCtx(), { studentId: 's1', subject: '历史' });
-  assert.equal(capped.seeds.length, 30, '候选项上限由 checkin 那边同一个常量决定');
+  // 12-15：与 /data/checkin/seeds 共用同一个常量；旧值 30 会把后 10 条
+  // 静默切掉（本机数学错题本实测 67 条，后 37 条都是这么丢的）。
+  assert.equal(capped.seeds.length, 40, '40 条必须全在');
+  // 同分时按名字排（不是按生成顺序），所以别断末位是谁，直接找后段那条。
+  assert.ok(capped.seeds.some((one) => one.knowledge === '点39'), '后段不能被切掉');
 });

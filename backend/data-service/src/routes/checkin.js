@@ -72,8 +72,17 @@ const DIFFICULTIES = ['基础', '提高', '挑战'];
  */
 const MAX_SEED_POINTS = 6;
 
-/** 家长选知识点时看到的候选条数。比能选的 6 个多，否则等于没得选。 */
-export const MAX_SEED_CANDIDATES = 30;
+/**
+ * 家长选知识点时看到的候选条数。比能选的 6 个多，否则等于没得选。
+ *
+ * 12-15 修：原来是 30，而本机数学错题本聚合出 67 个知识点 —— 后 37 个
+ * 全都是错 1 次的，按名字排序后被静默切掉（含整章几何、整式族、刚考过的
+ * 「去分母解方程」），家长在界面上既看不到也看不到任何提示。错题知识点
+ * 的量级本来就在几十，200 只是防御性上限；`listCheckinSeeds` 仍回 `total`，
+ * 两端都有判据盯着「seeds 就是全部」，将来再截断会被立刻看见。
+ * `subject.js` 的 `/data/subject/seeds` 也用这一个常量。
+ */
+export const MAX_SEED_CANDIDATES = 200;
 
 /**
  * 打卡列表的单页上限。
@@ -434,11 +443,23 @@ export async function generateCheckin(client, ctx, body) {
     );
   }
 
-  // **教材优先**：家长在范围页选了书和起始章，就是「按课本进度出」。
-  // 此时 `knowledgePoints`（= 范围页里手填的那几条）不再参与 —— 否则
-  // 两套范围会混在一起，家长看到「我明明配了课本却考了手填的那条」。
-  // 取不到（没配教材 / 章节没写考点 / 027 未迁移）就走下面两条来源。
-  const textbook = await resolveTextbookPoints(client, studentId, subject, MAX_SEED_POINTS);
+  // **教材优先**（仅对「没有显式指定知识点」的发起生效）：家长在范围页
+  // 选了书和起始章，就是「按课本进度出」；此时范围页里手填的 `points`
+  // 不再参与 —— 否则两套范围会混在一起，家长看到「我明明配了课本却考了
+  // 手填的那条」。取不到（没配教材 / 章节没写考点 / 027 未迁移）就走下面
+  // 两条来源。
+  //
+  // ⚠️ `knowledgePoints` 有**两个**来源，不能一概当成「范围页手填」：
+  //   · 范围页存下来的长期配置（由下面的 `scopePointsOf` 读，从不进请求体）；
+  //   · 计划页「随机出题」设置页**当场**勾的那几条
+  //     （`SubjectBoardController.generateFromSetup`，随请求体发来）。
+  // 后者是一次性的明确指令，优先级高于长期配置。无条件教材优先会把它们
+  // 一起覆盖掉：12-15 真机事故里家长勾了「文字到数学逻辑转换」，两次出题
+  // 却都按教材章节（6.1 几何图形 / 6.2 直线、射线、线段），且界面无任何
+  // 提示。同理，显式指定时也不该推进教材游标 —— 这次根本没按课本来。
+  const textbook = requestedPoints.length === 0
+    ? await resolveTextbookPoints(client, studentId, subject, MAX_SEED_POINTS)
+    : null;
   if (textbook) {
     requestedPoints = textbook.points;
     if (textbook.titleOnlyPoints?.length) {
