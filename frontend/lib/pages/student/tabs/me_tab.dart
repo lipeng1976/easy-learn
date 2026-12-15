@@ -78,7 +78,7 @@ class MeTab extends StatelessWidget {
         MeEntryTile(
           icon: Icons.person_outline,
           title: '个人信息',
-          subtitle: '资料、年级学期与安全设置',
+          subtitle: '资料、年级学期与兴趣爱好',
           onTap: () => Get.toNamed('/profile'),
         ),
         MeEntryTile(

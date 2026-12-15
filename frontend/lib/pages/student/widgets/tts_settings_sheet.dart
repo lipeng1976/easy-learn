@@ -21,10 +21,12 @@ Future<void> showTtsSettingsSheet(BuildContext context) {
   );
 }
 
-/// 个人资料页里的「朗读设置」入口。
+/// 设置页里的「朗读设置」入口（2026-12-15 从个人资料页搬过来）。
 ///
-/// 单独做成一个 widget 而不是在资料页内联几行：判据要能把它单独拉起来，
-/// 不必为了点它去搭登录态、积分、档案三个控制器。
+/// 单独做成一个 widget 而不是在设置页内联几行：判据要能把它单独拉起来，
+/// 不必为了点它去搭登录态、积分、档案三个控制器 —— 设置页本身不读库，
+/// 这个 widget 更是连身份都不需要，`tts_settings_entry_test.dart` 就是
+/// 靠这一点才能用裸 `MaterialApp` 直接把它点起来。
 class TtsSettingsTile extends StatelessWidget {
   const TtsSettingsTile({super.key});
 

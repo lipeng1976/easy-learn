@@ -1,3 +1,9 @@
+// ignore_for_file: unused_import, unused_element
+// ↑ 文件末尾 [_StubPointRepo] / [_StubUserRepo] / [_StubRelationshipRepo]
+// 三个假仓储**有意保留但暂无引用**（理由见它们自己的文档注释），
+// [_StubUserRepo] 用到的 `profile_controller` import 也一并保留 ——
+// 页面哪天长出查库分支，直接重新注入即可。
+
 import 'dart:io';
 
 import 'package:easy_learn_app/controllers/auth_controller.dart';
@@ -9,7 +15,7 @@ import 'package:easy_learn_app/models/point_model.dart';
 import 'package:easy_learn_app/models/relationship_model.dart';
 import 'package:easy_learn_app/models/user_model.dart';
 import 'package:easy_learn_app/models/user_profile_model.dart';
-import 'package:easy_learn_app/pages/shared/profile_page.dart';
+import 'package:easy_learn_app/pages/shared/settings_page.dart';
 import 'package:easy_learn_app/repositories/point_repository.dart';
 import 'package:easy_learn_app/repositories/relationship_repository.dart';
 import 'package:easy_learn_app/repositories/user_repository.dart';
@@ -88,44 +94,22 @@ void main() {
 
   });
 
-  group('个人信息页上的入口', () {
-    /// 装载个人信息页，并把两个控制器换成假仓储。
+  group('设置页上的入口', () {
+    /// 装载设置页，并把 [AuthController] 换成带身份的实例。
     ///
-    /// ## 为什么这一组不连真库
+    /// ## 这一页不读库，为什么还要 `pump` 两帧
     ///
-    /// 页面 `initState` 会发起一串**串行**查询：积分流水 → 积分规则 →
-    /// 档案 → 结伴，四段排在同一条 sqflite 锁上。在 `testWidgets` 的假时钟里，
-    /// 每一段都要「一段真实时间窗 + 一次 `pump`」才能走完 —— 而 `pump` 之间
-    /// 并不会自动给真实时间，于是**永远差最后一段**：测试跑完时
-    /// `queryRelationships` 还挂在锁超时定时器（10 秒）上。
+    /// `SettingsPage` 没有 `initState`，整棵树的身份都来自
+    /// `Get.find<AuthController>()`；卡片、对话框、按钮文案全在第一次 build
+    /// 里渲染完毕。两帧只是让 `setState` 与路由切换有地方落。
     ///
-    /// 失败形态很难认：断言全过，只有框架补一句
-    /// 「A Timer is still pending even after the widget tree was disposed」，
-    /// 以及一条「数据库已关闭」的迟到异常。看起来像测试写得不对，
-    /// 其实是**被测页面之外的东西**在报错。
-    ///
-    /// 这一组考的是「退出登录的入口」，读不读库与它无关。换成即时返回的假仓储，
-    /// 这条依赖就整条消失了。
-    ///
-    /// ⚠️ 依赖 GetX `_insert` 的一条语义：键已存在且未 dirty 时**不覆盖**
-    /// （`get_instance.dart` 的 `_insert`）。页面里的 `Get.put(ProfileController())`
-    /// 与 `PointController.to` 都会命中我们先注册的那一份。这条不能靠记忆 ——
-    /// 所以下面用 `identical` 断言把它钉住：真要哪天换成覆盖注册，
-    /// 失败的会是这句「页面必须用注入进来的那一份」，而不是某条看不出因果的超时。
-    Future<AuthController> openProfile(WidgetTester tester) async {
+    /// ⚠️ 这一页会被 `MaterialApp(home: SettingsPage())` 直接装进裸树里，
+    /// 那种环境下没有登录态 —— 所以页面用 `Get.isRegistered` 守卫，
+    /// 而不是无条件 `Get.find`（6e6b676 的教训）。
+    /// 下面这句 `identical` 断言要钉住的是：页面取的**就是**注入的那一份。
+    Future<AuthController> openSettings(WidgetTester tester) async {
       final auth = Get.put(AuthController());
       auth.currentUser.value = student();
-
-      final points = Get.put(
-        PointController(repository: _StubPointRepo()),
-        permanent: true,
-      );
-      final profile = Get.put(
-        ProfileController(
-          users: _StubUserRepo(),
-          relationships: _StubRelationshipRepo(),
-        ),
-      );
 
       // 用 `home:` 而不是 `initialRoute:` + `getPages:` 装入首屏。
       // 实测后者在这个环境下**什么都不渲染**（树里连 AppBar 都没有），
@@ -134,7 +118,7 @@ void main() {
       // 它要能在路由表里找到这一条。
       await tester.pumpWidget(
         GetMaterialApp(
-          home: const ProfilePage(),
+          home: const SettingsPage(),
           getPages: [
             GetPage(
               name: '/login',
@@ -146,30 +130,15 @@ void main() {
         ),
       );
 
+      // 卡片与对话框里的身份串都取自这一份 —— 它不是从库里查出来的，
+      // 所以「页面显示的账号」与「注入进去的账号」必须是同一个对象。
       expect(
-        identical(Get.find<ProfileController>(), profile),
+        identical(Get.find<AuthController>(), auth),
         isTrue,
-        reason: '页面必须用注入进来的那一份，否则它又去查库了',
-      );
-      expect(
-        identical(PointController.to, points),
-        isTrue,
-        reason: '同上：页面里那张积分卡走的是 PointController.to',
+        reason: '设置页必须用注入进来的那一份身份，而不是它自己查库新建的',
       );
 
-      // 假仓储是即时返回的，两帧足够让 `initState` 的两笔 `load` 走完并回填。
       await tester.pump();
-      await tester.pump();
-
-      // 「退出登录」在页面最下方，而这个页面的 body 是 `ListView` ——
-      // **懒加载**，视口外的子项根本不会被 build，`find` 自然找不到它。
-      // 默认测试视口只有 800×600，上面还有积分卡、名称、性别、年级、兴趣、
-      // 简介一大串。这不是「入口不在」，是「没滚到那儿」。
-      await tester.scrollUntilVisible(
-        find.text('退出当前账号'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
       await tester.pump();
       return auth;
     }
@@ -178,7 +147,7 @@ void main() {
     Finder confirm() => find.widgetWithText(TextButton, '退出登录');
 
     testWidgets('入口在，并且写明了要退出哪个账号', (tester) async {
-      await openProfile(tester);
+      await openSettings(tester);
 
       expect(find.text('退出当前账号'), findsOneWidget);
       expect(entry(), findsOneWidget);
@@ -188,7 +157,7 @@ void main() {
     });
 
     testWidgets('退出前必须确认一次；取消则什么都不发生', (tester) async {
-      final auth = await openProfile(tester);
+      final auth = await openSettings(tester);
 
       await tester.tap(entry());
       await tester.pumpAndSettle();
@@ -210,7 +179,7 @@ void main() {
     });
 
     testWidgets('确认后回到登录页', (tester) async {
-      final auth = await openProfile(tester);
+      final auth = await openSettings(tester);
 
       await tester.tap(entry());
       await tester.pumpAndSettle();
@@ -231,6 +200,12 @@ void main() {
 ///
 /// `PointController` / `ProfileController` 都把数据源做成构造参数
 /// （见各自的 `repository` / `users` + `relationships`），正是为了这种用法。
+///
+/// ⚠️ 这三个类目前**没有任何一处引用** —— 退出登录的入口搬到设置页之后，
+/// 那一页不再读库（没有 `initState`、不 `Get.put` 任何控制器），
+/// 第一组用例直接 `await points.loadFor(...)` 走的是真库。
+/// 留着是因为「被测页面哪天又长了查库的分支」是这一组最现实的回归面：
+/// 到那时把它们重新注入即可，未实现分支会当场报出是哪一条漏了。
 class _StubPointRepo implements PointRepository {
   @override
   Future<List<PointLedgerEntry>> queryPointLedger(String studentId) async => [];

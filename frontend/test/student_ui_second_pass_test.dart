@@ -5,10 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// 2026-12-14 三处二次调整的判据（真跑 + 还原证伪，不只看「全绿」）：
 ///   ① 提升 tab 直接铺开计划内容、运动入口只在页顶一处；
 ///   ② 复习页「去看待复习」点了真滚到分段（不是 setState 一个本就等于 0 的下标）；
-///   ③ 四项设置收进「我的 > 设置」，公共卡片单一真值，ima 对老师隐藏。
+///   ③ 四项设置收进「我的 > 设置」，公共卡片单一真值，ima 对老师隐藏；
+///      2026-12-15 职责重排后：资料页只留「我是谁」，其余全在设置页。
 ///
 /// 判据刻意盯「会静默出错」的点：入口只在一处、卡片只有一份实现、
-/// 滚动真的绑了锚点。光看页面能渲染证明不了这些。
+/// 滚动真的绑了锚点、某一侧丢了某张卡。光看页面能渲染证明不了这些 ——
+/// 尤其 2026-12-15 把整项搬离资料页之后，"资料页少了什么"只能靠判据盯。
 String read(String p) => File(p).readAsStringSync();
 
 /// 只取代码行：注释里引用历史写法不该假红。
@@ -94,42 +96,78 @@ void main() {
       expect(src.contains('downloadAndInstall'), isFalse);
     });
 
-    test('ima 同步卡只有一份实现，个人信息页与设置页共用', () {
+    test('ima 同步卡只有一份实现，只有设置页这一处入口', () {
       final card = read('lib/widgets/ima_sync_card.dart');
       final profile = codeOnly(read('lib/pages/shared/profile_page.dart'));
       final settings = codeOnly(read('lib/pages/shared/settings_page.dart'));
-      // 公共卡是唯一定义处，两处都从它 import。
+      // 公共卡是唯一定义处，也是唯一的状态逻辑所在。
       expect(card.contains('class ImaSyncCard extends StatefulWidget'), isTrue);
       expect(card.contains("await Get.toNamed('/ima-settings')"), isTrue);
+      // 2026-12-15 职责重排：ima 同步整项搬离资料页。资料页连 import 都不
+      // 该有 —— 留着 import 不实例化是死代码，实例化是第二份入口，两者都要红。
       expect(profile.contains("import '../../widgets/ima_sync_card.dart';"),
-          isTrue);
-      expect(settings.contains("import '../../widgets/ima_sync_card.dart';"),
-          isTrue);
+          isFalse,
+          reason: 'ima 入口已搬去设置页，资料页不该再引用它');
+      expect(profile.contains('const ImaSyncCard()'), isFalse);
       // 旧的私有类已删除：留着就会出现两份状态逻辑各自漂移。
       expect(profile.contains('class _ImaSyncCard'), isFalse);
-      expect(profile.contains('const ImaSyncCard()'), isTrue);
+      // 唯一实例化点 = 设置页。
+      expect(settings.contains("import '../../widgets/ima_sync_card.dart';"),
+          isTrue);
       expect(settings.contains('const ImaSyncCard()'), isTrue);
+      // 状态只有一份的证据链：设置页的卡跳 `/ima-settings`，
+      // `ImaSettingsPage` 用 `Get.isRegistered` 复用同一个 `ImaController`，
+      // 两边不会各持一份状态。
+      expect(card.contains("Get.toNamed('/ima-settings')"), isTrue);
+      expect(read('lib/pages/shared/ima_settings_page.dart')
+          .contains('Get.isRegistered<ImaController>()'), isTrue,
+          reason: '配置页必须复用已注册的 ImaController，不许自己再 put 一份');
     });
 
     test('ima 对老师隐藏（老师没有伴学学生，不给空壳入口）', () {
-      final profile = codeOnly(read('lib/pages/shared/profile_page.dart'));
+      // 2026-12-15 起 ima 卡只剩设置页一处实例化，守卫也只剩一处。
+      // 「资料页对老师隐藏」不再可判 —— 整项已搬走，判据只盯真正的那一处。
       final settings = codeOnly(read('lib/pages/shared/settings_page.dart'));
-      expect(profile.contains("DatabaseService.isCloud && user.role != 'teacher'"),
-          isTrue,
-          reason: '个人信息页对老师必须隐藏 ima 卡');
       expect(settings.contains("role != 'teacher'"), isTrue,
-          reason: '设置页同样对老师隐藏 ima 卡');
+          reason: '老师没有伴学学生，设置页的 ima 入口必须隐藏');
     });
 
-    test('个人信息页其余三项保留（家长 / 老师的老入口没被搬走）', () {
+    test('个人信息页只留「我是谁」，其余四项全搬去设置页', () {
+      // 2026-12-15 职责重排：这一页只剩姓名 / 性别 / 任教学科 / 年级 / 学期 /
+      // 个人简介的表单 + 积分卡；朗读偏好、ima、版本更新（含测试版）搬去设置页。
       final profile = codeOnly(read('lib/pages/shared/profile_page.dart'));
-      for (final kept in [
+      final settings = codeOnly(read('lib/pages/shared/settings_page.dart'));
+      // 资料页：搬走的四项连 import 都不该留（留 import 不实例化是死代码）。
+      for (final gone in [
         'const TtsSettingsTile()',
         'const UpdateCard()',
         'const BetaUpdateCard()',
+        'const ImaSyncCard()',
       ]) {
-        expect(profile.contains(kept), isTrue,
-            reason: '$kept 是个人信息页原有项，用户要求保留');
+        expect(profile.contains(gone), isFalse,
+            reason: '$gone 已整项搬去设置页，资料页不该再实例化');
+      }
+      // 只留「我是谁」的表单：字段一个不少。兴趣是 `Text` 标题 +
+      // `FilterChip` 多选，不走 `labelText`，单独盯。
+      for (final field in ['名称', '性别', '任教学科', '年级', '学期', '个人简介']) {
+        expect(profile.contains("labelText: '$field'"), isTrue,
+            reason: '资料页核心字段 $field 不能丢');
+      }
+      expect(profile.contains("'兴趣爱好（可多选）'"), isTrue,
+          reason: '兴趣爱好是资料页的核心字段之一（标题文案）');
+      expect(profile.contains('PointBalanceCard('), isTrue,
+          reason: '积分卡是「我是谁」的一部分，留在资料页');
+      expect(profile.contains("import 'point_ledger_page.dart';"), isTrue,
+          reason: '积分流水页从资料页积分卡进入，是「我是谁」的组成部分');
+      // 设置页：四项全在，且都走公共组件（单一真值）。
+      for (final kept in [
+        'const TtsSettingsTile()',
+        'const ImaSyncCard()',
+        'const UpdateCard()',
+        'const BetaUpdateCard()',
+      ]) {
+        expect(settings.contains(kept), isTrue,
+            reason: '$kept 是设置页承接的条目，搬走一个都算丢');
       }
     });
   });

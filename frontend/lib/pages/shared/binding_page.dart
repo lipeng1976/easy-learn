@@ -140,7 +140,8 @@ class _BindingPageState extends State<BindingPage> {
             padding: const EdgeInsets.all(16),
             children: [
               // 学生在这里入班：班级和结伴一样，都是「我和谁有关系」。
-              // 只给学生看 —— 家长没有班级，老师走个人信息页。
+              // 只给学生看 —— 家长没有班级；老师端目前没有凭号入班入口，
+              // 需要时在本页加 `role: 'teacher'` 分支即可（组件已支持）。
               if (isStudent) ...[
                 const ClassJoinCard(role: 'student'),
                 const SizedBox(height: 16),

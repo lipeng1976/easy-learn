@@ -2,7 +2,6 @@ import 'package:easy_learn_app/constants/app_colors.dart';
 import 'package:easy_learn_app/controllers/point_controller.dart';
 import 'package:easy_learn_app/controllers/student_controller.dart';
 import 'package:easy_learn_app/models/point_model.dart';
-import 'package:easy_learn_app/models/user_model.dart';
 import 'package:easy_learn_app/models/wish_model.dart';
 import 'package:easy_learn_app/pages/student/tabs/wish_tab.dart';
 import 'package:easy_learn_app/repositories/point_repository.dart';

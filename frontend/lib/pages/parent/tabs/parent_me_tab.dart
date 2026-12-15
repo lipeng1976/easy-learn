@@ -44,7 +44,7 @@ class ParentMeTab extends StatelessWidget {
         const _ParentMeEntry(
           icon: Icons.person_outline,
           title: '个人信息',
-          subtitle: '资料与安全设置',
+          subtitle: '资料、年级学期与兴趣爱好',
           onTapTo: '/profile',
         ),
         const _ParentMeEntry(
