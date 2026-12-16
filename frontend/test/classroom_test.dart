@@ -190,11 +190,15 @@ void main() {
     expect(without.studentNo, '', reason: '缺字段必须显示未设学号，不能把内部 id 当学号给用户看');
   });
 
-  test('花名册底色：男浅绿、女粉，未填/其他中性灰，绝不猜性别', () {
-    expect(rosterCellBackground('男'), const Color(0xFFE3F4E8));
-    expect(rosterCellBackground('女'), const Color(0xFFFCE4EC));
+  test('花名册底色：男浅蓝、女浅红，未填/其他中性灰，绝不猜性别', () {
+    // 2026-12-16 改色前的旧值是男 0xFFE3F4E8（浅绿）、女 0xFFFCE4EC（浅粉）；
+    // 硬编码这两条的意义就是「谁把色值改回去，谁在这里红」。
+    expect(rosterCellBackground('男'), const Color(0xFFE3EFFB));
+    expect(rosterCellBackground('女'), const Color(0xFFFBE7E7));
     expect(rosterCellBackground(''), const Color(0xFFECEEF4));
     expect(rosterCellBackground('其他'), const Color(0xFFECEEF4));
+    // 中性灰没跟着动 —— 改色只该改「男 / 女」两档。
+    expect(rosterCellBackground('男'), isNot(rosterCellBackground('女')));
     final girl = ClassroomMemberModel.fromMap({
       'studentId': 'stu_3',
       'name': '小陈',

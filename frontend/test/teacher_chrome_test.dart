@@ -12,11 +12,12 @@ import 'package:get/get.dart';
 
 /// 2026-12-15 老师端顶栏整体撤掉后的判据。
 ///
-/// 撤顶栏不是删功能：原顶栏的「使用帮助 / 个人信息」迁进常驻班级条，
-/// 而且正文必须自己套 SafeArea，否则内容钻到状态栏下面。判据盯四件事：
+/// 撤顶栏不是删功能：正文必须自己套 SafeArea，否则内容钻到状态栏下面。
+/// 判据盯四件事：
 ///   ① 老师首页没有 AppBar，也没有残留的顶栏按钮；
 ///   ② 班级条贴着屏幕顶（dy=0），不再有 56dp 的标题行把它顶下去；
-///   ③ 帮助 / 个人信息入口仍在班级条上，点了能进对应页；
+///   ③ 2026-12-16：帮助 / 个人信息已从班级条迁进底栏第五页「我的」，
+///      班级条退回纯班级上下文 —— 切五页都不该丢条，也不该再出现那两个入口；
 ///   ④ 800×600 下班级条不溢出。
 String read(String path) => File(path).readAsStringSync();
 
@@ -100,9 +101,9 @@ void main() {
       expect(home.contains('appBar:'), isFalse, reason: '老师端不该再留顶栏');
       expect(home.contains('AppBar('), isFalse, reason: '老师端不该再留顶栏');
       expect(home.contains("Get.toNamed('/profile')"), isFalse,
-          reason: '个人信息入口只在常驻班级条，首页不再重复');
+          reason: '个人信息入口只在「我的」tab，首页不再重复');
       expect(home.contains("Get.toNamed('/help')"), isFalse,
-          reason: '帮助入口只在常驻班级条，首页不再重复');
+          reason: '帮助入口只在「我的」tab，首页不再重复');
       expect(home.contains('SafeArea('), isTrue,
           reason: '撤掉 AppBar 后正文不套 SafeArea 会钻到状态栏下面');
     });
@@ -120,63 +121,49 @@ void main() {
     });
   });
 
-  group('② 顶栏两个入口迁进常驻班级条', () {
-    test('班级条源码里帮助与个人信息按钮都在', () {
+  group('② 顶栏两个入口迁进「我的」tab', () {
+    test('班级条只剩班级上下文，两个入口都迁走了', () {
       final bar = codeOnly(read('lib/pages/teacher/widgets/teacher_context_bar.dart'));
-      expect(bar.contains("tooltip: '使用帮助'"), isTrue);
-      expect(bar.contains("tooltip: '个人信息'"), isTrue,
-          reason: '老师端没有「我的」tab，个人信息不能跟着顶栏一起消失');
-      expect(bar.contains("Get.toNamed('/help')"), isTrue);
-      expect(bar.contains("Get.toNamed('/profile')"), isTrue);
+      expect(bar.contains("tooltip: '使用帮助'"), isFalse);
+      expect(bar.contains("tooltip: '个人信息'"), isFalse);
+      expect(bar.contains("Get.toNamed('/help')"), isFalse);
+      expect(bar.contains("Get.toNamed('/profile')"), isFalse,
+          reason: '班级条再挂一份个人信息入口，改一处就会忘另一处');
+      // 切班下拉是班级上下文本身，不能被「撤入口」连带撤掉。
+      expect(bar.contains("key: const Key('teacher-context-switch')"), isTrue);
     });
 
-    testWidgets('真跑：两个按钮是班级条的后代，点了分别进帮助页和个人信息页',
-        (tester) async {
+    testWidgets('真跑：班级条上不再有这两个入口，但切班下拉还在', (tester) async {
       await pumpTeacher(tester);
       for (final tooltip in ['使用帮助', '个人信息']) {
-        expect(
-          find.descendant(
-            of: find.byType(TeacherContextBar),
-            matching: find.byTooltip(tooltip),
-          ),
-          findsOneWidget,
-          reason: '$tooltip 不在班级条里 = 撤顶栏后功能丢了',
-        );
+        expect(find.byTooltip(tooltip), findsNothing,
+            reason: '$tooltip 还在班级条上 = 入口没迁干净');
       }
-
-      await tester.tap(find.byTooltip('使用帮助'));
-      await tester.pumpAndSettle();
-      expect(find.text('使用帮助'), findsOneWidget,
-          reason: '帮助按钮必须真的打开帮助页');
-
-      await tester.tap(find.byIcon(Icons.arrow_back));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('个人信息'));
-      await tester.pumpAndSettle();
-      expect(find.text('个人信息'), findsOneWidget,
-          reason: '个人信息按钮必须真的打开个人信息页');
+      expect(find.byKey(const Key('teacher-context-switch')), findsOneWidget);
     });
   });
 
   group('③ 800×600 下班级条不溢出', () {
-    testWidgets('真跑：班级条保持设计高度，四页切换不丢', (tester) async {
+    testWidgets('真跑：班级条保持设计高度，五页切换不丢', (tester) async {
       await pumpTeacher(tester, size: const Size(800, 600));
       expect(tester.takeException(), isNull);
       expect(
         tester.getSize(find.byType(TeacherContextBar)).height,
         TeacherContextBar.barHeight,
       );
+      // 五页逐个走一遍：新增「我的」这一页最容易出的错就是把常驻条弄丢
+      // （它的 body 是 Expanded 里的第二个孩子，不是页面自带的）。
       for (final icon in [
         Icons.fact_check_outlined,
         Icons.campaign_outlined,
         Icons.people_outline,
+        Icons.person_outline,
       ]) {
         await tester.tap(find.byIcon(icon));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.byType(TeacherContextBar), findsOneWidget);
-        expect(find.byTooltip('使用帮助'), findsOneWidget);
-        expect(find.byTooltip('个人信息'), findsOneWidget);
+        expect(find.byTooltip('切换班级'), findsOneWidget);
       }
     });
   });

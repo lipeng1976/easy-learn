@@ -47,8 +47,9 @@ void main() {
       );
     }
 
-    expectCellBg('01 林小宇', const Color(0xFFE3F4E8));
-    expectCellBg('— 欧阳娜娜', const Color(0xFFFCE4EC));
+    // 2026-12-16 改色：男浅蓝、女浅红（旧值 0xFFE3F4E8 / 0xFFFCE4EC）。
+    expectCellBg('01 林小宇', const Color(0xFFE3EFFB));
+    expectCellBg('— 欧阳娜娜', const Color(0xFFFBE7E7));
     expectCellBg('03 王小明', const Color(0xFFECEEF4));
   });
 

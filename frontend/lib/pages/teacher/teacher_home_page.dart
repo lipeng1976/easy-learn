@@ -11,6 +11,7 @@ import '../../services/http_classroom_repository.dart';
 import '../../widgets/day_calendar.dart';
 import '../../widgets/roster_table.dart';
 import 'widgets/teacher_context_bar.dart';
+import 'tabs/teacher_me_tab.dart';
 import '../../design/tokens.dart';
 export '../../widgets/roster_table.dart';
 
@@ -262,7 +263,8 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
       backgroundColor: _planPageBg,
       // 2026-12-15：老师端顶栏整体撤掉（与学生端同批）——
       // 当前 tab 由底栏高亮表达，班级上下文由常驻 TeacherContextBar 给出。
-      // 原顶栏的「使用帮助 / 个人信息」迁进 TeacherContextBar，四页都在。
+      // 2026-12-16：原顶栏的「使用帮助 / 个人信息」迁进底栏第五页「我的」，
+      // 班级条只剩纯班级上下文（与学生端、家长端骨架对齐）。
       // 没有 AppBar 自动让出状态栏，正文自己套 SafeArea。
       // 建班是「班级管理」页的动作，别在检查/公告页也摆一个「+」。
       floatingActionButton: _tab == TeacherTab.classroom
@@ -283,7 +285,9 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
           setState(() => _tab = tab);
           // 切到新菜单时按已选班级拉数据；没选过就取第一个班。
           // 不在 build 里拉：build 会重跑很多次，那样每个按钮都触发一次网络。
-          if (tab != TeacherTab.classroom) {
+          // 「班级」本来就是常驻首屏、「我的」与班级无关（个人信息 / 使用帮助），
+          // 这两页切过去不需要按班拉数。
+          if (tab != TeacherTab.classroom && tab != TeacherTab.me) {
             final id =
                 _selectedClassId ??
                 (controller.classrooms.isEmpty
@@ -307,7 +311,7 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
             BottomNavigationBarItem(icon: Icon(tab.icon), label: tab.label),
         ],
       ),
-      // 班级上下文是老师端的常驻行：切班一次，四页共用同一份选择。
+      // 班级上下文是老师端的常驻行：切班一次，五页共用同一份选择。
       // 之前三页各画一份选择器，切了 A 页再进 B 页还是旧班 —— 那是静默串页。
       body: SafeArea(
         bottom: false,
@@ -334,11 +338,13 @@ class _TeacherHomePageState extends State<TeacherHomePage> {
       TeacherTab.homework => _buildCheckPage(),
       TeacherTab.notice => _buildNoticePage(),
       TeacherTab.roster => _buildRosterPage(),
+      TeacherTab.me => const TeacherMeTab(),
     };
   }
 
-  // 班级选择已提升到 body 顶部的常驻 TeacherContextBar：四页共用一份选择，
+  // 班级选择已提升到 body 顶部的常驻 TeacherContextBar：五页共用一份选择，
   // 不再在检查 / 公告 / 花名册各画一份（那会让切班在页间串掉）。
+  // 「我的」页不读班级，但班级条同样常驻——切回班级页时选择还在。
 
   /// 还没有班级时的整页提示。三张菜单共用，别各自写一套灰字。
   Widget _noClassHint() => const Center(

@@ -93,8 +93,11 @@ class AppPalette {
   static const subjectOther = Color(0xFF888780);
 
   // ===== 花名册 / 计时器专用底色：不进通用阶梯 =====
-  static const rosterBoyBg = Color(0xFFE3F4E8);
-  static const rosterGirlBg = Color(0xFFFCE4EC);
+  // 2026-12-16 虫子改色：男生浅绿 → 浅蓝，女生浅粉 → 浅红；未填中性灰不动。
+  // 这里是一份真值，`AppColors` 只是转发层，老师端与学生端经
+  // `rosterCellBackground()` 同时生效（两端共用 roster_table.dart）。
+  static const rosterBoyBg = Color(0xFFE3EFFB);
+  static const rosterGirlBg = Color(0xFFFBE7E7);
   static const rosterUnknownBg = Color(0xFFECEEF4);
 }
 

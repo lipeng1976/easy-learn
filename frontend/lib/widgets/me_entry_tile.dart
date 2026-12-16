@@ -5,8 +5,8 @@ import '../design/tokens.dart';
 
 /// 「我的」tab 的入口行。
 ///
-/// 学生端与家长端共用一份：同一语义（一行可点的入口）只许有一个 widget，
-/// 否则两端各画一套，间距 / 字阶早晚漂。
+/// 学生端、家长端、老师端共用一份（2026-12-16 老师端补上「我的」tab）：
+/// 同一语义（一行可点的入口）只许有一个 widget，否则各画一套，间距 / 字阶早晚漂。
 /// 这里只是展示与点击转发，**不含任何路由真值** —— 去哪里由调用方决定。
 class MeEntryTile extends StatelessWidget {
   const MeEntryTile({

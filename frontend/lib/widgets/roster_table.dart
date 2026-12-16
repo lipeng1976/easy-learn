@@ -7,7 +7,10 @@ import '../design/tokens.dart';
 /// 班级花名册表格：老师端和学生端共用同一块渲染。
 ///
 /// 口径（2026-12-04）：接近 50 人时用紧凑表格，一行 2-3 人、按学号竖排，
-/// 「学号 姓名」同行；男生浅绿底、女生粉色底、未填中性灰。
+/// 「学号 姓名」同行；未填中性灰。
+///
+/// 底色 2026-12-16 改过：男生浅蓝底、女生浅红底（原浅绿 / 浅粉）。
+/// 色值只在 `design/tokens.dart` 的 `AppPalette` 定义一次，两端同时生效。
 /// 只读是默认行为；老师端可传 [onCellTap] 打开改学号弹窗。
 ///
 /// 排序/分列/底色都只在这一个文件定义，两端引用，避免两份逻辑漂。
@@ -54,7 +57,7 @@ List<List<ClassroomMemberModel>> rosterColumns(
   ];
 }
 
-/// 花名册表格底色：男生浅绿、女生粉色；未填写/其他走中性灰，绝不猜。
+/// 花名册表格底色：男生浅蓝、女生浅红；未填写/其他走中性灰，绝不猜。
 const _rosterBoyBg = AppColors.rosterBoyBg;
 const _rosterGirlBg = AppColors.rosterGirlBg;
 const _rosterUnknownBg = AppColors.rosterUnknownBg;

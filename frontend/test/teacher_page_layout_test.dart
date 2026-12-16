@@ -1,3 +1,4 @@
+import 'package:easy_learn_app/constants/teacher_tab.dart';
 import 'package:easy_learn_app/controllers/classroom_controller.dart';
 import 'package:easy_learn_app/pages/teacher/teacher_home_page.dart';
 import 'package:easy_learn_app/services/data_api_client.dart';
@@ -7,12 +8,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
-/// 老师端四个菜单统一成「计划页」风格后的版式判据（2026-12-02）。
+/// 老师端菜单统一成「计划页」风格后的版式判据（2026-12-02）。
 ///
 /// 改版最容易翻车的不是颜色，是**嵌套面板在窄屏溢出**：面板里套
 /// ExpansionTile + GridView、行尾放两个操作按钮、公告正文两三行 ——
 /// 这些在 360~390 宽的手机上会静默黄黑条。溢出在 widget 测试里会抛异常，
-/// 所以这里按真机宽度把四个菜单各走一遍，异常即红。
+/// 所以这里按真机宽度把四个干活菜单各走一遍，异常即红。
+///
+/// 2026-12-16：底栏加了第五页「我的」（个人信息 / 使用帮助入口）。
+/// 它只是一列入口行，没有嵌套面板，版式判据不重复走；
+/// 它的入口落点由 `teacher_me_tab_test.dart` 盯。
 class _FakeApi extends DataApiClient {
   _FakeApi({this.isHead = true, this.scopeSubject = '', this.rosterSize = 0})
       : super(config: const DataConfig(baseUrl: 'http://127.0.0.1:1'));
@@ -202,7 +207,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('老师顶栏有帮助入口，点开进 /help', (tester) async {
+  testWidgets('老师端有帮助入口，从「我的」tab 点开进 /help', (tester) async {
     // 自己完整挂一次带路由的 app：pumpPhone 只挂 home，
     // 再 pumpWidget 替换时 Get 的导航状态不干净，路由会静默失败。
     Get.put(
@@ -224,6 +229,13 @@ void main() {
         ),
       ],
     ));
+    await tester.pumpAndSettle();
+
+    // 2026-12-16：帮助入口从常驻班级条迁进底栏第五页「我的」。
+    // 这里仍按 icon 定位而不是文案 —— 列表里本来就有一行「使用帮助」。
+    expect(find.byIcon(Icons.help_outline), findsNothing,
+        reason: '入口已迁走，班级页上不该再有第二个');
+    await tester.tap(find.byIcon(TeacherTab.me.icon));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.help_outline), findsOneWidget,
         reason: '老师视角的手册写了却没入口，等于没写');
@@ -378,7 +390,7 @@ void main() {
         ),
       ),
       findsOneWidget,
-      reason: '男生单元格必须是浅绿底',
+      reason: '男生单元格必须是浅蓝底（2026-12-16 改色前是浅绿）',
     );
     expect(
       find.ancestor(
@@ -388,7 +400,7 @@ void main() {
         ),
       ),
       findsOneWidget,
-      reason: '女生单元格必须是粉色底',
+      reason: '女生单元格必须是浅红底（2026-12-16 改色前是浅粉）',
     );
 
     // 点表格单元能开改学号弹窗（只验能打开，关闭动作不在此测试范围）。

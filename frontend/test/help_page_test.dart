@@ -129,12 +129,22 @@ void main() {
     expect(random, isTrue, reason: '家长手册没讲数学色块的「随机出题」');
   });
 
-  testWidgets('老师登录默认进老师视角，四个菜单与权限边界都写清', (tester) async {
+  testWidgets('老师登录默认进老师视角，五个菜单与权限边界都写清', (tester) async {
     await pumpHelp(tester, role: 'teacher');
 
     // 默认就是老师视角，不是被旧写法 role != 'parent' 判成学生。
     expect(find.text('这份手册给谁 · 什么场景下用'), findsOneWidget);
     expect(find.text('第一步：和家长结伴'), findsNothing);
+
+    // 2026-12-16：老师端补了底栏第五页「我的」，手册里的菜单口径必须跟着改。
+    // 写死「五个菜单」而不是 contains('我的') —— 手册说四个、底栏是五个，
+    // 这种不一致光看代码看不出来，只有把文案钉住才会红。
+    expect(
+      find.textContaining('底部五个菜单'),
+      findsOneWidget,
+      reason: '老师手册仍在说「底部四个菜单」，与底栏五页不符',
+    );
+    expect(find.textContaining('底部四个菜单'), findsNothing);
 
     final titles = <String>[
       '① 建班与进班',

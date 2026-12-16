@@ -13,7 +13,9 @@ import 'package:get/get.dart';
 /// 老师端「真值 + 常驻班级条」判据。
 ///
 /// 老师端刻意不复用家长骨架（他没有可见学生），所以这里不盯 5→4，
-/// 盯的是四页由一份枚举生成、班级上下文四页共用、切班真的重拉数据。
+/// 盯的是五页由一份枚举生成、班级上下文五页共用、切班真的重拉数据。
+///
+/// 2026-12-16：老师端补上底栏第五页「我的」，常驻班级条退回纯班级上下文。
 class _CountingApi extends DataApiClient {
   _CountingApi() : super(config: const DataConfig(baseUrl: 'http://127.0.0.1:1'));
 
@@ -87,26 +89,31 @@ void main() {
     return api;
   }
 
-  group('四页单一真值', () {
+  group('五页单一真值', () {
     test('底栏与切页都由 TeacherTab 生成，页面里不留裸下标', () {
       final src = read('lib/pages/teacher/teacher_home_page.dart');
       expect(
         TeacherTab.values.map((t) => t.label).toList(),
-        ['班级', '作业检查', '公告', '花名册'],
-        reason: '四页的名字只在枚举里定义一次',
+        ['班级', '作业检查', '公告', '花名册', '我的'],
+        reason: '五页的名字只在枚举里定义一次',
       );
       expect(src, contains('for (final tab in TeacherTab.values)'));
       expect(src, isNot(contains('_tabIndex')), reason: '裸下标会与枚举漂移');
-      expect(src, contains('if (tab != TeacherTab.classroom)'));
+      // 「我的」与班级无关，切过去不该按班拉数。不写死整条表达式：
+      // 只要两个条件都还在，日后怎么加括号都不该在这里红。
+      expect(src, contains('tab != TeacherTab.classroom'));
+      expect(src, contains('tab != TeacherTab.me'),
+          reason: '切到「我的」还按班拉数 = 白跑一次网络');
     });
 
-    test('不丢功能：四页各自的构建函数仍在，并都挂在枚举分支上', () {
+    test('不丢功能：五页各自的构建函数仍在，并都挂在枚举分支上', () {
       final src = read('lib/pages/teacher/teacher_home_page.dart');
       for (final page in [
         '_buildClassPage()',
         '_buildCheckPage()',
         '_buildNoticePage()',
         '_buildRosterPage()',
+        'TeacherMeTab()',
       ]) {
         expect(src, contains(page), reason: '$page 被删 = 静默丢一个老师菜单');
       }
@@ -114,16 +121,18 @@ void main() {
         expect(src, contains('TeacherTab.${tab.name} =>'),
             reason: '${tab.label} 没有对应分支，点了会没反应');
       }
-      // 老师视角手册的入口不能因为撤顶栏而消失：入口迁进常驻班级条。
+      // 入口只在「我的」tab 一处：班级条上那两个 tooltip 必须撤净，
+      // 否则同一个功能有两个落点，改一处忘一处。
       final bar = read('lib/pages/teacher/widgets/teacher_context_bar.dart');
-      expect(bar, contains("tooltip: '使用帮助'"));
-      expect(bar, contains("tooltip: '个人信息'"),
-          reason: '老师端没有「我的」tab，撤顶栏后个人信息只能留在这条上');
+      expect(bar, isNot(contains("tooltip: '使用帮助'")),
+          reason: '帮助入口已迁进「我的」tab，班级条上不该再挂一份');
+      expect(bar, isNot(contains("tooltip: '个人信息'")));
+      expect(bar, isNot(contains("Get.toNamed('/profile'")));
     });
   });
 
   group('常驻班级上下文条', () {
-    testWidgets('显示当前班 / 班主任 / 班级号 / 人数，切四页都不消失',
+    testWidgets('显示当前班 / 班主任 / 班级号 / 人数，切五页都不消失',
         (tester) async {
       await pumpPhone(tester);
       Text nameOf() =>
@@ -135,7 +144,7 @@ void main() {
         contains('班主任 · 班级号 CS0302 · 3 名学生'),
       );
 
-      // 四页共用一份上下文：切任何一页，条都还在且还是这个班。
+      // 五页共用一份上下文：切任何一页（含新增的「我的」），条都还在且还是这个班。
       for (final tab in TeacherTab.values) {
         await tester.tap(find.byIcon(tab.icon));
         await tester.pumpAndSettle();

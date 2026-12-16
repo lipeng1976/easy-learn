@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../../constants/app_colors.dart';
 import '../../../models/classroom_model.dart';
@@ -15,8 +14,9 @@ import '../../../design/tokens.dart';
 /// 它会把成员 / 老师 / 待确认 / 作业完成 / 公告一起重拉。这里只发意图，
 /// 不自己装一份数据，也不现场 `DateTime.now()` 冒充「刚更新」。
 ///
-/// 2026-12-15 顶栏撤掉后，原顶栏的「使用帮助 / 个人信息」落在这条上：
-/// 老师没有「我的」tab，个人信息入口不能跟着顶栏一起消失；帮助手册同理。
+/// 2026-12-15 顶栏撤掉后，原顶栏的「使用帮助 / 个人信息」曾落在这条上；
+/// 2026-12-16 老师端补上底栏第五页「我的」后，那两个入口迁进该页，
+/// 这条退回纯班级上下文（与学生端、家长端的骨架对齐）。
 class TeacherContextBar extends StatelessWidget {
   const TeacherContextBar({
     super.key,
@@ -105,32 +105,8 @@ class TeacherContextBar extends StatelessWidget {
               ],
             ),
           ),
-          // 顶栏撤掉后这两个入口落在这里：老师端没有「我的」tab，
-          // 删掉顶栏按钮就等于删掉功能（手册打不开、个人信息进不去）。
-          IconButton(
-            icon: const Icon(Icons.help_outline, size: 20),
-            tooltip: '使用帮助',
-            onPressed: () => Get.toNamed('/help'),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(
-              minWidth: 32,
-              maxWidth: 32,
-              minHeight: 48,
-              maxHeight: 48,
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.person_outline, size: 20),
-            tooltip: '个人信息',
-            onPressed: () => Get.toNamed('/profile'),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(
-              minWidth: 32,
-              maxWidth: 32,
-              minHeight: 48,
-              maxHeight: 48,
-            ),
-          ),
+          // 2026-12-16：原来挂在这里的「使用帮助 / 个人信息」已迁进底栏第五页
+          // 「我的」（TeacherMeTab）。这条只表达班级上下文，不再兼任功能入口。
           if (classrooms.isNotEmpty && onSelect != null)
             PopupMenuButton<String>(
               key: const Key('teacher-context-switch'),
