@@ -508,13 +508,13 @@ class _PlansTabState extends State<PlansTab> {
         padding: const EdgeInsets.all(16),
         children: [
           const Text(
-            '计划',
+            '提升',
             style: TextStyle(fontSize: AppType.headlineSize, fontWeight: FontWeight.w700),
           ),
 
           // ① 出题区 —— 这一页最上面。
           //
-          // 顺序是刻意的：家长打开「计划」想知道的第一件事是「今天练什么」，
+          // 顺序是刻意的：家长打开「提升」想知道的第一件事是「今天练什么」，
           // 其次才是「我排了哪些计划」。把出题压到新建按钮下面，
           // 等于让他先看一堆自己排过的表，再决定今天要不要加一项。
           const SizedBox(height: 16),

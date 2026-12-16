@@ -15,6 +15,10 @@ import '../models/notification_model.dart';
 /// 加页只动枚举与 `pages` 两处；通知跳转仍走 [parentTabForNotification]，
 /// 原来四类通知的落点一个不变（没有通知会落到「我的」）。
 ///
+/// 2026-12-16：第二个 tab 的显示名「计划」→「提升」，与学生端一致
+/// （学生端 12-14 已把「计划 / 运动」合并成「提升」）。只改 [ParentTabX.label]
+/// 与 [ParentTabX.title]，枚举名 `plans`、通知落点、页面组件一律不动。
+///
 /// 枚举顺序就是下标，`ParentController.currentTab` 只认这里。
 enum ParentTab { overview, plans, review, incentive, me }
 
@@ -26,7 +30,7 @@ enum IncentivePanel { wishes, points }
 extension ParentTabX on ParentTab {
   String get label => switch (this) {
     ParentTab.overview => '概览',
-    ParentTab.plans => '计划',
+    ParentTab.plans => '提升',
     ParentTab.review => '复习',
     ParentTab.incentive => '激励',
     ParentTab.me => '我的',
@@ -43,7 +47,7 @@ extension ParentTabX on ParentTab {
   /// 顶栏标题：不再用含糊的「首页」，直接说这一屏是什么。
   String get title => switch (this) {
     ParentTab.overview => '孩子概览',
-    ParentTab.plans => '计划',
+    ParentTab.plans => '提升',
     ParentTab.review => '复习',
     ParentTab.incentive => '激励',
     ParentTab.me => '我的',

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:easy_learn_app/constants/parent_tab.dart';
+import 'package:easy_learn_app/constants/student_tab.dart';
 import 'package:easy_learn_app/controllers/parent_controller.dart';
 import 'package:easy_learn_app/models/notification_model.dart';
 import 'package:easy_learn_app/pages/parent/widgets/parent_app_bar.dart';
@@ -34,18 +35,28 @@ void main() {
       ]);
       expect(ParentTab.values.map((t) => t.label).toList(), [
         '概览',
-        '计划',
+        '提升',
         '复习',
         '激励',
         '我的',
       ]);
       expect(ParentTab.values.map((t) => t.title).toList(), [
         '孩子概览',
-        '计划',
+        '提升',
         '复习',
         '激励',
         '我的',
       ]);
+    });
+
+    test('12-16 改名：家长端与学生端第二个 tab 同名，页内大标题同步', () {
+      expect(ParentTab.plans.label, StudentTab.boost.label,
+          reason: '两端同一件事不该有两个名字（学生端叫「提升」）');
+      final plans = read('lib/pages/parent/tabs/plans_tab.dart');
+      expect(RegExp(r"const Text\(\s*'提升',").hasMatch(plans), isTrue,
+          reason: '页内大标题仍写「计划」会让改名只改到一半');
+      expect(RegExp(r"const Text\(\s*'计划',").hasMatch(plans), isFalse,
+          reason: '页内大标题不该还留旧名');
     });
 
     test('通知类型落到 4 tab，心愿进激励页', () {
