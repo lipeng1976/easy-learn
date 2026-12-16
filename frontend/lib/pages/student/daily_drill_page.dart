@@ -170,119 +170,124 @@ class _QuestionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final index = controller.today.value!.questions.indexOf(question);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child: Text(
-                  '第 ${index + 1} 题',
-                  style: const TextStyle(
-                    fontSize: AppType.captionSize,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primaryText,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              _TierTag(tier: question.tier),
-            ],
-          ),
-          const SizedBox(height: 10),
-          MathText(
-            question.stem,
-            style: const TextStyle(
-              fontSize: AppType.bodySize,
-              height: 1.55,
-              color: AppColors.text,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 10),
-          ...List.generate(4, (i) {
-            final selected = controller.chosen[question.id] == i;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                onTap: () => controller.select(question.id, i),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
+    // 🔴 必须自带 Obx：外层 body 的 Obx 只负责**构造**本组件，
+    // build 在自己 Element 里跑、不在那个追踪区内。chosen 的读取若放在
+    // 外面，写进去了也没人订阅 —— 症状正是「点了没反应，重进却看到选上了」。
+    return Obx(() {
+      final index = controller.today.value!.questions.indexOf(question);
+      return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
-                    color: selected
-                        ? AppColors.primary.withValues(alpha: 0.08)
-                        : AppColors.background,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    border: Border.all(
-                      color: selected
-                          ? AppColors.primary
-                          : AppColors.border,
-                      width: selected ? 1.5 : 1,
+                    color: AppColors.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Text(
+                    '第 ${index + 1} 题',
+                    style: const TextStyle(
+                      fontSize: AppType.captionSize,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primaryText,
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 22,
-                        height: 22,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: selected
-                              ? AppColors.primary
-                              : AppColors.border,
-                        ),
-                        child: Text(
-                          String.fromCharCode(65 + i),
-                          style: TextStyle(
-                            fontSize: AppType.captionSize,
-                            fontWeight: FontWeight.w700,
+                ),
+                const SizedBox(width: 6),
+                _TierTag(tier: question.tier),
+              ],
+            ),
+            const SizedBox(height: 10),
+            MathText(
+              question.stem,
+              style: const TextStyle(
+                fontSize: AppType.bodySize,
+                height: 1.55,
+                color: AppColors.text,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 10),
+            ...List.generate(4, (i) {
+              final selected = controller.chosen[question.id] == i;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  onTap: () => controller.select(question.id, i),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? AppColors.primary.withValues(alpha: 0.08)
+                          : AppColors.background,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      border: Border.all(
+                        color: selected
+                            ? AppColors.primary
+                            : AppColors.border,
+                        width: selected ? 1.5 : 1,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 22,
+                          height: 22,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
                             color: selected
-                                ? Colors.white
-                                : AppColors.textMuted,
+                                ? AppColors.primary
+                                : AppColors.border,
+                          ),
+                          child: Text(
+                            String.fromCharCode(65 + i),
+                            style: TextStyle(
+                              fontSize: AppType.captionSize,
+                              fontWeight: FontWeight.w700,
+                              color: selected
+                                  ? Colors.white
+                                  : AppColors.textMuted,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: MathText(
-                          question.options[i],
-                          style: TextStyle(
-                            fontSize: AppType.bodySize,
-                            height: 1.4,
-                            color: selected
-                                ? AppColors.primaryDark
-                                : AppColors.text,
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: MathText(
+                            question.options[i],
+                            style: TextStyle(
+                              fontSize: AppType.bodySize,
+                              height: 1.4,
+                              color: selected
+                                  ? AppColors.primaryDark
+                                  : AppColors.text,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          }),
-        ],
-      ),
-    );
+              );
+            }),
+          ],
+        ),
+      );
+    });
   }
 }
 
@@ -481,60 +486,64 @@ class _SubmitBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = controller.today.value?.questions.length ?? 0;
-    final done = controller.answeredCount;
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-        decoration: const BoxDecoration(
-          color: AppColors.card,
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                    child: LinearProgressIndicator(
-                      value: total == 0 ? 0 : done / total,
-                      minHeight: 7,
-                      backgroundColor: AppColors.border,
-                      valueColor: AlwaysStoppedAnimation(
-                        done == total ? AppColors.success : AppColors.primary,
+    // 🔴 同 _QuestionCard：进度与「已答 x/6」读的是 chosen，必须自己订阅，
+    // 否则选项变色了底部计数却不动（或反过来都不动）。
+    return Obx(() {
+      final total = controller.today.value?.questions.length ?? 0;
+      final done = controller.answeredCount;
+      return SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          decoration: const BoxDecoration(
+            color: AppColors.card,
+            border: Border(top: BorderSide(color: AppColors.border)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      child: LinearProgressIndicator(
+                        value: total == 0 ? 0 : done / total,
+                        minHeight: 7,
+                        backgroundColor: AppColors.border,
+                        valueColor: AlwaysStoppedAnimation(
+                          done == total ? AppColors.success : AppColors.primary,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  '已答 $done/$total',
-                  style: const TextStyle(
-                    fontSize: AppType.labelSize,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textMuted,
+                  const SizedBox(width: 10),
+                  Text(
+                    '已答 $done/$total',
+                    style: const TextStyle(
+                      fontSize: AppType.labelSize,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMuted,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: done == total ? () => _submit(context) : null,
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                child: const Text('提交，看解析'),
+                ],
               ),
-            ),
-          ],
-        ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: done == total ? () => _submit(context) : null,
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  child: const Text('提交，看解析'),
+                ),
+              ),
+            ],
+          ),
       ),
-    );
+      );
+    });
   }
 
   Future<void> _submit(BuildContext context) async {
