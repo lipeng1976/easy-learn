@@ -79,7 +79,7 @@ class ReadAloudLog {
   /// 有没有任何一端能播：本地文件在，或服务端有键。
   bool get hasAudio => audioPath.isNotEmpty || remoteKey.isNotEmpty;
 
-  /// 家长设置的「3 分钟档」基础分；云端按 `durationSec` 复算最终分。
+  /// 家长设置的「1 分钟档」基础分；云端按 `durationSec` 复算最终分。
   ///
   /// ⚠️ 与 [points] 不是一回事：传错会把 5 分当基础分再乘 4 倍。
   final int basePoints;

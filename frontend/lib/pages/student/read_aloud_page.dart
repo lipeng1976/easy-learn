@@ -168,7 +168,7 @@ class _ReadAloudPageState extends State<ReadAloudPage> {
                   style: const TextStyle(fontSize: AppType.displaySize, fontWeight: FontWeight.w700),
                 )),
             const SizedBox(height: 4),
-            const Text('满 3 分钟起计分，5 分钟 2 倍，10 分钟 4 倍',
+            const Text('满 1 分钟起计分，5 分钟 2 倍，10 分钟 4 倍',
                 style: TextStyle(fontSize: AppType.labelSize, color: Colors.grey)),
             const SizedBox(height: 16),
             Obx(() => c.busy.value

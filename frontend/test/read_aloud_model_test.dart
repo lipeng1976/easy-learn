@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:easy_learn_app/models/point_model.dart';
 import 'package:easy_learn_app/models/read_aloud_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -187,6 +189,31 @@ void main() {
       // 服务端 attachments.js 的 MIME_EXT 里 audio/mp4 → .m4a。
       // 声明成 audio/aac 也能过白名单，但落盘扩展名会变 .aac 而字节是 m4a 容器。
       expect(kReadAloudAudioMime, 'audio/mp4');
+    });
+  });
+
+  group('录音面板提示文案 = 阶梯常量', () {
+    // 2026-12-20：功能 12-11 就从 3 分钟改成 1 分钟了，但这句 const Text
+    // 是写死的中文，没进任何判据 —— 于是界面一直挂着「满 3 分钟起计分」。
+    // 判据必须**从常量反推期望值**，不能写死「1 分钟」：
+    // 否则下次改阶梯又漏改文案，写死的判据照样绿。
+    final pageSrc = File('lib/pages/student/read_aloud_page.dart').readAsStringSync();
+
+    test('起计分门槛与 kReadAloudTiers 第一档一致', () {
+      final m = RegExp(r'满 (\d+) 分钟起计分').firstMatch(pageSrc);
+      expect(m, isNotNull, reason: '录音面板必须显示起计分门槛提示');
+      final shownMinutes = int.parse(m!.group(1)!);
+      final expectedMinutes = kReadAloudTiers.first.seconds ~/ 60;
+      expect(shownMinutes, expectedMinutes,
+          reason: '页面写「满 $shownMinutes 分钟」，但最低档是 ${kReadAloudTiers.first.seconds} 秒（$expectedMinutes 分钟）');
+    });
+
+    test('高倍档提示与 kReadAloudTiers 其余档一致', () {
+      for (final tier in kReadAloudTiers.skip(1)) {
+        final minutes = tier.seconds ~/ 60;
+        expect(pageSrc, contains('$minutes 分钟 ${tier.multiplier} 倍'),
+            reason: '阶梯 ${tier.seconds}秒→${tier.multiplier}倍 没在提示里正确显示');
+      }
     });
   });
 }
