@@ -64,6 +64,28 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // 与下方 packaging.resources.excludes 一起把产物锁在 arm64-v8a。
+        // 注意：AGP 9.1 下仅这个 ndk.abiFilters 拦不住插件 AAR 自带的 .so。
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
+    }
+
+    // libmpv（media_kit_libs_android_video）等插件 AAR 自带三个 ABI 的 .so；
+    // `--target-platform=android-arm64` 只限制 Flutter 引擎和 Dart AOT，
+    // AGP 9.1 的 ndk.abiFilters 与 resources.excludes 都拦不住 AAR 里的 .so ——
+    // 必须在 MergeNativeLibs 的 jniLibs.excludes 阶段排除，否则 APK 118MB
+    // （arm64 约 42MB）。列出几种匹配基准是刻意的，均不会命中 arm64-v8a。
+    packaging {
+        jniLibs {
+            excludes += listOf(
+                "lib/armeabi-v7a/**", "armeabi-v7a/**", "**/armeabi-v7a/**",
+                "lib/x86/**", "x86/**", "**/x86/**",
+                "lib/x86_64/**", "x86_64/**", "**/x86_64/**",
+                "lib/mips/**", "mips/**", "**/mips/**",
+                "lib/mips64/**", "mips64/**", "**/mips64/**",
+            )
+        }
     }
 
     signingConfigs {
