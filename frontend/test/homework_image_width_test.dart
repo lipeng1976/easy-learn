@@ -33,6 +33,9 @@ class _CapturingApi extends DataApiClient {
   Future<Uint8List> downloadBytes(
     String path, {
     Map<String, Object?>? query,
+    String accept = 'image/*',
+    Duration? timeout,
+    String what = '照片',
   }) async {
     queries.add(Map<String, Object?>.from(query ?? const {}));
     return payload;
@@ -47,6 +50,9 @@ class _FlakyCapturingApi extends _CapturingApi {
   Future<Uint8List> downloadBytes(
     String path, {
     Map<String, Object?>? query,
+    String accept = 'image/*',
+    Duration? timeout,
+    String what = '照片',
   }) async {
     queries.add(Map<String, Object?>.from(query ?? const {}));
     if (queries.length <= failUntil) {
@@ -70,6 +76,9 @@ class _PngBytesApi extends _CapturingApi {
   Future<Uint8List> downloadBytes(
     String path, {
     Map<String, Object?>? query,
+    String accept = 'image/*',
+    Duration? timeout,
+    String what = '照片',
   }) async {
     queries.add(Map<String, Object?>.from(query ?? const {}));
     return png;

@@ -72,17 +72,20 @@ void main() {
         '/boost-workout', '/boost-plan', '/classroom',
         // 12-14 二次决策：「我的 > 设置」聚合页
         '/settings',
+        // 12-25 萌宠从个人信息页独立出来：「我的」tab 的单独菜单
+        '/pet-center',
       };
-      expect(routes.length, 32);
+      expect(routes.length, 33);
       expect(routes.difference(expected), isEmpty,
           reason: '出现了清单外的路由，先确认是不是该进清单');
       expect(expected.difference(routes), isEmpty, reason: '有路由被删了');
-      // 新增四条必须和别的受保护页面一样挂守卫。
+      // 新增五条必须和别的受保护页面一样挂守卫。
       for (final r in [
         '/boost-workout',
         '/boost-plan',
         '/classroom',
         '/settings',
+        '/pet-center',
       ]) {
         final i = src.indexOf("name: '$r'");
         expect(i, greaterThan(-1), reason: '$r 不见了');
@@ -128,9 +131,17 @@ void main() {
           reason: '班级页（公告/发布/接收）不能丢');
       expect(me.contains("Get.toNamed('/classroom')"), isTrue);
       // 顶栏收进来的四个图标，在「我的」页必须各有一个入口。
-      for (final route in ['/profile', '/binding', '/chat', '/help']) {
+      // 2026-12-25 起「萌宠」也长在「我的」tab（与个人信息并列），
+      // 入口从个人信息页搬到了这里 —— 判据同步钉住。
+      for (final route in [
+        '/profile',
+        '/binding',
+        '/chat',
+        '/help',
+        '/pet-center',
+      ]) {
         expect(me.contains("Get.toNamed('$route')"), isTrue,
-            reason: '顶栏 5→2 后 $route 没有落点');
+            reason: '$route 在「我的」页没有落点');
       }
       expect(read('lib/pages/student/student_home_page.dart')
               .contains("Get.toNamed('/binding')"), isFalse,

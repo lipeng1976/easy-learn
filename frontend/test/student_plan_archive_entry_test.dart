@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:easy_learn_app/controllers/auth_controller.dart';
+import 'package:easy_learn_app/controllers/read_aloud_controller.dart';
 import 'package:easy_learn_app/controllers/student_controller.dart';
 import 'package:easy_learn_app/models/study_plan_model.dart';
 import 'package:easy_learn_app/models/user_model.dart';
@@ -56,6 +57,35 @@ WorkoutPlan workout(String id, String title, {required bool active}) =>
       isActive: active,
       studentId: 'stu_001',
     );
+
+/// 让「朗读打卡」卡不碰真库：`load()` 被覆盖成空实现，`logs` 保持空。
+///
+/// [ReadAloudCard] 的 initState 走 `Get.isRegistered` 分支：先 `Get.put`
+/// 一个子类，卡片就会用它。真 [ReadAloudController.load] 会走
+/// `queryReadAloudLogs` → sqflite，假时钟下给事务锁挂一颗 10 秒 Timer；
+/// 不 stub 掉它，本文件会在全量套件的高并发负载下以「A Timer is still
+/// pending」收场（单跑却全绿 —— 症状跟被测内容毫无关系，先被它骗过一轮）。
+class _StubReadAloudController extends ReadAloudController {
+  _StubReadAloudController();
+
+  @override
+  Future<void> load() async {
+    error.value = '';
+    notice.value = '';
+  }
+}
+
+/// 注册本文件里三张会读库的卡的无 I/O 替身。
+///
+/// 三张卡都走 `Get.isRegistered` 分支，[pumpBoost] 在 `pumpWidget` 之前
+/// 把它们 put 好，页面挂载时就用桩、不连真库。
+void _registerCardStubs() {
+  // 朗读卡：覆盖 load() 不碰库。
+  Get.put<ReadAloudController>(_StubReadAloudController());
+  // 概念训练卡 + 单词卡：桩实现（见 helpers/db_test_helper.dart）。
+  registerStubDrillController();
+  registerStubWordDrillController();
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -180,6 +210,11 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+
+    // 三张会读库的卡都走 Get.isRegistered 分支：先 put 好无 I/O 的替身，
+    // 页面挂载时就用桩、不连真库（见 [_registerCardStubs]）。
+    _registerCardStubs();
+
     await tester.pumpWidget(
       const GetMaterialApp(
         home: Scaffold(body: PlanTab(showWorkoutEntry: true)),
@@ -193,7 +228,26 @@ void main() {
       );
       await tester.pump();
     }
-    configure?.call(Get.find<StudentController>());
+
+    // StudentController.loadData 在 onInit 里是 fire-and-forget：上面那几轮
+    // 80ms 未必等得到它。sqflite 的事务锁 Timer（database_mixin 的
+    // txnSynchronized，10 秒）只能被假时钟推进烧掉 —— runAsync 不会取消
+    // 已在 fakeAsync 下创建的 Timer，「再发一股 loadData」也救不了第一股
+    // 挂上的 Timer（queryWishes 那条就是实例）。兜底办法是推进假时钟，
+    // 与 focus_quick_checkin_test 的 settleDbTimers 同款双保险。
+    // configure 仍须放在这之后：loadData 尾段会异步重写 studyPlans /
+    // workoutPlans，先注入会被种子静默覆盖。
+    final student = Get.find<StudentController>();
+    for (var i = 0; i < 4; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 80)),
+      );
+      await tester.pump();
+    }
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pump();
+
+    configure?.call(student);
     await tester.pump();
   }
 

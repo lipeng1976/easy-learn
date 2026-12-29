@@ -56,6 +56,9 @@ class _FakeApi extends DataApiClient {
   Future<Uint8List> downloadBytes(
     String path, {
     Map<String, Object?>? query,
+    String accept = 'image/*',
+    Duration? timeout,
+    String what = '照片',
   }) async {
     downloads++;
     final id = (query?['id'] as String?) ?? '';

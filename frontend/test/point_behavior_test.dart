@@ -301,11 +301,19 @@ void main() {
   test('源码契约：DB 版本三处同步，v33 行为表仍可升级建设', () {
     final source =
         File('lib/services/local_database_service.dart').readAsStringSync();
-    // v35 = 朗读打卡允许多条（撤掉唯一索引）。版本号跟着最新迁移走，
-    // 写死旧版本会让每次正常升版都误报。
-    expect(source.contains('version: 35,'), isTrue);
+    // v40 = 宠物数据清空（本地 SQLite 的 pet_state / pet_ledger 升级清掉，
+    // 云上重建）。版本号跟着最新迁移走，写死旧版本会让每次正常升版都误报。
+    expect(source.contains('version: 40,'), isTrue);
     expect(source.contains('if (oldVersion < 33)'), isTrue);
     expect(source.contains('if (oldVersion < 34)'), isTrue);
+    expect(source.contains('if (oldVersion < 37)'), isTrue,
+        reason: 'v37 多萌宠迁移必须在升级分支里');
+    expect(source.contains('if (oldVersion < 38)'), isTrue,
+        reason: 'v38 lastBonusDay 补列必须在升级分支里');
+    expect(source.contains('if (oldVersion < 39)'), isTrue,
+        reason: 'v39 宠物正名迁移必须在升级分支里');
+    expect(source.contains('if (oldVersion < 40)'), isTrue,
+        reason: 'v40 宠物本地缓存清空必须在升级分支里');
     // 历史事实：point_behavior 只写在 onUpgrade（IF NOT EXISTS）里，
     // onCreate 那份一直缺着。这是早先遗留，本次朗读打卡不动它。
     // 判据如实反映现状，不再断言一个不存在的 onCreate DDL。
@@ -319,6 +327,12 @@ void main() {
       source.contains('_createReadAloudTables(db)'),
       isTrue,
       reason: '朗读表必须两处共用同一份 DDL',
+    );
+    // 萌宠表同理：onCreate 与 onUpgrade 共用 _createPetTables 一份 DDL。
+    expect(
+      source.contains('_createPetTables(db)'),
+      isTrue,
+      reason: '萌宠表必须两处共用同一份 DDL',
     );
   });
 }

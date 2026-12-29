@@ -384,7 +384,7 @@ if (dryRun) {
   say('════ --dry-run：跳过 flutter ════');
   say('  将要执行的参数：');
   say(
-    '    flutter build apk --release --no-tree-shake-icons --no-pub ' +
+    '    flutter build apk --release --no-tree-shake-icons --no-pub --target-platform=android-arm64 ' +
       `--dart-define=DATA_API_BASE_URL=${dataUrl} ` +
       `--dart-define=DATA_API_FALLBACK_URLS=${fallbackDataUrls.join(',')} ` +
       `--dart-define=AI_BASE_URL=${aiUrl} ` +
@@ -426,10 +426,15 @@ if (pubCode !== 0) {
 }
 say('  ✓ 依赖齐全');
 
+// 只打 arm64-v8a：libmpv 软解内核在三个 ABI 各占 12~16MB，
+// 全 ABI 包 118MB，收窄后约 42MB（远低于 90MB 目标），且不动 versionCode，
+// 可直接覆盖安装上一版。真机为 64 位安卓/鸿蒙容器，arm64-v8a 即可覆盖。
+const TARGET_ABI = 'arm64-v8a';
 const args = [
   'build', 'apk', '--release',
   '--no-tree-shake-icons',
   '--no-pub',
+  '--target-platform=android-arm64',
   '--dart-define=DATA_API_BASE_URL=' + dataUrl,
   // 备选地址：同一后端的另一条网络路径。为空时客户端解析成空列表 = 不探测。
   '--dart-define=DATA_API_FALLBACK_URLS=' + fallbackDataUrls.join(','),
@@ -481,6 +486,19 @@ if (v1Entries.length === 0 || !hasV2Block) {
   );
 }
 
+// 判据：**包里**只能有目标 ABI 的原生库。
+// 只传 `--target-platform=android-arm64` 不够保险：Flutter/AGP 缓存或参数被忽略时
+// 会静默打出全 ABI 包（libmpv 三份直接把体积顶到 118MB），到装机才发现。
+const abis = [...new Set(
+  zipNames(apkBuf)
+    .filter((n) => n.startsWith('lib/') && n.split('/').length >= 3)
+    .map((n) => n.split('/')[1]),
+)].sort();
+if (abis.length !== 1 || abis[0] !== TARGET_ABI) {
+  die(`APK 里的 ABI 不是纯 ${TARGET_ABI}（实际：${abis.join(', ') || '无'}）。\n` +
+      '    检查 flutter build 是否带 --target-platform=android-arm64，以及 Gradle 缓存的 abiFilters。');
+}
+
 // 判据：**包里**那张图标得是绿的。
 // 只验仓库里的 PNG 不够 —— 资源合并/缓存都可能让 APK 沿用上一版的图标，
 // 而那种失败是安静的：装上去才发现「两个 App 长得一样」。
@@ -517,6 +535,7 @@ say('');
 say('════ ⑥ 产物 ════');
 say('  ' + apk);
 say('  大小：' + (bytes / 1024 / 1024).toFixed(1) + ' MB');
+say('  ABI：' + abis.join(', '));
 say('  sha256：' + sha);
 say('  连的服务：' + dataUrl + '  /  ' + aiUrl);
 if (pkgIcon) say(`  图标：${pkgIcon.count}/${pkgIcon.total} 张启动图标为绿色系（${pkgIcon.entry} 采样 rgb=${pkgIcon.rgb}）✓`);

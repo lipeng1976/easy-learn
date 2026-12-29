@@ -38,12 +38,32 @@ List<String> dartFiles() {
 /// - design/ 是 token 定义本身；
 /// - subject_colors.dart 的学科色值虫子已调过，规格说值不动；
 /// - focus_timer_page.dart 的深色计时器是独立场景（规格只保留 40 号字档）；
-/// - PDF 用 pdf 包自己的排版体系，不跟 UI 字阶混。
+/// - PDF 用 pdf 包自己的排版体系，不跟 UI 字阶混；
+/// - lib/pet/ 是宠物模块，走 `lib/pet/theme/pet_theme.dart` 自己的
+///   PetType / PetRadius / PetTheme 色板（见其类注释）。豁免的理由与
+///   focus_timer 同构：儿童向的 9~18 号字与 ≥56dp 触控在
+///   AppType（11/12/14/18/24/32）里对不上档，硬套会改变视觉。
+///   ⚠️ 豁免的是「不跟主工程档位」，不是「可以随便写裸值」——
+///   裸值仍收在 pet_theme.dart 一处，见下方『宠物模块』分组判据。
 bool isExempt(String path) =>
     path.startsWith('lib/design/') ||
+    path.startsWith('lib/pet/') ||
     path == 'lib/constants/subject_colors.dart' ||
     path == 'lib/pages/student/focus_timer_page.dart' ||
     path == 'lib/services/review_paper_pdf.dart';
+
+/// `lib/pet/` 的裸值真值清单。
+///
+/// 主工程扫全 `lib/` 时，pet 目录整体豁免 —— 但豁免只免「跟主工程
+/// 档位对不上」这件事，不免「同一个值在 pet 内部长第二份」。
+/// 所以这里反向断言：pet 的六个页面/组件文件里，
+/// 裸 fontSize / 裸 hex / 裸圆角必须是 0，值只允许出现在
+/// `lib/pet/theme/pet_theme.dart`。否则主工程那条判据在 pet 里
+/// 名义上豁免、实际继续漂移 —— 正是它要防的那种假绿。
+List<String> petUiFiles() => dartFiles()
+    .where((p) => p.startsWith('lib/pet/'))
+    .where((p) => !p.endsWith('theme/pet_theme.dart'))
+    .toList();
 
 // Flutter 新版 Color.r/g/b 已经是 0..1 的 double，不再是 0..255 的 int。
 double _channel(double s) {
@@ -87,6 +107,37 @@ void main() {
           reason: '色值只能走 AppPalette；裸 hex 会重新长出第二套色板: $badHex');
       expect(badRadius, isEmpty,
           reason: '圆角只能走 AppRadius 五级: $badRadius');
+    });
+
+    test('宠物模块的裸值只长在 pet_theme.dart 一处', () {
+      // 反向判据：lib/pet/ 被上面的 isExempt 豁免了主工程档位，
+      // 但豁免不等于放开手。同一个裸值在 pet 内部长第二份，
+      // 就是这条判据要拦的假绿。
+      final badFontSize = <String>[];
+      final badHex = <String>[];
+      final badRadius = <String>[];
+      for (final path in petUiFiles()) {
+        final src = read(path);
+        if (RegExp(r'fontSize\s*:\s*\d').hasMatch(src)) badFontSize.add(path);
+        if (RegExp(r'Color\(0xFF[0-9A-Fa-f]{6}\)').hasMatch(src)) {
+          badHex.add(path);
+        }
+        if (RegExp(r'BorderRadius\.circular\(\d+\)').hasMatch(src)) {
+          badRadius.add(path);
+        }
+      }
+      expect(badFontSize, isEmpty,
+          reason: '宠物字号只能走 PetType：$badFontSize');
+      expect(badHex, isEmpty,
+          reason: '宠物色值只能走 PetTheme：$badHex');
+      expect(badRadius, isEmpty,
+          reason: '宠物圆角只能走 PetRadius：$badRadius');
+      // 正面：真值文件必须自己带着这三套档位，否则上面三条恒真。
+      final theme = read('lib/pet/theme/pet_theme.dart');
+      expect(RegExp(r'fontSize\s*:\s*\d').hasMatch(theme), isFalse);
+      expect(theme.contains('class PetType'), isTrue);
+      expect(theme.contains('class PetRadius'), isTrue);
+      expect(theme.contains('Color(0xFF'), isTrue);
     });
 
     test('AppColors 是转发层，不自带色值', () {

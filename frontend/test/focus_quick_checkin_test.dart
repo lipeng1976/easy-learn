@@ -96,11 +96,18 @@ void main() {
   /// `Timer` 也就一直挂着，测试以「A Timer is still pending」收场。
   /// 推进假时钟能把定时器烧掉，但会顺带打出「database has been locked for 10s」；
   /// 让 I/O 真的完成才是干净的了结。
+  ///
+  /// 50ms 在全量套件的高并发负载下偶尔不够（事务完成得慢）：先等 300ms，
+  /// 之后若事务锁的 Timer 还挂着，再推进一次假时钟把它烧掉 —— 双保险，
+  /// 保证 dispose 时树上没有 pending timer。
   Future<void> settleDbTimers(WidgetTester tester) async {
     await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
     );
     await tester.pump();
+    // 双保险：事务锁的 10 秒 Timer 若仍挂着（高负载下 300ms 没跑完 I/O），
+    // 推进假时钟烧掉它。pump(Duration) 只影响 fake clock，不产生真实等待。
+    await tester.pump(const Duration(seconds: 11));
   }
 
   Future<void> pumpPlan(WidgetTester tester) async {

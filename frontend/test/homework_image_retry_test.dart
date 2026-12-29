@@ -33,6 +33,9 @@ class _FlakyApi extends DataApiClient {
   Future<Uint8List> downloadBytes(
     String path, {
     Map<String, Object?>? query,
+    String accept = 'image/*',
+    Duration? timeout,
+    String what = '照片',
   }) async {
     calls++;
     if (calls <= failUntil) {
@@ -112,6 +115,9 @@ class _AlwaysNotOnServerApi extends DataApiClient {
   Future<Uint8List> downloadBytes(
     String path, {
     Map<String, Object?>? query,
+    String accept = 'image/*',
+    Duration? timeout,
+    String what = '照片',
   }) async {
     calls++;
     throw DataApiException(
