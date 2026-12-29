@@ -22,6 +22,7 @@ import 'parent_controller.dart';
 import 'point_controller.dart';
 import 'read_aloud_controller.dart';
 import 'reading_controller.dart';
+import '../pet/widgets/pet_entry_cards.dart';
 
 class AuthController extends GetxController {
   AuthController({
@@ -439,5 +440,11 @@ class AuthController extends GetxController {
     if (Get.isRegistered<AiObserveController>()) {
       Get.find<AiObserveController>().resetForAccountSwitch();
     }
+    // 宠物模块也是账号级状态：猫、亲密度、鱼干余额、今日兑换额度。
+    // 不清的话换账号会看到上一只猫 —— 与 PointController 同一条理由。
+    // 这里只清内容不销毁实例（同上，实测删不掉），新账号进个人信息页时
+    // 由 `PetEntryCards._ensureAndBuild` 检测账本为空并重新 init()。
+    // 见 pet/widgets/pet_entry_cards.dart。
+    resetPetModulesForAccountSwitch();
   }
 }

@@ -1075,27 +1075,50 @@ class DataApiClient {
   ///
   /// 刻意不按 `content-type` 猜：猜错的表现是「图片被当成错误」或者
   /// 「错误被当成图片喂给图像解码器」，两种都很难从症状反推原因。
+  /// 取一段 raw 字节（照片 / 技能视频共用）。
+  ///
+  /// ## 三个可选参数都是为了让**错误信息说的是它真正读的东西**
+  ///
+  /// 2026-12-27 技能视频上服务端（047）时参数化的。此前这里写死
+  /// `accept: image/*`、`config.imageTimeout`、以及三句「照片」文案 ——
+  /// 于是「读取技能视频超时（20 秒）」这种话会出现在日志里，
+  /// 而它读的根本不是照片、超时也不止 20 秒。
+  ///
+  /// · [accept]：内容协商。照片是 `image/*`，视频是 `video/mp4`。
+  ///   写错不会报错，只会让服务端按另一类内容处理。
+  /// · [timeout]：默认 [DataConfig.imageTimeout]。
+  ///   **视频必须显式传更长的**（2.6~5.0MB 要穿过函数计算），
+  ///   见 `HttpPetCloudApi.downloadSkillVideo`。
+  /// · [what]：只影响异常文案里的名词。
+  ///
+  /// ⚠️ 参数化之后**默认值仍是照片那一套**，既有两个调用点
+  /// （`homework_image_viewer.dart` 与 `http_read_aloud_repository.dart`）
+  /// 零改动、行为不变。
   Future<Uint8List> downloadBytes(
     String path, {
     Map<String, Object?>? query,
+    String accept = 'image/*',
+    Duration? timeout,
+    String what = '照片',
   }) async {
     final uri = _uriFor(path, query);
+    final limit = timeout ?? config.imageTimeout;
     final token = session.token;
     http.Response response;
     try {
       response = await _http
           .get(uri, headers: {
-            'accept': 'image/*',
+            'accept': accept,
             if (token != null && token.isNotEmpty) 'authorization': 'Bearer $token',
           })
-          .timeout(config.imageTimeout);
+          .timeout(limit);
     } on TimeoutException {
       throw DataApiException(
         code: 'timeout',
-        message: '读取照片超时（${config.imageTimeout.inSeconds} 秒，$uri）',
+        message: '读取$what超时（${limit.inSeconds} 秒，$uri）',
       );
     } catch (e) {
-      throw DataApiException(code: 'network', message: '读取照片时连不上数据服务（$uri）：$e');
+      throw DataApiException(code: 'network', message: '读取$what时连不上数据服务（$uri）：$e');
     }
 
     if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
@@ -1103,10 +1126,10 @@ class DataApiClient {
     }
     // 非 200：一定是信封，交给它抛（`details.reason` 这样才能带出来）。
     await _unwrap(response, uri);
-    // 走到这里说明服务端回了 `{ok:true}` —— 那不是照片。
+    // 走到这里说明服务端回了 `{ok:true}` —— 那不是内容本身。
     throw DataApiException(
       code: 'bad_response',
-      message: '数据服务没有返回照片内容（HTTP ${response.statusCode}）',
+      message: '数据服务没有返回$what内容（HTTP ${response.statusCode}）',
       status: response.statusCode,
     );
   }

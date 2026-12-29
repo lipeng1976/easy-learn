@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../models/checkin_models.dart';
 import '../models/point_model.dart';
+import '../pet/publishers.dart';
 import '../repositories/checkin_repository.dart';
 import '../services/data_api_client.dart';
 import '../services/database_service.dart';
@@ -35,6 +36,10 @@ class CheckinRun {
   final syncError = RxnString();
   final syncConflict = RxBool(false);
   final busy = RxBool(false);
+
+  /// 本次会话里是否**刚交卷**（由 [CheckinController.submit] 置位）。
+  /// 结算演出据此等本份卷的 CheckIn 事件到位后再爬出；打开的旧卷为 false。
+  bool justSubmitted = false;
 
   bool get submitted => result.value != null;
   int get answeredCount => picked.length;
@@ -252,6 +257,8 @@ class CheckinController extends GetxController {
       doneHasMore.value = pages[1].hasMore;
       await summaries;
       _syncEntryState(studentId);
+      // 断签委屈：只在读成功后判断，失败路径（catch）不该让宠物先难过。
+      _publishPetStreakIfBroken();
     } on DataApiException catch (e) {
       error.value = e.userMessage;
     } finally {
@@ -419,6 +426,7 @@ class CheckinController extends GetxController {
       // 才能让「昨天出题、今天做完」的那份进今天的框。
       submittedAt: _clock(),
     );
+    run.justSubmitted = true;
 
     try {
       return await _store(run);
@@ -477,6 +485,18 @@ class CheckinController extends GetxController {
       // 「+5」而库里根本没有这份卷，家长端的账本也对不上任何一次练习。
       // 分与卷用同一个 quizId 做幂等键，所以重试存档不会重复记账。
       await _awardCheckinPoints(run);
+      // 宠物事件（§9.1 单向只读）：也在存档成功之后发 —— 与积分同一条理由，
+      // 卷没存上时不该有「打卡成功」的反应。发布器自带守卫：没进过宠物页
+      // （PetEventBus 未注册）时静默返回，未领养时 PetController 首行 return，
+      // 两条守卫叠加就是「未领养 = 一切如常」的结构性保证。
+      //
+      // 与 [_awardCheckinPoints] 同款：失败只留一条 debug 日志，
+      // 交卷本身照常成功。
+      try {
+        await _publishPetCheckin(run);
+      } catch (e) {
+        debugPrint('宠物打卡事件发布失败（不影响交卷）：$e');
+      }
       return true;
     } on DataApiException catch (e) {
       // 404 = 手里这份卷已经不在了（家长重新出题后服务端换新 id，
@@ -541,6 +561,91 @@ class CheckinController extends GetxController {
     } catch (e) {
       debugPrint('每日练习记账失败（不影响交卷）：$e');
     }
+  }
+
+  /// 交卷成功后向宠物模块广播一条 [CheckIn]（§9.1 单向只读事件）。
+  ///
+  /// 全对的判据用**服务端存档那份**（与 [_awardCheckinPoints] 同一条约定：
+  /// 两边冲突时以服务端为准，积分与宠物反应不能各立一套）。
+  ///
+  /// 连续天数（streakDays）的口径见 [_computeStreakDays]；整段包在
+  /// [publishCheckInEvent] 的守卫与 try/catch 里 —— 宠物没上线或宠物侧
+  /// 出问题，都不该让已经存好的卷变成一次失败。
+  Future<void> _publishPetCheckin(CheckinRun run) async {
+    final result = run.result.value;
+    if (result == null) return;
+    final quiz = run.quiz.value;
+    if (quiz.studentId.isEmpty) return;
+    final allCorrect = result.total > 0 && result.score == result.total;
+    final streak = await _computeStreakDays();
+    // quizId 随事件携带：宠物侧发奖防重键的来源（同一份卷只发一次，
+    // 与 [_awardCheckinPoints] 的 checkinKey 同一条幂等口径）。
+    publishCheckInEvent(
+      streakDays: streak,
+      allCorrect: allCorrect,
+      quizId: result.quizId,
+      wrongCount: (result.total - result.score).clamp(0, result.total),
+    );
+  }
+
+  /// 断签时向宠物模块广播一条 [StreakChanged]（§9.1 单向只读事件）。
+  ///
+  /// ## 口径：漏了至少一整个自然日才算断签
+  ///
+  /// 取「已完成」里**最近一次交卷日**（[doneRuns] 按交卷时间倒序，第一页
+  /// 必含最新那条），与昨天比：早于昨天 ⇒ 昨天一整天没有完成记录 ⇒ 委屈。
+  /// 昨天或今天交过都不发 —— 当天早上还没打卡不会立刻被判委屈。
+  ///
+  /// 新用户/没有任何完成记录时不发：一进门就委屈是错的。
+  /// 失败只留 debug 日志（与 [_publishPetCheckin] 同款）；发布器自带守卫，
+  /// 未注册宠物模块/未领养时静默无副作用。
+  void _publishPetStreakIfBroken() {
+    try {
+      String? latest;
+      for (final run in doneRuns) {
+        final result = run.result.value;
+        if (result == null) continue;
+        final key = checkinDoneDateKey(run.quiz.value, result);
+        if (latest == null || key.compareTo(latest) > 0) latest = key;
+      }
+      if (latest == null) return;
+      final now = _clock();
+      // 用日期构造而不是减 24h：跨月/跨年由 DateTime 自己归一。
+      final yesterday = checkinDateKey(DateTime(now.year, now.month, now.day - 1));
+      if (latest.compareTo(yesterday) >= 0) return;
+      publishStreakChanged(streakDays: 0, broken: true);
+    } catch (e) {
+      debugPrint('宠物断签事件发布失败（不影响打卡加载）：$e');
+    }
+  }
+
+  /// 推算「连续学习天数」的近似值：交卷日当天已完成的份数。
+  ///
+  /// ## 为什么不是「今天 / 昨天 / 前天」那种日历连续口径
+  ///
+  /// 主工程没有现成的 streak 字段（打卡只有按天分组的记录，
+  /// `word_drill` / `drill` 那套连续是另一条链路）。宠物语境里
+  /// streakDays 要的是一个「连续学习」的数，与「今天做了几份」同义，
+  /// 而不是严格的日历连续 —— 这里取**当天已完成份数**作为近似，
+  /// 宁少勿多：宁可把宠物说的「连续 N 天」说小，也不说大。
+  ///
+  /// ## 数据源：只数内存
+  ///
+  /// 刚交完卷，[doneRuns] 的第一条就是这份（[_promoteToDone] 刚把它
+  /// 插到顶部）。doneRuns 只有已加载的一页，跨页时会少算 —— 那正是
+  /// 「宁少勿多」允许的方向，所以这里**不再查服务端**：交卷路径上
+  /// 多一个可能超时的请求，换来的只是一个更大的数，不值。
+  Future<int> _computeStreakDays() async {
+    final today = checkinDateKey(_clock());
+    final todayIds = <String>{};
+    for (final run in doneRuns) {
+      final result = run.result.value;
+      if (result == null) continue;
+      if (checkinDoneDateKey(run.quiz.value, result) == today) {
+        todayIds.add(run.quiz.value.id);
+      }
+    }
+    return todayIds.length;
   }
 
   /// 交完卷把它从 [pendingRuns] 挪到 [doneRuns] 顶部。

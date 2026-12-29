@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../controllers/read_aloud_controller.dart';
+import '../../pet/widgets/pet_checkin_overlay.dart';
 import '../../widgets/read_aloud_logs_view.dart';
 import '../../design/tokens.dart';
 
@@ -48,6 +49,16 @@ class _ReadAloudPageState extends State<ReadAloudPage> {
                     _materialSection(),
                     const SizedBox(height: 24),
                     _recorderPanel(),
+                    // 朗读打卡完成 → 和做题打卡一样，萌宠从屏幕右边缘爬出，
+                    // 用鼓励的话夸一句（朗读不看对错，语气恒为 praise）。
+                    if (c.lastSavedLogId.value.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      PetCheckInEmerge(
+                        quizId: c.lastSavedLogId.value,
+                        earnedPoints: c.lastSavedPoints.value,
+                        waitForCheckin: true,
+                      ),
+                    ],
                     if (c.error.value.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       Text(c.error.value,

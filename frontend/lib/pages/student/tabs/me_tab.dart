@@ -80,6 +80,12 @@ class MeTab extends StatelessWidget {
         // 未读份数写在副标题上，底栏「我的」图标另有红点提示。
         const StudentNotificationsEntry(),
         MeEntryTile(
+          icon: Icons.pets_rounded,
+          title: '萌宠',
+          subtitle: '领养、喂养、积分兑鱼干',
+          onTap: () => Get.toNamed('/pet-center'),
+        ),
+        MeEntryTile(
           icon: Icons.person_outline,
           title: '个人信息',
           subtitle: '资料、年级学期与兴趣爱好',

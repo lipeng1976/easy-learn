@@ -1,0 +1,520 @@
+{
+  "$schema": "猫玲薇台词库 v1（规格书 §9.5 定案，2026-12-24）",
+  "pet": "猫玲薇",
+  "version": 1,
+  "total": 76,
+  "rules": [
+    "全部硬编码，零 AI 依赖（概念稿拍板项 4）",
+    "台词必须引用记忆槽真实数据，禁止通用空话：{name}=宠物名 {streak}=连续打卡天数 {minutes}=今日复习分钟 {diff}=与昨日分钟差 {topic}=当日知识点 {wrong_type}=错题类型 {item}=上次食物",
+    "模板占位符用 {}，运行时由 PetModule 从记忆槽渲染；无数据时走同池 fallback（id 后缀 _fb）",
+    "口吻：软糯、不毒舌、不阴阳怪气（土猫部落陪伴气质）",
+    "每条 ≤ 40 字，适配气泡/通知栏"
+  ],
+  "pools": {
+    "adopt": {
+      "desc": "领养池（§9.2 领养页 + 认主仪式）",
+      "lines": [
+        {
+          "id": "adopt_1",
+          "text": "你好呀……我可以住在这里吗？",
+          "trigger": "领养页首次进入",
+          "memo": null
+        },
+        {
+          "id": "adopt_2",
+          "text": "这里好安静呀，以后就只有{name}和主人啦。",
+          "trigger": "命名确认后",
+          "memo": "name"
+        },
+        {
+          "id": "adopt_3",
+          "text": "从今以后，你就是我的主人啦！{name}，请多指教！",
+          "trigger": "认主仪式",
+          "memo": "name"
+        },
+        {
+          "id": "adopt_4",
+          "text": "谢谢你的鱼干！我会好好记着你的。",
+          "trigger": "认主仪式（首包赠礼后）",
+          "memo": null
+        },
+        {
+          "id": "adopt_5",
+          "text": "名字真好听……{name}，是主人给我的第一个礼物。",
+          "trigger": "命名确认后（二次进入）",
+          "memo": "name"
+        },
+        {
+          "id": "adopt_6",
+          "text": "我们的家，从今天开始啦。",
+          "trigger": "领养完成引导页",
+          "memo": null
+        },
+        {
+          "id": "adopt_fb",
+          "text": "你好呀，我可以住在这里吗？",
+          "trigger": "领养页 fallback",
+          "memo": null
+        }
+      ]
+    },
+    "daily": {
+      "desc": "日常池（§9.3 抚摸/喂养/惦记）",
+      "lines": [
+        {
+          "id": "daily_pet_1",
+          "text": "嘿嘿，挠挠这里……再挠一下也不是不行。",
+          "trigger": "抚摸（亲密度低）",
+          "memo": null
+        },
+        {
+          "id": "daily_pet_2",
+          "text": "主人的手好暖和呀。",
+          "trigger": "抚摸（亲密度中）",
+          "memo": null
+        },
+        {
+          "id": "daily_pet_3",
+          "text": "再摸下去，我今天就不想干活了……",
+          "trigger": "抚摸（亲密度高）",
+          "memo": null
+        },
+        {
+          "id": "daily_pet_fb",
+          "text": "呼噜呼噜……",
+          "trigger": "抚摸 fallback",
+          "memo": null
+        },
+        {
+          "id": "daily_feed_1",
+          "text": "{item}！主人最懂我了！",
+          "trigger": "首次喂鱼干",
+          "memo": "item"
+        },
+        {
+          "id": "daily_feed_2",
+          "text": "唔……又是{item}呀？前几天不是吃过嘛。",
+          "trigger": "连续 3 天喂同款（挑剔）",
+          "memo": "item"
+        },
+        {
+          "id": "daily_feed_3",
+          "text": "才不要只吃这一种！换个花样嘛。",
+          "trigger": "挑剔第 2 次",
+          "memo": null
+        },
+        {
+          "id": "daily_feed_4",
+          "text": "哼，不理你了……好啦，看在你是主人的份上。",
+          "trigger": "挑剔第 3 次（软收尾）",
+          "memo": null
+        },
+        {
+          "id": "daily_feed_5",
+          "text": "主人亲手喂的，格外好吃一点。",
+          "trigger": "喂养后（亲密度+1 反馈）",
+          "memo": null
+        },
+        {
+          "id": "daily_feed_fb",
+          "text": "好吃！谢谢主人！",
+          "trigger": "喂养 fallback",
+          "memo": null
+        },
+        {
+          "id": "daily_miss_1",
+          "text": "两小时没见，是不是把我忘了？",
+          "trigger": "定时惦记（亲密度低）",
+          "memo": null
+        },
+        {
+          "id": "daily_miss_2",
+          "text": "复习得怎么样啦？我等你好久了。",
+          "trigger": "定时惦记（亲密度中）",
+          "memo": null
+        },
+        {
+          "id": "daily_miss_3",
+          "text": "忙完记得回来坐坐呀，我泡了小鱼干茶。",
+          "trigger": "定时惦记（亲密度高）",
+          "memo": null
+        },
+        {
+          "id": "daily_miss_fb",
+          "text": "你回来啦！",
+          "trigger": "惦记 fallback",
+          "memo": null
+        },
+        {
+          "id": "daily_idle_1",
+          "text": "今天也要一起加油呀。",
+          "trigger": "打开主页（当日未复习）",
+          "memo": null
+        },
+        {
+          "id": "daily_idle_2",
+          "text": "我在想……主人今天会学什么呢？",
+          "trigger": "打开主页（当日已复习）",
+          "memo": null
+        },
+        {
+          "id": "daily_idle_3",
+          "text": "陪我看会儿窗外嘛，就一会儿。",
+          "trigger": "主页停留无操作（5 分钟）",
+          "memo": null
+        },
+        {
+          "id": "daily_idle_4",
+          "text": "主人，你的{item}好像快吃完了，要换一些吗？",
+          "trigger": "鱼干余额低于 50",
+          "memo": "item"
+        },
+        {
+          "id": "daily_idle_5",
+          "text": "今天是我陪你的第 {days} 天啦。",
+          "trigger": "主页首次进入（按领养天数）",
+          "memo": "days"
+        }
+      ]
+    },
+    "checkin": {
+      "desc": "打卡池（§9.4 结算/复述/streak）",
+      "lines": [
+        {
+          "id": "checkin_start",
+          "text": "今天也要一起加油呀！",
+          "trigger": "进入复习页顶部细条",
+          "memo": null
+        },
+        {
+          "id": "checkin_result_1",
+          "text": "今天复习了 {minutes} 分钟，比昨天多 {diff} 分钟！",
+          "trigger": "结算页（进步）",
+          "memo": "minutes,diff"
+        },
+        {
+          "id": "checkin_result_2",
+          "text": "今天复习了 {minutes} 分钟，我们慢慢来，不着急。",
+          "trigger": "结算页（持平/退步，不批评）",
+          "memo": "minutes"
+        },
+        {
+          "id": "checkin_result_fb",
+          "text": "今天辛苦啦，休息一下吧。",
+          "trigger": "结算页 fallback",
+          "memo": null
+        },
+        {
+          "id": "checkin_win_1",
+          "text": "哇——全对！主人好厉害！",
+          "trigger": "全对结算（欢呼态）",
+          "memo": null
+        },
+        {
+          "id": "checkin_win_2",
+          "text": "我学会啦！你教我的是——{topic}，对吧？",
+          "trigger": "全对 + 费曼复述开场",
+          "memo": "topic"
+        },
+        {
+          "id": "checkin_fix",
+          "text": "你说错啦，是……嗯，{topic}到底是什么来着？主人教我吧！",
+          "trigger": "学生纠正复述（亲密度+2）",
+          "memo": "topic"
+        },
+        {
+          "id": "checkin_streak_7",
+          "text": "连续{streak}天啦！我数着呢，一天都没落下！",
+          "trigger": "streak=7（庆祝）",
+          "memo": "streak"
+        },
+        {
+          "id": "checkin_streak_14",
+          "text": "{streak}天了……主人好有耐心呀，我服气。",
+          "trigger": "streak=14（庆祝）",
+          "memo": "streak"
+        },
+        {
+          "id": "checkin_streak_30",
+          "text": "{streak}天！我们是不是可以领一块「坚持徽章」？",
+          "trigger": "streak=30（庆祝）",
+          "memo": "streak"
+        },
+        {
+          "id": "checkin_streak_fb",
+          "text": "又坚持了{streak}天，我记着小本本上呢。",
+          "trigger": "streak 其他天数",
+          "memo": "streak"
+        },
+        {
+          "id": "checkin_broke",
+          "text": "断了也没关系呀……明天我还在。",
+          "trigger": "断签当天（委屈态，不批评）",
+          "memo": null
+        }
+      ]
+    },
+    "wrong": {
+      "desc": "错题池（§9.4 错题吞噬兽表现层）",
+      "lines": [
+        {
+          "id": "wrong_1",
+          "text": "这道{wrong_type}题它替你受伤了……贴个绷带，不哭哦。",
+          "trigger": "答错入错题本（绷带图标旁）",
+          "memo": "wrong_type"
+        },
+        {
+          "id": "wrong_2",
+          "text": "又是{wrong_type}呀……上次也错在这种地方呢。",
+          "trigger": "同类错题第 2 次（记忆槽）",
+          "memo": "wrong_type"
+        },
+        {
+          "id": "wrong_3",
+          "text": "没关系的，错了才是学习的开始嘛。",
+          "trigger": "错题本条目点击",
+          "memo": null
+        },
+        {
+          "id": "wrong_revive_1",
+          "text": "绷带掉下来啦！主人把它教会我了！",
+          "trigger": "错题复活成功（治愈动效）",
+          "memo": null
+        },
+        {
+          "id": "wrong_revive_2",
+          "text": "下次遇到这种{wrong_type}，我一定认得出来！",
+          "trigger": "错题复活（第二次同类）",
+          "memo": "wrong_type"
+        },
+        {
+          "id": "wrong_4",
+          "text": "错题本越来越厚了……不过每一页都是你的功劳呀。",
+          "trigger": "错题本条目 >10 条",
+          "memo": null
+        },
+        {
+          "id": "wrong_5",
+          "text": "这道题我看你会了！它已经不认识你了。",
+          "trigger": "错题连续 3 次做对",
+          "memo": null
+        },
+        {
+          "id": "wrong_fb",
+          "text": "我陪你一起改过来，好不好？",
+          "trigger": "错题池 fallback",
+          "memo": null
+        }
+      ]
+    },
+    "mood": {
+      "desc": "情绪池（§9.3 情绪证人三档）",
+      "lines": [
+        {
+          "id": "mood_happy_1",
+          "text": "你回来啦！我看到你今天复习了，好开心！",
+          "trigger": "开心档（近 24h 有复习/喂养）",
+          "memo": null
+        },
+        {
+          "id": "mood_happy_2",
+          "text": "尾巴翘起来了……因为主人在呀。",
+          "trigger": "开心档（亲密度高）",
+          "memo": null
+        },
+        {
+          "id": "mood_plain_1",
+          "text": "唔……今天有点安静呢。",
+          "trigger": "平淡档（24-48h 无互动）",
+          "memo": null
+        },
+        {
+          "id": "mood_plain_2",
+          "text": "没关系的，你忙你的，我记得你。",
+          "trigger": "平淡档（打开 APP）",
+          "memo": null
+        },
+        {
+          "id": "mood_sad_1",
+          "text": "今天不想跟你玩……哼。",
+          "trigger": "委屈档（断签 1 天）",
+          "memo": null
+        },
+        {
+          "id": "mood_sad_2",
+          "text": "是不是嫌我烦了呀……",
+          "trigger": "委屈档（主页可见）",
+          "memo": null
+        },
+        {
+          "id": "mood_sad_3",
+          "text": "你回来了！我就知道你不会不管我的。",
+          "trigger": "委屈档恢复（复习/喂养即恢复）",
+          "memo": null
+        },
+        {
+          "id": "mood_sad_4",
+          "text": "我只是……有点想你了。",
+          "trigger": "委屈档（第 2 天仍断签）",
+          "memo": null
+        },
+        {
+          "id": "mood_fb",
+          "text": "……",
+          "trigger": "情绪池 fallback（只换立绘不说话）",
+          "memo": null
+        }
+      ]
+    },
+    "picky": {
+      "desc": "喂养挑剔池（§9.3 吃错闹脾气，概念稿 §1.4-⑤）",
+      "lines": [
+        {
+          "id": "picky_1",
+          "text": "又是{item}？想吃罐头的说。",
+          "trigger": "连续 3 天同款（第 1 次挑剔）",
+          "memo": "item"
+        },
+        {
+          "id": "picky_2",
+          "text": "主人的记性是不是只有七秒呀……",
+          "trigger": "连续 4 天同款",
+          "memo": null
+        },
+        {
+          "id": "picky_3",
+          "text": "好啦好啦，不生气。谁让我是你的猫呢。",
+          "trigger": "换食物后（恢复）",
+          "memo": null
+        },
+        {
+          "id": "picky_4",
+          "text": "下次记得换换花样哦，我的嘴巴刁着呢。",
+          "trigger": "换食物后（二次提醒）",
+          "memo": null
+        },
+        {
+          "id": "picky_fb",
+          "text": "唔……今天的味道不太一样呢。",
+          "trigger": "挑剔池 fallback",
+          "memo": null
+        }
+      ]
+    },
+    "checkin_tone": {
+      "desc": "结算爬出弹层：按错题数分档（崇拜 / 细致 / 批评）",
+      "lines": [
+        {
+          "id": "checkin_praise_1",
+          "text": "哇！全对！主人也太厉害了吧，我崇拜得尾巴都翘起来啦！",
+          "trigger": "全对（崇拜赞美）",
+          "memo": null
+        },
+        {
+          "id": "checkin_praise_2",
+          "text": "一道都没错！这脑子是装了小宇宙吗？我服啦，主人最棒！",
+          "trigger": "全对（崇拜赞美）",
+          "memo": null
+        },
+        {
+          "id": "checkin_praise_3",
+          "text": "全对诶！我要把主人这波操作记进小本本，太让人崇拜啦！",
+          "trigger": "全对（崇拜赞美）",
+          "memo": null
+        },
+        {
+          "id": "checkin_praise_4",
+          "text": "满分！主人简直是行走的答案书，我跟在身后都觉得光荣！",
+          "trigger": "全对（崇拜赞美）",
+          "memo": null
+        },
+        {
+          "id": "checkin_careful_1",
+          "text": "只错了一两题呢，下次慢一点看清题目，认真核对就全对啦！",
+          "trigger": "错 1-2 题（提醒细致）",
+          "memo": null
+        },
+        {
+          "id": "checkin_careful_2",
+          "text": "差一点点就满分啦～做题别急，再细心检查一遍哦。",
+          "trigger": "错 1-2 题（提醒细致）",
+          "memo": null
+        },
+        {
+          "id": "checkin_careful_3",
+          "text": "这两题有点小狡猾，慢慢读题、细致一点，我陪着你～",
+          "trigger": "错 1-2 题（提醒细致）",
+          "memo": null
+        },
+        {
+          "id": "checkin_careful_4",
+          "text": "错得不多，做题认真细致些就能追回来，我给你加油！",
+          "trigger": "错 1-2 题（提醒细致）",
+          "memo": null
+        },
+        {
+          "id": "checkin_strict_1",
+          "text": "错了三题以上，这样可不行！做题得沉下心来，别马虎。",
+          "trigger": "错 3 题以上（批评）",
+          "memo": null
+        },
+        {
+          "id": "checkin_strict_2",
+          "text": "主人这次太粗心啦！先把题目读仔细，不准急着乱选。",
+          "trigger": "错 3 题以上（批评）",
+          "memo": null
+        },
+        {
+          "id": "checkin_strict_3",
+          "text": "错这么多我可要皱眉啦，认真点，把每道题都检查一遍！",
+          "trigger": "错 3 题以上（批评）",
+          "memo": null
+        },
+        {
+          "id": "checkin_strict_4",
+          "text": "这回不合格哦～态度要端正，慢慢审题，不许再敷衍啦。",
+          "trigger": "错 3 题以上（批评）",
+          "memo": null
+        }
+      ]
+    },
+    "read_aloud_praise": {
+      "desc": "朗读打卡完成（不看对错，一律鼓励）",
+      "lines": [
+        {
+          "id": "read_aloud_praise_1",
+          "text": "朗读打卡完成！主人读书的声音真好听，我都听得入迷啦～",
+          "trigger": "朗读打卡完成（鼓励）",
+          "memo": null
+        },
+        {
+          "id": "read_aloud_praise_2",
+          "text": "又完成一次朗读啦！坚持开口的主人最棒，我给你鼓掌～",
+          "trigger": "朗读打卡完成（鼓励）",
+          "memo": null
+        },
+        {
+          "id": "read_aloud_praise_3",
+          "text": "今天也认真朗读了，真了不起！我陪主人一起加油～",
+          "trigger": "朗读打卡完成（鼓励）",
+          "memo": null
+        },
+        {
+          "id": "read_aloud_praise_4",
+          "text": "朗读打卡成功！主人这么努力，我要把你记进小本本夸一夸～",
+          "trigger": "朗读打卡完成（鼓励）",
+          "memo": null
+        }
+      ]
+    }
+  },
+  "selection": {
+    "desc": "选句规则（防重复 + 数据优先）",
+    "rules": [
+      "同池同触发 24 小时内不重复（随机池排除 recent_ids）",
+      "有记忆槽数据时优先带数据模板（wrong_2 类），无数据走 fallback",
+      "亲密度分级台词按 {intimacy} 阈值取档（低<30 / 中30-70 / 高>70）",
+      "同一台词连续出现 2 次后降权，优先未用台词"
+    ]
+  }
+}

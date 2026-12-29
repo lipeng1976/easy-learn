@@ -9,6 +9,7 @@ import '../models/op_result.dart';
 import '../models/point_model.dart';
 import '../models/relationship_model.dart';
 import '../models/review_model.dart';
+import '../pet/publishers.dart';
 import '../services/ai_data_source.dart';
 import '../repositories/homework_repository.dart';
 import '../repositories/relationship_repository.dart';
@@ -1074,6 +1075,17 @@ class ReviewController extends GetxController {
         if (decision.mastered && hasAnswer) {
           graduatedWithEvidence.add(mistake.id);
         }
+
+        // 宠物事件（§9.1 单向只读）：这道题又错了 —— 判错的那道回到
+        // 错题库，宠物按「答错」反应。`passed == false` 与 `mastered`
+        // 互斥，所以这一支等价于「回炉」分支。
+        //
+        // 不放进 [_applyDecision]：那个函数同时服务 [_submitAllPractice]
+        // （变式题全错那条路），塞进去会让「谁发事件」变成隐藏契约。
+        // 发布器自带守卫与 try/catch，判错路径上不会因宠物炸掉而失败。
+        if (!decision.passed) {
+          publishWrongAnswer(_wrongTypeOf(mistake));
+        }
       }
 
       for (final item in checkedItems) {
@@ -1151,6 +1163,36 @@ class ReviewController extends GetxController {
         );
       }
 
+      // 宠物事件（§9.1 单向只读）：复习结算完成。整轮的分要求
+      // 「至少有一道题写了答案」，所以只有发了分的那一轮才广播 ——
+      // 全都只标对错的那一轮和没做是一样的，宠物也不该有反应。
+      if (answeredCount > 0) {
+        final topic = paper.title.isNotEmpty
+            ? paper.title
+            : (paper.knowledgePoints.isNotEmpty
+                ? paper.knowledgePoints.first
+                : paper.subject);
+        // 分钟数取本轮批改耗时（判分 + 落库的真实经过）。没有交卷时刻
+        // 就退回用创建时刻；两者都早于 now 时取不到负数，兜到 0
+        // （宠物侧按「没复习」处理）。
+        final startedAt = paper.submittedAt ?? paper.createdAt;
+        final minutes = now.difference(startedAt).inMinutes;
+        publishStudyCompleted(
+          minutes: minutes < 0 ? 0 : minutes,
+          pointsEarned: _earnedPointsFor(
+            studentId: paper.studentId,
+            idempotencyKeys: [
+              PointController.reviewPaperKey(paperId),
+              for (final id in graduatedWithEvidence)
+                PointController.mistakeKey(id),
+            ],
+          ),
+          topic: topic,
+          // paperId 随事件携带：宠物侧发奖防重键的来源（一份卷只发一次）。
+          paperId: paperId,
+        );
+      }
+
       await _notifyGraded(gradedPaper, passCount, failCount, graduated);
 
       return PaperGradingResult(
@@ -1164,6 +1206,44 @@ class ReviewController extends GetxController {
     } finally {
       isBusy.value = false;
     }
+  }
+
+  /// 按幂等键从内存账本里求和「这一轮实际发了多少分」。
+  ///
+  /// 为什么从内存 [PointController.ledger] 查而不是信 award 的返回值：
+  /// [PointGrantOutcome] 只说「发了 / 重复 / 没发」，不说发了多少 ——
+  /// 家长可能给某个动作改过分值，默认值在这里就是错的。award 成功后
+  /// `_reloadIfCurrent` 已经把 ledger 刷成全量真值，这里求和即可。
+  ///
+  /// 查不到（账本没接上、键被冲正）返回 0：宠物侧拿到 0 分不会说错话，
+  /// 只会按「没得分」处理 —— 宁可少报，不报一个没依据的数。
+  int _earnedPointsFor({
+    required String studentId,
+    required List<String> idempotencyKeys,
+  }) {
+    final wanted = idempotencyKeys.toSet();
+    if (wanted.isEmpty) return 0;
+    var sum = 0;
+    for (final entry in points.ledger) {
+      if (entry.studentId != studentId) continue;
+      if (!wanted.contains(entry.idempotencyKey)) continue;
+      if (entry.reversedAt != null) continue;
+      sum += entry.points;
+    }
+    return sum;
+  }
+
+  /// 错题的「错误类型」—— 宠物台词里 `{wrong_type}` 的取值。
+  ///
+  /// 优先用错因（学生自己写的那句话，如「分母处理错误」），它比知识点
+  /// 更贴近「错在哪」；没有错因时退回知识点；再没有就是空串 ——
+  /// 宠物侧对空串走同池 fallback 台词（`wrong_fb`），不会渲染出空槽。
+  /// 不拿 `sourceType.label` 顶数：那之前干过一次，卷面上印出
+  /// 「上次的错误原因：拍照录入」，一句没有任何信息量的话。
+  static String _wrongTypeOf(ReviewMistake mistake) {
+    final reason = mistake.wrongReason.trim();
+    if (reason.isNotEmpty) return reason;
+    return mistake.knowledgePoint.trim();
   }
 
   /// 把判定结论落到错题上。
@@ -2056,6 +2136,9 @@ class ReviewController extends GetxController {
     }
     mistakes.insert(0, mistake);
     mistakes.refresh();
+    // 宠物事件（§9.1 单向只读）：一道错题落库，宠物按「答错」反应。
+    // 与判错回炉同一种反应 —— 在宠物眼里都是「这道题又错了」。
+    publishWrongAnswer(_wrongTypeOf(mistake));
     return const OpResult.success('已加入错题库，可以参与组卷了');
   }
 

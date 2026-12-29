@@ -97,7 +97,9 @@ class DownloadedApk {
 /// ## 为什么下载单独一条请求
 ///
 /// 74MB 的 APK 不能用 `getJson` 那套「响应一定是 JSON 信封」的解析；
-/// 也不能用 `DataApiClient.downloadBytes`（那是给照片用的，20 秒超时）。
+/// 也不能用 `DataApiClient.downloadBytes`（它默认按照片口径：`image/*`、
+/// 20 秒超时；2026-12-27 起它已可参数化，但 APK 更新走的是**另一个基地址**、
+/// 不带会话与缓存，那条路本来就不该经手它）。
 class AppUpdateService {
   AppUpdateService({
     http.Client? httpClient,

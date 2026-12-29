@@ -99,6 +99,11 @@ class _ProfilePageState extends State<ProfilePage> {
               );
             }),
             const SizedBox(height: 16),
+            // 2026-12-25 职责重排：萌宠入口从这一页搬去「我的 > 萌宠」
+            // （`/pet-center`，见 `me_tab.dart` 与 `pet_center_page.dart`）。
+            // 这一页只留「我是谁」；萌宠的领养 / 喂养 / 兑换 / 互动都在
+            // 萌宠中心页完成。注册点同步前移：`StudentHomePage.initState`
+            // 与 `PetCenterPage.initState` 各自幂等注册，这里不再重复。
           ],
           TextField(
             controller: nameController,

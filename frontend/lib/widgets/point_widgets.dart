@@ -41,6 +41,10 @@ IconData pointActionIcon(String code) {
       return Icons.record_voice_over_outlined;
     case PointAction.behaviorDeduction:
       return Icons.report_problem_outlined;
+    case PointAction.petAdoption:
+      return Icons.pets_outlined;
+    case PointAction.petExchange:
+      return Icons.swap_horiz;
     case null:
       return Icons.stars_outlined;
   }

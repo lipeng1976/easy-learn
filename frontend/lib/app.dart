@@ -36,6 +36,7 @@ import 'pages/student/tabs/boost_tab.dart';
 import 'pages/student/tabs/me_tab.dart';
 import 'pages/student/tabs/workout_tab.dart';
 import 'pages/teacher/teacher_home_page.dart';
+import 'pet/pages/pet_center_page.dart';
 import 'services/database_service.dart';
 import 'services/sms_gateway.dart';
 import 'utils/auth_guard.dart';
@@ -141,6 +142,14 @@ class EasyLearnApp extends StatelessWidget {
         GetPage(
           name: '/profile',
           page: () => const ProfilePage(),
+          middlewares: [AuthGuard()],
+        ),
+        // 萌宠中心（2026-12-25 从个人信息页独立出来）：「我的」tab 与
+        // 「个人信息」并列的单独菜单 —— 领养、喂养、积分兑鱼干、互动。
+        // 与 /profile 同一条守卫：学生身份在路由层就拦住。
+        GetPage(
+          name: '/pet-center',
+          page: () => const PetCenterPage(),
           middlewares: [AuthGuard()],
         ),
         // 「我的」tab 的设置聚合页：朗读 / ima / 版本更新 / 测试版本验证。

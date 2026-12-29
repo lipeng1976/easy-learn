@@ -10,6 +10,7 @@ import '../../controllers/drill_controller.dart';
 import '../../controllers/notification_controller.dart';
 import '../../controllers/review_controller.dart';
 import '../../controllers/student_controller.dart';
+import '../../pet/widgets/pet_entry_cards.dart';
 import '../../services/ai_config.dart';
 import '../../services/ai_data_source.dart';
 import '../../services/ai_data_source_factory.dart';
@@ -133,6 +134,12 @@ class _StudentHomePageState extends State<StudentHomePage>
     );
     notificationController = Get.put(NotificationController());
     drillController = Get.put(DrillController());
+
+    // 萌宠模块的注册点：原只在个人信息页注册，App 重启后没再进个人页时
+    // PetEventBus 未注册，打卡/复习事件会被发布器静默丢弃 —— 孩子交完卷
+    // 看不到宠物反应。注册幂等；未领养时 PetController 首行守卫直接 return，
+    // 一切如常（见 pet/publishers.dart）。
+    ensurePetModules();
 
     // 进首页后问一次网关哪些能力真的开着。方舟的视觉与强推理模型通常要分别开通，
     // 部分还要单独申请；不探测的后果很具体：把 3MB 的照片发上去，

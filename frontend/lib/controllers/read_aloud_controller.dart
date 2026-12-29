@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../models/point_model.dart';
 import '../models/read_aloud_model.dart';
+import '../pet/publishers.dart';
 import '../services/database_service.dart';
 import '../services/read_aloud_audio_stub.dart'
     if (dart.library.io) '../services/read_aloud_audio_io.dart';
@@ -64,6 +65,13 @@ class ReadAloudController extends GetxController {
   /// 上一次打卡的录音没传上去 —— 界面据此提示「家长端这次听不到」。
   final audioUploadFailed = false.obs;
 
+  /// 本次会话刚保存成功的朗读记录 id（空 = 还没完成打卡）。
+  /// 页面据此挂出 [PetCheckInEmerge]，萌宠出来说鼓励的话。
+  final lastSavedLogId = ''.obs;
+
+  /// 刚保存那次的积分（展示用，以服务端返回为准）。
+  final lastSavedPoints = 0.obs;
+
   /// 懒创建：`AudioRecorder()` 构造时就打平台通道，flutter test 里没有插件实现
   /// 会直接 MissingPluginException。只是渲染计划页上的入口卡不该碰录音硬件。
   ReadAloudRecorder? _recorder;
@@ -109,6 +117,8 @@ class ReadAloudController extends GetxController {
     error.value = '';
     notice.value = '';
     audioUploadFailed.value = false;
+    lastSavedLogId.value = '';
+    lastSavedPoints.value = 0;
     recording.value = false;
     elapsedSec.value = 0;
     busy.value = false;
@@ -216,6 +226,8 @@ class ReadAloudController extends GetxController {
       _startedAt = DateTime.now();
       elapsedSec.value = 0;
       recording.value = true;
+      lastSavedLogId.value = '';
+      lastSavedPoints.value = 0;
     } catch (e) {
       // 半途失败也要让硬件放手：有些机型 `start` 抛错时麦克风其实已经打开了。
       await _abort();
@@ -324,6 +336,11 @@ class ReadAloudController extends GetxController {
             '今天的朗读积分已满（$kReadAloudDailyCap 分），这次记录已保存，但没有加分。';
       }
       await load();
+      // 朗读打卡完成 → 萌宠出来鼓励（不判对错，一律鼓励）。先发事件让
+      // 气泡台词与 lastCheckinQuizId 就位，再暴露 id 让页面挂出浮层。
+      publishReadAloudCheckInEvent(logId: log.id);
+      lastSavedPoints.value = granted;
+      lastSavedLogId.value = log.id;
       return true;
     } catch (e) {
       error.value = '保存打卡失败：$e';

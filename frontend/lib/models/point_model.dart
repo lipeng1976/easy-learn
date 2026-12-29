@@ -69,6 +69,19 @@ enum PointAction {
   /// 塞进 point_rule 会让「行为名」无处可存，改名还得改数据。
   /// 账本里用 refId 指向具体行为，所以查记录时能按行为筛。
   behaviorDeduction,
+
+  /// 领养萌宠时扣除的积分（§9.2 领养扣费）。
+  ///
+  /// 实际扣的分由 PetConfig.adoptCost 决定（默认 50，可配置）；
+  /// 走 [PointController.spend] 显式传分，所以这里默认 0，
+  /// 家长端分值表也不该出现它 —— 定价不在 point_rule，改配置才生效。
+  petAdoption,
+
+  /// 积分兑换鱼干时划出的积分（§8.0 积分 → 鱼干）。
+  ///
+  /// 兑换比例与每日上限由 PetConfig 决定（exchangeRate / dailyExchangeLimit，
+  /// 均可配置）；划出分走 [PointController.spend] 显式传分，默认 0。
+  petExchange,
 }
 
 extension PointActionX on PointAction {
@@ -106,6 +119,10 @@ extension PointActionX on PointAction {
         return '朗读打卡';
       case PointAction.behaviorDeduction:
         return '行为扣分';
+      case PointAction.petAdoption:
+        return '领养萌宠';
+      case PointAction.petExchange:
+        return '积分兑鱼干';
     }
   }
 
@@ -143,6 +160,10 @@ extension PointActionX on PointAction {
         return '完成一次朗读（英语/语文）后按录音时长给分：满 1 分钟 1 倍，5 分钟 2 倍，10 分钟 4 倍；每天最多 30 分。';
       case PointAction.behaviorDeduction:
         return '家长记录迟到、旷课等行为时扣除，分值按行为单独配置。';
+      case PointAction.petAdoption:
+        return '孩子在个人信息页领养萌宠时扣除，分值由萌宠设置（领养价）决定。';
+      case PointAction.petExchange:
+        return '孩子把积分兑换成鱼干喂猫时划出，比例与每日上限由萌宠设置决定。';
     }
   }
 
@@ -177,6 +198,10 @@ extension PointActionX on PointAction {
         return 5;
       case PointAction.behaviorDeduction:
         return 0;
+      case PointAction.petAdoption:
+        return 0;
+      case PointAction.petExchange:
+        return 0;
     }
   }
 
@@ -184,16 +209,23 @@ extension PointActionX on PointAction {
   ///
   /// 奖励与兑换的分值由家长在具体那一次决定，放进固定表里只会
   /// 让人以为「改了设置就能改定价」，实际不生效 —— 那比不显示更糟。
+  /// 萌宠两笔（领养/兑换）同理：定价在 PetConfig（领养价 / 兑换比例 /
+  /// 每日上限），改了那里才生效，放设置表里只会误导。
   bool get configurable =>
       this != PointAction.parentReward &&
       this != PointAction.wishRedeem &&
-      this != PointAction.behaviorDeduction;
+      this != PointAction.behaviorDeduction &&
+      this != PointAction.petAdoption &&
+      this != PointAction.petExchange;
 
   /// 这条动作是加分还是扣分。
   ///
   /// 注意**冲正记录不算动作**，它的正负由被冲掉的那条决定。
   bool get isDeduction =>
-      this == PointAction.wishRedeem || this == PointAction.behaviorDeduction;
+      this == PointAction.wishRedeem ||
+      this == PointAction.behaviorDeduction ||
+      this == PointAction.petAdoption ||
+      this == PointAction.petExchange;
 }
 
 /// 家长端设置表里按顺序展示的可配置动作。

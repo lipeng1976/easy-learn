@@ -17,6 +17,8 @@ import '../models/study_plan_model.dart';
 import '../models/user_profile_model.dart';
 import '../models/wish_model.dart';
 import '../models/workout_model.dart';
+import '../pet/models/pet_ledger_entry.dart';
+import '../pet/models/pet_state.dart';
 import '../repositories/drill_repository.dart';
 import '../repositories/checkin_repository.dart';
 import '../repositories/focus_repository.dart';
@@ -25,6 +27,7 @@ import '../repositories/ima_repository.dart';
 import '../repositories/reading_repository.dart';
 import '../repositories/notification_repository.dart';
 import '../repositories/point_repository.dart';
+import '../pet/repositories/pet_repository.dart';
 import '../repositories/read_aloud_repository.dart';
 import '../repositories/relationship_repository.dart';
 import '../repositories/review_repository.dart';
@@ -79,6 +82,7 @@ class DatabaseService
         AuthDataSource,
         HomeworkRepository,
         NotificationRepository,
+        PetRepository,
         PointRepository,
         PointAccountSource,
         ReadAloudRepository,
@@ -688,6 +692,38 @@ class DatabaseService
   @override
   Future<void> insertDrillAnswers(List<DrillAnswer> answers) =>
       _local.insertDrillAnswers(answers);
+
+  // ===== 萌宠模块（永远走本地，不是遗漏） =====
+  //
+  // 与知识点提示 / 本机设置同一条理由，见 pet_repository.dart 文档注释：
+  // 宠物状态跟着这台设备上的这个孩子走，鱼干流水是本地账。
+  // 接到云端的话，A 学生喂养产生的亲密度会落到共享库里被 B 读到，
+  // 而界面看起来完全正常。积分不在这里：宠物消费的积分那一笔
+  // 走 PointController 的 point_ledger，两边各记各的钱包。
+
+  @override
+  Future<PetState?> queryPetState(String studentId, {String? petId}) =>
+      _local.queryPetState(studentId, petId: petId);
+
+  @override
+  Future<List<PetState>> queryAllPetStates(String studentId) =>
+      _local.queryAllPetStates(studentId);
+
+  @override
+  Future<void> savePetState(PetState state) => _local.savePetState(state);
+
+  @override
+  Future<List<PetLedgerEntry>> queryPetLedger(String studentId) =>
+      _local.queryPetLedger(studentId);
+
+  @override
+  Future<bool> insertPetLedger(PetLedgerEntry entry) =>
+      _local.insertPetLedger(entry);
+
+  @override
+  Future<void> replacePetData(String studentId, List<PetState> states,
+          List<PetLedgerEntry> entries) =>
+      _local.replacePetData(studentId, states, entries);
 
   Future<String?> readLocalSetting(String key) => _local.readLocalSetting(key);
 

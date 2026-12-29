@@ -20,6 +20,8 @@ import '../models/focus_session_model.dart';
 import '../models/knowledge_tip.dart';
 import '../models/notification_model.dart';
 import '../models/point_model.dart';
+import '../pet/models/pet_ledger_entry.dart';
+import '../pet/models/pet_state.dart';
 import '../models/read_aloud_model.dart';
 import '../models/review_model.dart';
 import '../models/relationship_model.dart';
@@ -34,6 +36,7 @@ import '../repositories/focus_repository.dart';
 import '../repositories/homework_repository.dart';
 import '../repositories/notification_repository.dart';
 import '../repositories/point_repository.dart';
+import '../pet/repositories/pet_repository.dart';
 import '../repositories/read_aloud_repository.dart';
 import '../repositories/relationship_repository.dart';
 import '../repositories/review_repository.dart';
@@ -51,6 +54,7 @@ class LocalDatabaseService
         AuthDataSource,
         HomeworkRepository,
         NotificationRepository,
+        PetRepository,
         PointRepository,
         ReadAloudRepository,
         RelationshipRepository,
@@ -98,7 +102,7 @@ class LocalDatabaseService
 
     return openDatabase(
       path,
-      version: 35,
+      version: 40,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -626,6 +630,10 @@ class LocalDatabaseService
     // 朗读打卡（v34）：onCreate 与 onUpgrade 共用同一份 DDL，避免
     // 「新装的机好用、升级上来的少了索引」那类静默差异。
     await _createReadAloudTables(db);
+
+    // 萌宠模块（v36）：pet_state + pet_ledger，只在本机。
+    // 与 read_aloud 同一份共享 DDL 规矩，见 _createPetTables 注释。
+    await _createPetTables(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -1428,6 +1436,185 @@ class LocalDatabaseService
       await db.execute('DROP INDEX IF EXISTS idx_read_aloud_dedupe');
       await _createReadAloudTables(db);
     }
+    if (oldVersion < 36) {
+      // 萌宠模块（v36）：新增两张表，纯增量，不回填。
+      // 老库升级上来没有宠物行 = 未领养，与「全新安装后未领养」逐字同义。
+      await _createPetTables(db);
+    }
+    if (oldVersion < 37) {
+      // v37 多萌宠：pet_state 主键从 studentId 变为 (studentId, petId)。
+      // SQLite 不能直接改主键，必须建新表 → 拷老行（petId 填 'cat'，
+      // 与 PetState.fromMap 对老行兜默认 'cat' 同一条语义）→ drop → rename。
+      // 老行 petId 缺失时 PetState.fromMap 也会兜 'cat'，两侧逐字同义。
+      await _migratePetStateMultiPet(db);
+    }
+    if (oldVersion < 38) {
+      // v38 喂食同口味心情加成：pet_state 新增 lastBonusDay 列
+      // （加成守卫，每天至多一次）。纯增量，老行兜默认 ''。
+      // v38 分工：新装库的列由 [_petStateTable] 唯一建表定义自带；
+      // 本块只补「老库升级上来缺列」的路径（v36/v37 → v38 都经过这里）。
+      // v37 迁移 [_migratePetStateMultiPet] 忠实还原历史 v37 形状，
+      // 不带这一列 —— 顺序恰好在 ALTER 之前完成重建，两条路径无缝衔接。
+      await db.execute(
+        "ALTER TABLE pet_state ADD COLUMN lastBonusDay TEXT NOT NULL DEFAULT ''",
+      );
+    }
+    if (oldVersion < 39) {
+      // v39 宠物正名：猫小九 → 猫玲薇。只精确改还叫旧名的行，
+      // 用户自己改过的名字不动（pet_state 是快照，不整行覆盖）。
+      await db.execute(
+        "UPDATE pet_state SET petName = '猫玲薇' WHERE petName = '猫小九'",
+      );
+    }
+    if (oldVersion < 40) {
+      // v40 宠物数据清空：pet_state / pet_ledger 改为云端为唯一真值，
+      // 本地只是缓存。旧版本本地数据可能被多台手机互相覆盖 / 切宠串名写脏，
+      // 升级时整体清空，随后 init → SyncedPetRepository.pullIntoLocal
+      // 从云端重建干净的两行（2026-12-26 用户报「升级登录后列表仍乱」）。
+      for (final table in const ['pet_state', 'pet_ledger']) {
+        final exists = await db.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+          [table],
+        );
+        if (exists.isNotEmpty) await db.execute('DELETE FROM $table');
+      }
+    }
+  }
+
+  /// v37 多萌宠迁移：把 pet_state 从「主键 studentId」升级为
+  /// 「主键 (studentId, petId)」，老行 petId 统一填 'cat'。
+  ///
+  /// 只在 oldVersion < 37 时调用。onCreate 与 onUpgrade 共用 [_petStateTable]
+  /// 单一 DDL 规矩不变：新装与升级走同一份建表定义，不出现「新装的机好用、
+  /// 升级上来的少了 petId 列」这类静默差异。
+  static Future<void> _migratePetStateMultiPet(DatabaseExecutor db) async {
+    final hasPetState = await db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='pet_state'",
+    );
+    if (hasPetState.isEmpty) return; // 理论上到不了这里，防御性跳过。
+
+    // 列清单与老表逐一对齐（老表没有 petId）。
+    const cols = <String>[
+      'studentId',
+      'adopted',
+      'petName',
+      'intimacy',
+      'adoptedAt',
+      'outfitId',
+      'ownedOutfits',
+      'unlockedSkillIds',
+      'skillNamesJson',
+      'previousNamesJson',
+      'lastFeedItem',
+      'consecutiveSameFood',
+      'lastFeedDay',
+      'dailyPetCount',
+      'dailyQuotaDate',
+      'dailyQuotaUsed',
+    ];
+    final src = cols.join(', ');
+
+    await db.execute('''
+      CREATE TABLE pet_state_v37 (
+        studentId TEXT NOT NULL,
+        petId TEXT NOT NULL DEFAULT 'cat',
+        adopted INTEGER NOT NULL DEFAULT 0,
+        petName TEXT NOT NULL DEFAULT '猫玲薇',
+        intimacy INTEGER NOT NULL DEFAULT 0,
+        adoptedAt TEXT NOT NULL DEFAULT '',
+        outfitId TEXT NOT NULL DEFAULT 'S0',
+        ownedOutfits TEXT NOT NULL DEFAULT 'S0',
+        unlockedSkillIds TEXT NOT NULL DEFAULT '1',
+        skillNamesJson TEXT NOT NULL DEFAULT '{}',
+        previousNamesJson TEXT NOT NULL DEFAULT '{}',
+        lastFeedItem TEXT NOT NULL DEFAULT '',
+        consecutiveSameFood INTEGER NOT NULL DEFAULT 0,
+        lastFeedDay TEXT NOT NULL DEFAULT '',
+        dailyPetCount INTEGER NOT NULL DEFAULT 0,
+        dailyQuotaDate TEXT NOT NULL DEFAULT '',
+        dailyQuotaUsed INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (studentId, petId)
+      )
+    ''');
+    // 老行拷进新表，petId 统一 'cat'（v37 之前的行只会有一只猫玲薇）。
+    // 目标列 = petId + 老表全部列；SELECT 对应 'cat' + 老表全部列。
+    // 注意 $src 首项已是 studentId，目标列表里不能再手写一次
+    // —— 否则出现重复列名，报「16 values for 18 columns」。
+    // v38 分工：lastBonusDay 不在这里 —— 老表（v37 之前的形状）本就没有
+    // 这一列，写进 SELECT 会直接 "no such column"。它只走两条路：
+    // 新装 = [_petStateTable] 唯一建表定义自带该列；老库升级 =
+    // [_onUpgrade] oldVersion < 38 的 ALTER 补列。本迁移忠实还原
+    // 历史 v37 形状，v36→38 先经它重建成 v37、再被 ALTER 补列。
+    await db.execute(
+      'INSERT INTO pet_state_v37 (petId, $src) '
+      "SELECT 'cat', $src FROM pet_state",
+    );
+    await db.execute('DROP TABLE pet_state');
+    await db.execute('ALTER TABLE pet_state_v37 RENAME TO pet_state');
+  }
+
+  /// v36 萌宠两张表的**唯一建表定义**：onCreate 与 onUpgrade 共用。
+  /// 分开写两份 DDL 的症状是「新装的机好用、升级上来的少了索引」。
+  static Future<void> _createPetTables(DatabaseExecutor db) async {
+    // pet_state：一只宠物的持久化状态，主键 (studentId, petId)。
+    // 没有行 = 未领养 —— 与 [PetState]「没有行与未领养是同一件事」同义。
+    // 字段与 PetState.toMap 逐一对齐；adopted 是 1/0 整数（SQLite 无 bool）。
+    await _petStateTable(db);
+
+    // pet_ledger：鱼干与宠物消费的流水，追加式。
+    // 与 point_ledger 的分工见 pet_ledger_entry.dart 文档注释：
+    // 一张表记一种钱包，积分那一笔仍走 point_ledger。
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS pet_ledger (
+        id TEXT PRIMARY KEY,
+        studentId TEXT NOT NULL DEFAULT '',
+        type TEXT NOT NULL DEFAULT '',
+        wallet TEXT NOT NULL DEFAULT '',
+        amount INTEGER NOT NULL DEFAULT 0,
+        fromWallet TEXT,
+        toWallet TEXT,
+        rate INTEGER,
+        dailyQuotaUsed INTEGER,
+        createdAt TEXT
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_pet_ledger_student
+        ON pet_ledger(studentId, createdAt)
+    ''');
+  }
+
+  /// pet_state 表的**唯一建表定义**（v37 多萌宠：主键 studentId+petId）。
+  ///
+  /// onCreate 与 v36 升级共用；v37 迁移分支 [_migratePetStateMultiPet] 里的
+  /// CREATE 是它的字面展开，两处逐字对齐 —— 改表结构时两边都要动。
+  /// 唯一例外：v38 的 lastBonusDay 列**只在这里**（新装形状）——
+  /// v37 迁移忠实还原历史形状不带它，老库靠 [_onUpgrade] oldVersion < 38
+  /// 的 ALTER 补列（见那里注释的分工说明）。
+  static Future<void> _petStateTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS pet_state (
+        studentId TEXT NOT NULL,
+        petId TEXT NOT NULL DEFAULT 'cat',
+        adopted INTEGER NOT NULL DEFAULT 0,
+        petName TEXT NOT NULL DEFAULT '猫玲薇',
+        intimacy INTEGER NOT NULL DEFAULT 0,
+        adoptedAt TEXT NOT NULL DEFAULT '',
+        outfitId TEXT NOT NULL DEFAULT 'S0',
+        ownedOutfits TEXT NOT NULL DEFAULT 'S0',
+        unlockedSkillIds TEXT NOT NULL DEFAULT '1',
+        skillNamesJson TEXT NOT NULL DEFAULT '{}',
+        previousNamesJson TEXT NOT NULL DEFAULT '{}',
+        lastFeedItem TEXT NOT NULL DEFAULT '',
+        consecutiveSameFood INTEGER NOT NULL DEFAULT 0,
+        lastFeedDay TEXT NOT NULL DEFAULT '',
+        lastBonusDay TEXT NOT NULL DEFAULT '',
+        dailyPetCount INTEGER NOT NULL DEFAULT 0,
+        dailyQuotaDate TEXT NOT NULL DEFAULT '',
+        dailyQuotaUsed INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (studentId, petId)
+      )
+    ''');
   }
 
   /// v34 朗读打卡的**唯一建表定义**：onCreate 与 onUpgrade 共用。
@@ -5692,4 +5879,192 @@ class LocalDatabaseService
   /// 由上层直接读文件（见 `read_aloud_audio_io.dart`）。
   @override
   Future<Uint8List?> downloadReadAloudAudio(String logId) async => null;
+
+  // ── 萌宠模块（v36，v37 起多行）─────────────────────────────────
+
+  /// 某孩子某只宠物的状态。还没有行时返回 null —— 「没有行」与「未领养」
+  /// 是同一件事，调用方据此把 petAdopted 置 false，不凭空造一行。
+  ///
+  /// [petId] 省略时取该学生的第一行（老库单行语义的兼容读法）。
+  @override
+  Future<PetState?> queryPetState(String studentId, {String? petId}) async {
+    if (kIsWeb) {
+      await _ensureWebSeed();
+      final rows = (_webStore['pet_state'] ?? const <Map<String, dynamic>>[])
+          .where((row) => row['studentId'] == studentId);
+      if (rows.isEmpty) return null;
+      if (petId == null) return PetState.fromMap(rows.first);
+      final hit =
+          rows.where((row) => row['petId'] == petId);
+      if (hit.isEmpty) return null;
+      return PetState.fromMap(hit.first);
+    }
+    final db = await database;
+    if (petId == null) {
+      final rows = await db.query(
+        'pet_state',
+        where: 'studentId = ?',
+        whereArgs: [studentId],
+        limit: 1,
+      );
+      if (rows.isEmpty) return null;
+      return PetState.fromMap(rows.first);
+    }
+    final rows = await db.query(
+      'pet_state',
+      where: 'studentId = ? AND petId = ?',
+      whereArgs: [studentId, petId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return PetState.fromMap(rows.first);
+  }
+
+  /// 某孩子的**全部**宠物行。多宠物（v37）下「已领养列表」与「哪只是当前」
+  /// 都从这里取 —— 与 queryPetState 的单行语义互补。
+  @override
+  Future<List<PetState>> queryAllPetStates(String studentId) async {
+    if (kIsWeb) {
+      await _ensureWebSeed();
+      final rows = (_webStore['pet_state'] ?? const <Map<String, dynamic>>[])
+          .where((row) => row['studentId'] == studentId)
+          .map(PetState.fromMap)
+          .toList();
+      rows.sort((a, b) => a.petId.compareTo(b.petId));
+      return rows;
+    }
+    final db = await database;
+    final rows = await db.query(
+      'pet_state',
+      where: 'studentId = ?',
+      whereArgs: [studentId],
+      orderBy: 'petId ASC',
+    );
+    return rows.map(PetState.fromMap).toList();
+  }
+
+  /// 写整行（主键 (studentId, petId)，存在即覆盖）。
+  ///
+  /// 与 pet_ledger 的追加式相反：pet_state 是**快照**，整行替换，
+  /// 不做逐字段 update —— 状态字段多且互相牵连（如 dailyQuotaDate 与
+  /// dailyQuotaUsed 同生共死），半写状态比整行覆盖更容易错。
+  @override
+  Future<void> savePetState(PetState state) async {
+    final row = state.toMap();
+    if (kIsWeb) {
+      await _ensureWebSeed();
+      final rows = _webStore.putIfAbsent(
+        'pet_state',
+        () => <Map<String, dynamic>>[],
+      );
+      final index = rows.indexWhere((r) =>
+          r['studentId'] == state.studentId && r['petId'] == state.petId);
+      if (index >= 0) {
+        rows[index] = row;
+      } else {
+        rows.add(row);
+      }
+      _saveWebStore();
+      return;
+    }
+    final db = await database;
+    await db.insert(
+      'pet_state',
+      row,
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  /// 某孩子的宠物流水，最新的在前。
+  @override
+  Future<List<PetLedgerEntry>> queryPetLedger(String studentId) async {
+    if (kIsWeb) {
+      await _ensureWebSeed();
+      final rows =
+          (_webStore['pet_ledger'] ?? const <Map<String, dynamic>>[])
+              .where((row) => row['studentId'] == studentId)
+              .map(PetLedgerEntry.fromMap)
+              .toList();
+      rows.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return rows;
+    }
+    final db = await database;
+    final rows = await db.query(
+      'pet_ledger',
+      where: 'studentId = ?',
+      whereArgs: [studentId],
+      orderBy: 'createdAt DESC',
+    );
+    return rows.map(PetLedgerEntry.fromMap).toList();
+  }
+
+  /// 追加一笔流水。返回 false 表示 id 撞上了已有记录（幂等）。
+  ///
+  /// 与 insertPointLedger 同一条规矩：先查再插中间永远有缝，
+  /// 主键冲突时安静跳过、由数据库挡重。
+  @override
+  Future<bool> insertPetLedger(PetLedgerEntry entry) async {
+    if (kIsWeb) {
+      await _ensureWebSeed();
+      final rows = _webStore.putIfAbsent(
+        'pet_ledger',
+        () => <Map<String, dynamic>>[],
+      );
+      final duplicated = rows.any((r) => r['id'] == entry.id);
+      if (duplicated) return false;
+      rows.add(entry.toMap());
+      _saveWebStore();
+      return true;
+    }
+    final db = await database;
+    final rowId = await db.insert(
+      'pet_ledger',
+      entry.toMap(),
+      // 撞上主键 id 时安静跳过，返回 0。
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+    return rowId > 0;
+  }
+
+  /// 用云端数据整体替换某学生的本地宠物缓存（v40 起本地只做缓存）。
+  ///
+  /// 先删该学生全部本地行再写云端行，一个事务内完成；云端没有的行
+  /// （多台手机互相串出来的本地脏行）随之消失，杜绝「本地独有补推上云」
+  /// 把别的手机数据污染回去。
+  @override
+  Future<void> replacePetData(String studentId, List<PetState> states,
+      List<PetLedgerEntry> entries) async {
+    if (kIsWeb) {
+      await _ensureWebSeed();
+      _webStore['pet_state'] = (_webStore['pet_state'] ??
+              const <Map<String, dynamic>>[])
+          .where((r) => r['studentId'] != studentId)
+          .map((r) => Map<String, dynamic>.from(r))
+          .toList()
+        ..addAll(states.map((s) => s.toMap()));
+      _webStore['pet_ledger'] = (_webStore['pet_ledger'] ??
+              const <Map<String, dynamic>>[])
+          .where((r) => r['studentId'] != studentId)
+          .map((r) => Map<String, dynamic>.from(r))
+          .toList()
+        ..addAll(entries.map((e) => e.toMap()));
+      _saveWebStore();
+      return;
+    }
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('pet_state',
+          where: 'studentId = ?', whereArgs: [studentId]);
+      await txn.delete('pet_ledger',
+          where: 'studentId = ?', whereArgs: [studentId]);
+      for (final s in states) {
+        await txn.insert('pet_state', s.toMap(),
+            conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      for (final e in entries) {
+        await txn.insert('pet_ledger', e.toMap(),
+            conflictAlgorithm: ConflictAlgorithm.ignore);
+      }
+    });
+  }
 }

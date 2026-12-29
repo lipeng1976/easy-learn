@@ -5,7 +5,10 @@ import '../../constants/app_colors.dart';
 import '../../constants/subject_colors.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/checkin_controller.dart';
+import '../../controllers/point_controller.dart';
 import '../../models/checkin_models.dart';
+import '../../models/point_model.dart';
+import '../../pet/widgets/pet_checkin_overlay.dart';
 import '../../repositories/checkin_repository.dart';
 import '../../services/checkin_question_parser.dart';
 import '../../utils/checkin_label.dart';
@@ -195,6 +198,10 @@ class _CheckinPageState extends State<CheckinPage> {
                     // 三态：一份都没有 / 某一套的详情 / 列表（未完成 + 已完成）。
                     if (inDetail) ...[
                       _BackToListRow(onTap: _backToList, total: total),
+                      // 陪伴条：只在学生视角、已领养且未隐藏时出现；家长端
+                      // 不渲染（同一台设备可能残留上一账号的宠物状态）。
+                      // 组件自带 isRegistered / petAdopted 守卫，未领养零像素。
+                      if (!isParent) const PetCheckInStrip(),
                       // 状态读取在 `_RunSection` 自己的 Obx 里 —— 外层这个
                       // Obx 只负责构建组件对象，子组件 build 不在追踪区
                       // （B21 / 10-27 两课）。
@@ -369,6 +376,21 @@ class _RunSection extends StatelessWidget {
                   syncError: run.syncError.value,
                   onRetry: () => controller.retrySync(run),
                 ),
+                // 宠物台词行（§9.4）：只有学生、且成绩**已存到服务端**才显示。
+                // 未同步时 CheckIn 事件没有发（见 CheckinController._store），
+                // 气泡还是旧的，挂在这里就是一句与本次交卷无关的话。
+                //
+                // 用 [PetCheckInEmerge] 而不是静态的 PetCheckInResultLine：
+                // 宠物从屏幕右边缘爬出来，按错题数说一句彩色话（全对崇拜 /
+                // 错 1-2 提醒细致 / 错 ≥3 批评），可 ✗ 关闭或点宠物进互动页。
+                // quiz.id 是演出的幂等键（同一份卷只演一次），
+                // 也是 ledger 发鱼干用的同一个 key。
+                if (!isParent && run.result.value!.synced)
+                  PetCheckInEmerge(
+                    quizId: quiz.id,
+                    earnedPoints: _earnedCheckinPoints(run.result.value!),
+                    waitForCheckin: run.justSubmitted,
+                  ),
                 // 🔴 「再出一组」必须出现在交卷之后。
                 // 只有一份卷时页面直接展开这一份、不进清单；原先出题入口只在
                 // 「未交卷（_ParentPreview）」和「多份清单（_AddAnotherCard）」
@@ -1213,6 +1235,25 @@ class _QuizBody extends StatelessWidget {
       );
     });
   }
+}
+
+/// 本次交卷实际发到账上的积分：完成一笔 + 全对一笔（与
+/// `CheckinController._awardCheckinPoints` 同一套口径，按服务端存档那份判全对）。
+///
+/// 分值来自家长可配的 [PointController.pointsFor]；被关掉的那一项算 0。
+/// 只用于结算卡片的展示，真实发分仍由控制器幂等落库。
+int _earnedCheckinPoints(CheckinSubmitResult result) {
+  final points = PointController.to;
+  var earned = 0;
+  if (points.isEnabled(PointAction.checkinCompleted)) {
+    earned += points.pointsFor(PointAction.checkinCompleted);
+  }
+  if (result.total > 0 &&
+      result.score == result.total &&
+      points.isEnabled(PointAction.checkinAllCorrect)) {
+    earned += points.pointsFor(PointAction.checkinAllCorrect);
+  }
+  return earned;
 }
 
 /// 交卷后的结果。
