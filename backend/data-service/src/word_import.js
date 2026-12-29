@@ -8,12 +8,25 @@
  *
  * ## 格式（`doc/word-checkin-design.md` §2.2 是唯一口径）
  *
+ * 两种词条行共用一条规则：**最后一个含汉字的段是中文释义**，它左边的段
+ * 依次是英文词 / 音标。于是 3 段（教材词表）与 2 段（短语词表）都吃：
+ *
  * ```
  * # 人教版七年级上册 单词表         ← 书名（可省，缺省取文件名）
  * ## Unit 1 My name's Gina          ← 单元，`##` 出现顺序即进度顺序
- * hello | həˈləʊ | 你好；喂
+ * hello | həˈləʊ | 你好；喂         ← 3 段：word | 音标 | 中文
  * meet || 遇见；结识                  ← 音标可空
  * ```
+ * ```
+ * # 七年级上册英语短语固定搭配
+ * ## Starter Units 1-3
+ * each other | 相互，彼此            ← 2 段：英文 | 中文，无音标段
+ * can(情态动词) + do | 能做某事      ← 英文段夹中文注解，仍算词条
+ * ```
+ *
+ * ⚠️ 不能写死「word 段含中文 ⇒ 表头，丢掉」：短语词表里
+ * `Welcome to + 地点` / `can(情态动词) + do` 都是真词条。只有**纯中文且无
+ * 拉丁字母**的段才是表头/说明。
  *
  * ## 坏行策略
  *
@@ -27,8 +40,11 @@
  * golden vectors，**改规则必须同时改两边样本**，否则漂移会变成静默错题。
  */
 
-/** 中文字符（基本区 + 兼容区）。英文段里出现即认为这行不是词条。 */
+/** 中文字符（基本区 + 兼容区）：用来定中文释义在哪一段。 */
 const HAN = /[\u3400-\u9FFF\uF900-\uFAFF]/;
+
+/** 拉丁字母：英文段带中文注解时，靠它区分「真词条」与「纯中文表头」。 */
+const LATIN = /[a-z]/i;
 
 /**
  * 词性前缀：`n. ` / `v ` / `adj. 好的` …… 只删开头那一个。
@@ -121,14 +137,24 @@ export function parseWordlist(markdown, options = {}) {
     if (!line.includes('|')) return;
 
     const parts = line.split('|').map((p) => p.trim());
-    if (parts.length !== 3) {
+    // 中文释义 = **最后一个含汉字的段**，且必须是最后一段；
+    // 它左边 1 段 ⇒ word（2 段短语格式）、2 段 ⇒ word + phonetic（3 段教材格式）。
+    // 按内容判列而不是写死 3 段：公共词表/初一上 的第二份 MD 是
+    // `each other | 相互，彼此`，写死列号会让 284 行全部 bad_line（0 词条）。
+    let meaningAt = -1;
+    for (let i = parts.length - 1; i >= 0; i -= 1) {
+      if (HAN.test(parts[i])) { meaningAt = i; break; }
+    }
+    if (meaningAt !== parts.length - 1 || (meaningAt !== 1 && meaningAt !== 2)) {
       warn(lineNo, 'bad_line', line);
       return;
     }
-
-    const [word, phonetic, meaning] = parts;
-    // 英文段含中文 = 表头 / 例句，静默忽略，不算坏行。
-    if (HAN.test(word)) return;
+    const word = parts[0];
+    const phonetic = meaningAt === 2 ? parts[1] : '';
+    const meaning = parts[meaningAt];
+    // 纯中文、无拉丁字母 = 表头 / 说明行，静默忽略，不算坏行；
+    // 有拉丁字母就是英文词条（哪怕夹了中文注解），不能整行丢掉。
+    if (HAN.test(word) && !LATIN.test(word)) return;
     if (word === '' || meaning === '') {
       warn(lineNo, word === '' ? 'empty_word' : 'empty_meaning', line);
       return;

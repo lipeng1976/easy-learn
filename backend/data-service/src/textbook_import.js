@@ -132,11 +132,29 @@ export function splitPoints(summary, limit = 6) {
   // 「法律是什么/2」这类目录写法：先把 /2 连斜杠一起去掉。
   // 不能用「过滤纯数字片段」——那会连 `1、2、3` 这种占位知识点也一起吃掉。
   const text = String(summary ?? '').replace(/\/第?\s*\d{1,3}\s*页?/g, '');
-  for (const piece of text.split(/[、,，;；/]/)) {
-    const one = piece.trim();
-    if (one === '' || out.includes(one)) continue;
+  // 成对括号内的「/」「、」是**同一个考点内部的列举**，不是考点分隔：
+  // 英语教材 Unit 7 的「Wh- 疑问句复习（when / how old / how much / how many）」
+  // 若按 / 切，会变成「Wh- 疑问句复习（when」「how many）」这种带残括号的
+  // 假知识点，出题就围着这几个残片转、题量也跟着缩水。
+  // 逐字符扫描，只在括号深度为 0 时按分隔符断开。
+  let depth = 0;
+  let buf = '';
+  const flush = () => {
+    const one = buf.trim();
+    buf = '';
+    if (one === '' || out.includes(one)) return;
     out.push(one);
-    if (out.length >= limit) break;
+  };
+  for (const ch of text) {
+    if (ch === '（' || ch === '(') depth++;
+    else if (ch === '）' || ch === ')') depth = Math.max(0, depth - 1);
+    if (depth === 0 && /[、,，;；/]/.test(ch)) {
+      flush();
+      if (out.length >= limit) return out;
+      continue;
+    }
+    buf += ch;
   }
-  return out;
+  flush();
+  return out.slice(0, limit);
 }

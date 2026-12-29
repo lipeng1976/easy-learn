@@ -72,7 +72,7 @@ export function createHandlers({ config, model, guard, uploads, metrics, now = (
   }
 
   /** 一次带缓存与审计的模型调用。 */
-  async function invoke(ctx, { kind, payload, content, temperature }) {
+  async function invoke(ctx, { kind, payload, content, temperature, transform, validate }) {
     const startedAt = now();
     const identity = ctx.identity;
     const capability = CAPABILITY_BY_KIND[kind] ?? null;
@@ -132,7 +132,13 @@ export function createHandlers({ config, model, guard, uploads, metrics, now = (
       if (process.env.AI_DEBUG_RAW === '1') {
         console.log('[ai-debug] kind=%s cap=%s\n%s', kind, capability, JSON.stringify(result.value).slice(0, 6000));
       }
-      await guard.writeCache(cacheKey, result.value);
+      // 归一要在**写缓存前**做，且缓存里存归一后的结果：业务侧拿到的是
+      // 缓存命中分支返回的 data，不会经过 validate/transform。
+      const value = transform ? transform(result.value) : result.value;
+      // 硬约束必须在**写缓存前**验：不达标就抛错，绝不把「要 8 题只给 3 题」
+      // 的原始输出留进缓存，否则同参数再点会一直命中这份残缺结果。
+      if (validate) validate(value);
+      await guard.writeCache(cacheKey, value);
       guard.audit({
         requestId: identity.requestId,
         studentId: identity.studentId,
@@ -148,7 +154,7 @@ export function createHandlers({ config, model, guard, uploads, metrics, now = (
         imageBytes: ctx.imageBytes ?? 0,
       });
       return {
-        data: result.value,
+        data: value,
         meta: {
           cached: false,
           model: result.model,
@@ -1006,20 +1012,74 @@ export function createHandlers({ config, model, guard, uploads, metrics, now = (
 
       const lines = [`科目：${subject}`, `题量：${count}`];
       if (difficulty !== '') lines.push(`难度：${difficulty}`);
+      // 知识点与错情必须**分行**：12-26 真机上把「（累计错 N 次）错因：…」
+      // 拼在知识点同一行，再要求「一字不差地照抄」，模型就把整行抄进
+      // knowledge，8 题全越界，网关严格校验后连点十几次都是 502。
       lines.push('', '知识点（越靠前越需要考）：');
+      points.forEach((point, index) => lines.push(`${index + 1}. ${point.knowledge}`));
+      const extras = [];
       points.forEach((point, index) => {
-        const parts = [`${index + 1}. ${point.knowledge}`];
-        if (point.wrongCount > 0) parts.push(`（累计错 ${point.wrongCount} 次）`);
+        const parts = [];
+        if (point.wrongCount > 0) parts.push(`累计错 ${point.wrongCount} 次`);
         if (point.reason !== '') parts.push(`错因：${point.reason}`);
-        lines.push(parts.join(''));
+        if (parts.length > 0) extras.push(`${index + 1}. ${point.knowledge}：${parts.join('；')}`);
       });
-      lines.push('', '请只从上面这些知识点里出题，knowledge 一字不差地照抄。');
+      if (extras.length > 0) {
+        lines.push('', '错情（只用来把握难度，不要写进 knowledge）：', ...extras);
+      }
+      lines.push(
+        '',
+        '请只从上面这些知识点里出题，每道题的 knowledge 只能填「知识点」列表里的原文（不带序号、不带累计错、不带错因）。',
+        `必须出满 ${count} 题，一题都不能少；知识点数量不足时，围绕这些知识点换角度、分层次出题，多个题复用同一知识点是允许的。`,
+      );
 
-      const result = await invoke(ctx, {
+      // [retryHint] 非空时把上一次的具体错因写进提示词。模型违约是随机的，
+      // 重述一次约束多数能出满；提示词一个字不变的裸重试只会再烧一次 token。
+      const generate = (retryHint) => invoke(ctx, {
         kind: 'checkinGenerate',
         payload: { subject, count, difficulty, points },
-        content: `${lines.join('\n')}\n\n请按上面的要求输出。`,
+        content: `${lines.join('\n')}\n\n请按上面的要求输出。`
+          + (retryHint === '' ? '' : [
+            '',
+            `【重要】上一次输出不合格：${retryHint}`,
+            `请重新输出：每题的 knowledge 只能填「知识点」列表里的原文，并出满 ${count} 题。`,
+          ].join('\n')),
+        // 提示词只是「请模型照做」，不能当防线。确定性归一在 validate 之前跑，
+        // 保证严格校验、写缓存、返回给数据服务看到的是同一份归一结果。
+        transform: (value) => canonicalizeCheckinKnowledge(value, points),
+        validate: (value) => {
+          // 用 prune 后的**可用题数**比对，与入库口径一致（坏题不顶数）。
+          const kept = pruneCheckinQuestions(value, {
+            fallbackKnowledge: points[0].knowledge,
+          });
+          // 还要再按范围筛一遍：数据服务拿到题后会把越界题静默丢掉，
+          // 网关若只数「合格题」就会以为出满了 —— 家长配 8 题、入库只有 4 题，
+          // 而这份残缺结果会进缓存被反复命中（12-26 英语教材题真机事故）。
+          // 归一与数据服务的 knowledgeKey 一致（去空白 + 小写）。
+          const key = (s) => String(s ?? '').replace(/[\s\u3000]+/g, '').toLowerCase();
+          const allowed = new Set(points.map((p) => key(p.knowledge)));
+          const got = kept.data.questions.filter((q) => allowed.has(key(q.knowledge))).length;
+          if (got < count) {
+            const extra = kept.data.questions.length - got;
+            throw schemaViolation([
+              `要求出 ${count} 题，范围内只有 ${got} 道可用题`
+                + (extra > 0 ? `（另有 ${extra} 道跑出了指定知识点）` : ''),
+            ]);
+          }
+        },
       });
+
+      let result;
+      try {
+        result = await generate('');
+      } catch (cause) {
+        // 只重试「题目不合格」这一类：12-26 真机上模型偶发跑出指定知识点，
+        // 严格校验把静默 4 题变成 502，家长连点 4 次、每次等 9 秒仍没题。
+        // 残缺结果不写缓存（invoke 的既有口径），第二次仍违约才把 502 交给
+        // 客户端提示重试；额度/超时/网络错误一律按原样抛，不叠加调用。
+        if (toGatewayError(cause).code !== ErrorCodes.schemaViolation) throw cause;
+        result = await generate(toGatewayError(cause).message);
+      }
 
       const pruned = pruneCheckinQuestions(result.data, {
         fallbackKnowledge: points[0].knowledge,
@@ -1314,6 +1374,46 @@ const MENTIONS_FIGURE = /如图|下图|上图|图中|图示/;
  *     ["正确","错误"]，防止模型写成 ["对","错","不一定"] 漏到界面；
  *   · 单条坏题只丢它自己，不拖垮整批 —— 今天少一道题也比没打卡好。
  */
+/**
+ * 把模型抄歪的 knowledge 归一回请求里的知识点原文。
+ *
+ * 12-26 真机：数据服务从错题本补了「累计错 / 错因」，提示词把它们拼在
+ * 知识点同一行；模型「一字不差照抄」时把整行抄进 knowledge，8 道题
+ * 全部越界。网关严格校验后报 502，自动重试只重述约束，模型仍抄整行 ——
+ * 家长点十几次都出不了题。
+ *
+ * 这不是放宽范围：只认「知识点原文 + 我们自己拼的附加说明」（括号、冒号、
+ * 「累计错」「错因」字样），命中后改回**请求里的原文**，与数据服务
+ * `inRange` 的 canonical 口径一致。模型自造的「有理数混合运算应用题」
+ * 没有这类附加说明，不会被前缀蒙混过关；题量仍由 validate 严格守。
+ */
+function canonicalizeCheckinKnowledge(value, points) {
+  if (!Array.isArray(value?.questions)) return value;
+  const key = (s) => String(s ?? '').replace(/[\s\u3000]+/g, '').toLowerCase();
+  const byKey = new Map(points.map((point) => [key(point.knowledge), point.knowledge]));
+  // 最长优先：知识点「序数词」与「序数词的用法」同时出现时别归错。
+  const longestFirst = points
+    .map((point) => ({ k: key(point.knowledge), text: point.knowledge }))
+    .filter((point) => point.k !== '')
+    .sort((a, b) => b.k.length - a.k.length);
+
+  for (const question of value.questions) {
+    if (!question || typeof question !== 'object') continue;
+    const k = key(question.knowledge);
+    if (byKey.has(k)) {
+      question.knowledge = byKey.get(k);
+      continue;
+    }
+    const hit = longestFirst.find((point) => k.startsWith(point.k));
+    if (!hit) continue;
+    const tail = k.slice(hit.k.length);
+    if (/^[（(：:，,、;；\-—]/.test(tail) || /^(累计错|错因)/.test(tail)) {
+      question.knowledge = hit.text;
+    }
+  }
+  return value;
+}
+
 function pruneCheckinQuestions(raw, { fallbackKnowledge = '通用' } = {}) {
   const list = Array.isArray(raw?.questions) ? raw.questions : [];
   const letters = ['A', 'B', 'C', 'D', 'E', 'F'];

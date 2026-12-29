@@ -380,8 +380,8 @@ export async function importWordlist(client, ctx, body) {
   // 唯一「响亮失败」：存一本 0 词的书，页面会显示「今日 0 题」却不给任何解释。
   if (rows.length === 0) {
     throw badRequest(
-      `这份词表（${fileName}）里没有识别到任何词条。需要按「word | 音标 | 中文」`
-        + ' 分单元书写，详见 doc/word-checkin-ima-prompt.md。',
+      `这份词表（${fileName}）里没有识别到任何词条。词条行可用「word | 音标 | 中文」`
+        + ' 或「英文 | 中文」，并分单元书写，详见 docs/word-checkin-design.md §2.2。',
     );
   }
 

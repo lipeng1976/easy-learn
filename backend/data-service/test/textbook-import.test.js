@@ -80,6 +80,27 @@ test('考点切分：中英文逗号、顿号、分号都当分隔；超过上�
   assert.deepEqual(splitPoints('数轴、数轴'), ['数轴'], '重复考点只留一个');
 });
 
+test('考点切分：括号内用斜杠列举的考点必须整体保留，不能切出残括号', () => {
+  assert.deepEqual(
+    splitPoints('Wh- 疑问句复习（when / how old / how much / how many）'),
+    ['Wh- 疑问句复习（when / how old / how much / how many）'],
+    '括号内的 / 是同一个考点的内部列举',
+  );
+  assert.deepEqual(
+    splitPoints('时间表达法（at / on / in + 时间）、Wh- 疑问句（what time / when / what）、频度副词'),
+    ['时间表达法（at / on / in + 时间）', 'Wh- 疑问句（what time / when / what）', '频度副词'],
+  );
+  assert.deepEqual(
+    splitPoints('序数词、日期表达法、Wh- 疑问句复习（when / how old / how much / how many）、How much 与 How many 的区别'),
+    [
+      '序数词',
+      '日期表达法',
+      'Wh- 疑问句复习（when / how old / how much / how many）',
+      'How much 与 How many 的区别',
+    ],
+  );
+});
+
 test('目录写「标题/页码」时，页码不能被切成知识点（道法目录就是这个格式）', () => {
   assert.deepEqual(splitPoints('法律是什么/2'), ['法律是什么'], '「2」是页码，不是知识点');
   const parsed = parseTextbookSkeleton('## 第1课 法律是什么/2 | p2\n考点：法律是什么/2');

@@ -156,6 +156,38 @@ test('英语按学生年级找公共词表，Unit + From/To 取单元内序号',
   });
 });
 
+// 公共词表/初一上 的第二份 MD：短语 | 中文，没有音标段。
+// 听写按 mediaId 选文件后必须照样出词，否则「选了新词表」= 空词表且无任何报错。
+const PHRASE_MD = `# 七年级上册英语短语固定搭配
+
+## Starter Units 1-3
+each other | 相互，彼此
+speak English | 说英语
+can(情态动词) + do | 能做某事
+
+## Unit 1
+make friends with sb | 和某人交朋友
+`;
+
+test('英语选到 2 段短语词表：照常按 Unit 出词，不因无音标变空', async () => {
+  await withSharedEnv(async () => {
+    const ima = makeImaFetch(PHRASE_MD);
+    const res = await listEnglishWords(fakeClient(), { ...ctx, fetchImpl: ima.fetchImpl }, {
+      studentId: 'stu_001', mediaId: 'm_g7a',
+    });
+    assert.equal(res.available, true);
+    assert.equal(res.title, '七年级上册英语短语固定搭配');
+    assert.deepEqual(res.words.map((w) => w.word), [
+      'each other', 'speak English', 'can(情态动词) + do',
+    ]);
+    assert.deepEqual(res.units, [
+      { unitOrder: 1, unit: 'Starter Units 1-3', wordCount: 3 },
+      { unitOrder: 2, unit: 'Unit 1', wordCount: 1 },
+    ]);
+    assert.ok(res.words.every((w) => w.pinyin === ''), '无音标时 pinyin 为空，不影响播报');
+  });
+});
+
 test('英语不给 From/To 就是整个 Unit，并回传单元目录', async () => {
   await withSharedEnv(async () => {
     const ima = makeImaFetch();

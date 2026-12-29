@@ -228,20 +228,21 @@ const badEnvLines = envExample.split(/\r?\n/)
 if (badEnvLines.length) failures.push(`.env.example 含非占位值：${badEnvLines.join(' | ')}`);
 else passes.push('.env.example 全部为占位符');
 
-// ── 8. 迁移文件序列 001~044 齐全 ─────────────────────────────────────────
+// ── 8. 迁移文件序列 001~047 齐全 ─────────────────────────────────────────
 // 031 行为扣分配置表、032 朗读打卡记录、033 朗读素材、034 录音播放类型、
 // 035 撤掉「同一天同一篇只能一条」的唯一约束、036 教师班级与作业分享、
 // 037 8 位班级号/任课老师/当天作业完成情况、038 班级公告、039 班级内学号、
 // 040 班级入班认证开关与待审名单受控函数、041 公告有效期、
 // 042 一条班级分享带多份作业项、043 花名册受控函数多放行 gender、
-// 044 听写词库（语文课后「读读写写」公共只读表）。
+// 044 听写词库（语文课后「读读写写」公共只读表）、045 英语阅读知识点、
+// 046 萌宠状态（pet_state）、047 萌宠技能视频（pet_skill_video）。
 // 上限必须跟着最新迁移走；只盯 001~029 的话，漏掉新迁移也全绿。
 const migrationNames = fs.readdirSync(path.join(ROOT, 'db/migrations'))
   .filter((f) => f.endsWith('.sql')).sort().map((f) => f.slice(0, 3));
-const expected = Array.from({ length: 44 }, (_, i) => String(i + 1).padStart(3, '0'));
+const expected = Array.from({ length: 47 }, (_, i) => String(i + 1).padStart(3, '0'));
 const missingSeq = expected.filter((n) => !migrationNames.includes(n));
 if (missingSeq.length) failures.push(`增量迁移缺号：${missingSeq.join(', ')}`);
-else passes.push('db/migrations 001~044 序列完整');
+else passes.push('db/migrations 001~047 序列完整');
 
 // ── 9. 凭据字面量：禁止任何「可用的」口令 / 密钥硬编码 ───────────────────
 // 11-21 已收敛：SQL 口令由运行期 set_config 注入；开发栈凭据随机生成并持久化；
@@ -825,7 +826,19 @@ const parentPlanSrc = read(path.join(ROOT, 'frontend/lib/pages/parent/tabs/plans
 const dictationCardSrc = read(path.join(ROOT, 'frontend/lib/widgets/dictation_card.dart'));
 const readAloudCardSrc = read(path.join(ROOT, 'frontend/lib/widgets/read_aloud_card.dart'));
 const parentReadAloudCardSrc = read(path.join(ROOT, 'frontend/lib/widgets/parent_read_aloud_card.dart'));
+const wordImportSrc = read(path.join(ROOT, 'backend/data-service/src/word_import.js'));
 const dictationContracts = [
+  // 12-23：公共词表/初一上 新增「短语 | 中文」2 段格式的 MD（284 行）。
+  // 写死 3 段 / 见中文就丢 word 段 ⇒ 全行 bad_line、导入被拒、听写选它是空词表，
+  // 且全程不报错 —— 本项目反复栽的「静默失败」。
+  [wordImportSrc.includes('let meaningAt = -1;')
+    && wordImportSrc.includes('HAN.test(parts[i])')
+    && wordImportSrc.includes('meaningAt !== parts.length - 1')
+    && wordImportSrc.includes('const LATIN = /[a-z]/i;')
+    && wordImportSrc.includes('!LATIN.test(word)')
+    && !wordImportSrc.includes('parts.length !== 3')
+    && !wordImportSrc.includes('if (HAN.test(word)) return;'),
+    '词表按内容判列：2 段/3 段都吃，英文段夹中文注解不丢（可证伪：改回写死 3 段则红）'],
   [dictationSqlSrc.includes('CREATE TABLE IF NOT EXISTS dictation_word')
     && dictationSqlSrc.includes("'chinese-g7-shang', 18, '我的白鸽', '邋遢'")
     && dictationSqlSrc.includes("'chinese-g7-shang', 19, '大雁归来', '缄默'")
@@ -1014,6 +1027,26 @@ const readingPointsContracts = [
 for (const [ok, label] of readingPointsContracts) {
   if (ok) passes.push(label);
   else failures.push(`阅读/朗读积分契约缺失：${label}`);
+}
+
+// ── 打卡出题：知识点与错情分行 + knowledge 确定性归一 ───────────────────
+const checkinHandlerSrc = read(path.join(ROOT, 'backend/ai-gateway/src/handlers.js'));
+const checkinTestSrc = read(path.join(ROOT, 'backend/ai-gateway/test/checkin.test.js'));
+const checkinKnowledgeContracts = [
+  [checkinHandlerSrc.includes('错情（只用来把握难度，不要写进 knowledge）：')
+    && checkinHandlerSrc.includes('transform: (value) => canonicalizeCheckinKnowledge(value, points)')
+    && checkinHandlerSrc.includes('const value = transform ? transform(result.value) : result.value;')
+    && checkinHandlerSrc.includes('await guard.writeCache(cacheKey, value)'),
+    '知识点与错情分行，归一在写缓存前生效（可证伪：错因拼回知识点行或去掉 transform 则红）'],
+  [checkinHandlerSrc.includes('function canonicalizeCheckinKnowledge(')
+    && checkinHandlerSrc.includes('.sort((a, b) => b.k.length - a.k.length)')
+    && checkinHandlerSrc.includes('/^(累计错|错因)/')
+    && checkinTestSrc.includes('真正无关的知识点不能靠前缀被误归'),
+    '归一只认附加说明且有防误归判据（可证伪：改成无条件前缀匹配则红）'],
+];
+for (const [ok, label] of checkinKnowledgeContracts) {
+  if (ok) passes.push(label);
+  else failures.push(`打卡出题 knowledge 归一契约缺失：${label}`);
 }
 
 // ── 输出 ────────────────────────────────────────────────────────────────

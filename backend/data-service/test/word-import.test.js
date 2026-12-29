@@ -123,6 +123,82 @@ test('没有 ## 单元时归入「默认单元」，且不破坏后续单元的 
   assert.equal(parsed.warnings[0].reason, 'no_unit');
 });
 
+// ===== 2.5 两种词表格式共用一条规则（2026-12-23）=====
+// 公共词表/初一上 里第二份 MD 是「短语 | 中文」，没有音标段：
+// 原来 parts.length !== 3 一律 bad_line ⇒ 284 行全丢、导入被拒、听写选它是空词表。
+// 规则改成「最后一个含汉字的段是中文释义」，2 段/3 段都吃，且不写死列号。
+const PHRASE_MD = [
+  '# 七年级上册英语短语固定搭配',
+  '',
+  '## Starter Units 1-3',
+  'each other | 相互，彼此',
+  'speak English | 说英语',
+  'can(情态动词) + do | 能做某事',
+  'Welcome to + 地点 | 欢迎来到..',
+  '单词 | 音标 | 释义',
+  '',
+  '## Unit 1',
+  'make friends with sb | 和某人交朋友',
+].join('\n');
+
+test('2 段短语格式：按内容判列，音标为空，中文多义项只取首义', () => {
+  const parsed = parseWordlist(PHRASE_MD);
+  assert.equal(parsed.title, '七年级上册英语短语固定搭配');
+  assert.equal(parsed.units.length, 2);
+  const rows = flattenEntries(parsed);
+  assert.equal(rows.length, 5);
+  assert.equal(rows[0].word, 'each other');
+  assert.equal(rows[0].phonetic, '', '2 段格式没有音标段');
+  assert.equal(rows[0].meaning, '相互，彼此');
+  assert.equal(rows[0].primaryMeaning, '相互');
+  assert.deepEqual(rows.map((e) => e.sortNo), [1, 2, 3, 4, 1], 'sortNo 每单元重新开始');
+  assert.deepEqual(parsed.warnings, [], '纯中文表头是「忽略」，不是坏行');
+});
+
+test('英文段带中文注解仍是词条；纯中文表头才静默忽略', () => {
+  const md = [
+    '## Unit 1',
+    'can(情态动词) + do | 能做某事',
+    'Welcome to + 地点 | 欢迎来到..',
+    '中文词 | zhōng | 不是词条',
+    '单词 | 音标 | 释义',
+  ].join('\n');
+  const parsed = parseWordlist(md);
+  assert.deepEqual(
+    flattenEntries(parsed).map((e) => e.word),
+    ['can(情态动词) + do', 'Welcome to + 地点'],
+    '有拉丁字母的英文段不能因夹了中文注解被整行丢掉',
+  );
+  assert.deepEqual(parsed.warnings, [], '两种忽略行都不算坏行');
+});
+
+test('中文释义不在最后一段 / 段数超 3 → bad_line，合法 2 段仍绿', () => {
+  const md = [
+    '## Unit 1',
+    'a | 一个 | eɪ',
+    'b | biː | 坏行 | 多一段',
+    'c | 词',
+  ].join('\n');
+  const parsed = parseWordlist(md);
+  assert.deepEqual(flattenEntries(parsed).map((e) => e.word), ['c']);
+  assert.deepEqual(parsed.warnings.map((w) => w.reason), ['bad_line', 'bad_line']);
+});
+
+test('导入 2 段短语词表：不因格式被拒，落库 phonetic 为空', async () => {
+  await withSecret(async () => {
+    const { importWordlist } = await import('../src/routes/word.js');
+    const client = makeClient();
+    const res = await importWordlist(client, parentCtx(fakeFetch(PHRASE_MD)), {
+      studentId: 's1', mediaId: 'm1', fileName: '七年级上册英语短语固定搭配（三折）.md',
+    });
+    assert.equal(res.imported, true);
+    assert.equal(res.wordCount, 5);
+    assert.equal(res.unitCount, 2);
+    const payload = client.sqlLog.find((one) => /jsonb_to_recordset/.test(one.sql));
+    assert.ok(JSON.parse(payload.params[2]).every((row) => row.phonetic === ''));
+  });
+});
+
 test('全坏行：解析结果为空（由路由响亮拒绝，不存 0 词的书）', () => {
   const parsed = parseWordlist('# 只有标题\n这是一段说明\n> 统计行\n');
   assert.equal(parsed.units.length, 0);
