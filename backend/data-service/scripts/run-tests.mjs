@@ -163,6 +163,8 @@ try {
           'test/read-aloud.test.js',
           // 英文阅读打卡：5 分钟门槛、服务端复算积分、logId 防重、跨栈门槛一致。
           'test/reading-points.test.js',
+          // 萌宠状态云同步：可见性 / 整行 upsert / 流水幂等（046）。
+          'test/pet.test.js',
 
           // 清单自身的守门人：每个 test/*.test.js 都必须在上面出现过。
           // 它自己也在清单里（自指不会递归，它只读文件、不 spawn）。

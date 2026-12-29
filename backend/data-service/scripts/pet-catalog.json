@@ -1,0 +1,259 @@
+{
+  "pets": [
+    {
+      "id": "cat",
+      "name": "猫玲薇",
+      "desc": "会撒娇的小猫咪，抚摸与喂养都会长亲密度",
+      "portraitAsset": "猫玲薇/猫玲薇.png",
+      "extraPortraits": [
+        "猫玲薇/低头.png",
+        "猫玲薇/安睡.png",
+        "猫玲薇/惊讶.png",
+        "猫玲薇/招手.png",
+        "猫玲薇/生气.png",
+        "猫玲薇/祈祷.png"
+      ],
+      "expressionAssets": [
+        { "asset": "猫玲薇/招手.png", "tones": ["praise"] },
+        { "asset": "猫玲薇/祈祷.png", "tones": ["praise", "careful"] },
+        { "asset": "猫玲薇/惊讶.png", "tones": ["praise", "careful"] },
+        { "asset": "猫玲薇/低头.png", "tones": ["careful", "strict"] },
+        { "asset": "猫玲薇/生气.png", "tones": ["strict"] }
+      ],
+      "cost": 100,
+      "welcomeFish": 50,
+      "voice": "zh-CN-XiaoyiNeural"
+    },
+    {
+      "id": "xiaojiu",
+      "name": "猫小九",
+      "desc": "金色猫耳少年，勇敢又爱冒险",
+      "portraitAsset": "猫小九/猫小九.png",
+      "extraPortraits": [
+        "猫小九/毛茸茸.png",
+        "猫小九/委屈.png",
+        "猫小九/安睡.png",
+        "猫小九/惊讶.png",
+        "猫小九/招手.png",
+        "猫小九/生气.png",
+        "猫小九/祈祷.png"
+      ],
+      "expressionAssets": [
+        { "asset": "猫小九/招手.png", "tones": ["praise"] },
+        { "asset": "猫小九/毛茸茸.png", "tones": ["praise"] },
+        { "asset": "猫小九/惊讶.png", "tones": ["praise", "careful"] },
+        { "asset": "猫小九/祈祷.png", "tones": ["praise", "careful"] },
+        { "asset": "猫小九/委屈.png", "tones": ["careful", "strict"] },
+        { "asset": "猫小九/生气.png", "tones": ["strict"] }
+      ],
+      "cost": 100,
+      "welcomeFish": 80,
+      "voice": "zh-CN-YunxiaNeural"
+    },
+    {
+      "id": "mengxiaoniu",
+      "name": "萌小妞",
+      "desc": "元气满满的粉色小可爱，爱撒娇也爱捣蛋",
+      "portraitAsset": "萌小妞/萌小妞.png",
+      "extraPortraits": [
+        "萌小妞/委屈.png",
+        "萌小妞/安睡.png",
+        "萌小妞/招手.png",
+        "萌小妞/生气.png",
+        "萌小妞/疑惑.png",
+        "萌小妞/祈祷.png"
+      ],
+      "expressionAssets": [
+        { "asset": "萌小妞/招手.png", "tones": ["praise"] },
+        { "asset": "萌小妞/祈祷.png", "tones": ["praise", "careful"] },
+        { "asset": "萌小妞/疑惑.png", "tones": ["careful", "strict"] },
+        { "asset": "萌小妞/委屈.png", "tones": ["careful", "strict"] },
+        { "asset": "萌小妞/生气.png", "tones": ["strict"] }
+      ],
+      "cost": 100,
+      "welcomeFish": 100,
+      "voice": "zh-CN-XiaoyiNeural"
+    },
+    {
+      "id": "danxiaofen",
+      "name": "蛋小粉",
+      "desc": "圆滚滚的粉色小蛋，活泼又爱闹",
+      "portraitAsset": "蛋小粉/蛋小粉.png",
+      "extraPortraits": [
+        "蛋小粉/委屈.png",
+        "蛋小粉/安睡.png",
+        "蛋小粉/开心.png",
+        "蛋小粉/生气.png",
+        "蛋小粉/疑惑.png",
+        "蛋小粉/祈祷.png"
+      ],
+      "expressionAssets": [
+        { "asset": "蛋小粉/开心.png", "tones": ["praise"] },
+        { "asset": "蛋小粉/祈祷.png", "tones": ["praise", "careful"] },
+        { "asset": "蛋小粉/疑惑.png", "tones": ["careful", "strict"] },
+        { "asset": "蛋小粉/委屈.png", "tones": ["careful", "strict"] },
+        { "asset": "蛋小粉/生气.png", "tones": ["strict"] }
+      ],
+      "cost": 100,
+      "welcomeFish": 100,
+      "voice": "zh-CN-XiaoyiNeural"
+    }
+  ],
+  "skills": [
+    {
+      "id": 1,
+      "name": "小鱼干冲击",
+      "price": 100,
+      "form": "base",
+      "owned": true,
+      "demo": true,
+      "fixed": true,
+      "video": false
+    },
+    {
+      "id": 2,
+      "name": "毛毛球滚攻",
+      "price": 100,
+      "form": "base",
+      "video": false
+    },
+    {
+      "id": 3,
+      "name": "喵喵三连击",
+      "price": 100,
+      "form": "base",
+      "video": false
+    },
+    {
+      "id": 4,
+      "name": "冰结界",
+      "price": 100,
+      "form": "ice",
+      "petId": "cat",
+      "video": true
+    },
+    {
+      "id": 5,
+      "name": "霜龙穿刺",
+      "price": 100,
+      "form": "ice",
+      "petId": "cat",
+      "video": true
+    },
+    {
+      "id": 6,
+      "name": "流星猫尾拍",
+      "price": 100,
+      "form": "base",
+      "video": false
+    },
+    {
+      "id": 7,
+      "name": "龙牙碎星",
+      "price": 100,
+      "form": "ice",
+      "petId": "cat",
+      "video": true
+    },
+    {
+      "id": 8,
+      "name": "猫玲薇终极觉醒",
+      "price": 100,
+      "form": "ice",
+      "gate": true,
+      "petId": "cat",
+      "video": true
+    },
+    {
+      "id": 9,
+      "name": "冰莲环爆",
+      "price": 100,
+      "form": "ice",
+      "petId": "cat",
+      "video": true
+    },
+    {
+      "id": 10,
+      "name": "冰狐虚影",
+      "price": 100,
+      "form": "ice",
+      "petId": "xiaojiu",
+      "video": true
+    },
+    {
+      "id": 11,
+      "name": "霜天星陨",
+      "price": 100,
+      "form": "ice",
+      "petId": "xiaojiu",
+      "video": true
+    },
+    {
+      "id": 12,
+      "name": "星光蓄力",
+      "price": 100,
+      "form": "base",
+      "petId": "mengxiaoniu",
+      "video": true
+    },
+    {
+      "id": 13,
+      "name": "爱心光波",
+      "price": 100,
+      "form": "base",
+      "petId": "mengxiaoniu",
+      "video": true
+    },
+    {
+      "id": 14,
+      "name": "爆炸箭",
+      "price": 100,
+      "form": "base",
+      "petId": "danxiaofen",
+      "video": true
+    },
+    {
+      "id": 15,
+      "name": "飓风之力",
+      "price": 100,
+      "form": "base",
+      "petId": "danxiaofen",
+      "video": true
+    }
+  ],
+  "outfits": [
+    {
+      "id": "S0",
+      "name": "基础装",
+      "asset": "猫玲薇/猫玲薇.png",
+      "price": 0,
+      "petId": "cat"
+    },
+    {
+      "id": "S1",
+      "name": "绒球头绳",
+      "asset": "猫玲薇/outfit_redpom.png",
+      "price": 80,
+      "tag": "新",
+      "petId": "cat"
+    },
+    {
+      "id": "S2",
+      "name": "冰晶手环",
+      "asset": "猫玲薇/outfit_icebracelet.png",
+      "price": 120,
+      "petId": "cat"
+    },
+    {
+      "id": "S3",
+      "name": "厚绒披肩",
+      "asset": "猫玲薇/outfit_wintercape.png",
+      "price": 150,
+      "petId": "cat"
+    }
+  ],
+  "rules": {
+    "adoptPoints": 100,
+    "skillFish": 100
+  }
+}

@@ -24,6 +24,8 @@
     "seed:demo": "node scripts/seed-demo.mjs",
     "accounts": "node scripts/list-accounts.mjs",
     "report:storage": "node scripts/report-storage.mjs",
+    "upload:pet-videos": "node scripts/upload-pet-skill-videos.mjs",
+    "upload:pet-assets": "node scripts/upload-pet-assets.mjs",
     "walkthrough:cloud": "node scripts/dev-stack.mjs --run \"node tools/walkthrough-cloud.mjs\"",
     "probe:oss": "node scripts/probe-oss.mjs",
     "probe:photo-e2e": "node scripts/probe-photo-e2e.mjs",

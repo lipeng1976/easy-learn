@@ -15,6 +15,7 @@ import * as chat from './routes/chat.js';
 import * as focus from './routes/focus.js';
 import * as homework from './routes/homework.js';
 import * as notification from './routes/notification.js';
+import * as pet from './routes/pet.js';
 import * as points from './routes/points.js';
 import * as readAloud from './routes/read-aloud.js';
 import * as readAloudMaterial from './routes/read-aloud-material.js';
@@ -314,6 +315,31 @@ export function buildRoutes(updateRoutes) {
   { method: 'POST', path: '/data/review/summaries/upsert', handler: review.upsertSummary },
   { method: 'GET', path: '/data/review/judgement-ab', handler: review.listJudgementAB },
   { method: 'POST', path: '/data/review/judgement-ab/insert', handler: review.insertJudgementAB },
+
+  // ===== 受保护：萌宠状态云同步（046）=====
+  // 本地 SQLite 仍是客户端读写主库；这组接口是账号级镜像，
+  // 让同账号换手机/重装后宠物状态与鱼干流水一致。
+  { method: 'GET', path: '/data/pet/sync', handler: pet.getPetSync },
+  { method: 'PUT', path: '/data/pet/state', handler: pet.savePetState },
+  { method: 'POST', path: '/data/pet/ledger', handler: pet.appendPetLedger },
+
+  // ===== 受保护：萌宠技能视频（047，不再打进 APK）=====
+  // 9 段技能视频原先躺在 frontend/assets/skills/ 被整个打进包（约 29MB），
+  // 只有「解锁该特技并点播放」时才用得上。现在放服务端，客户端解锁后首次
+  // 播放才拉，拉到就缓存在本机。可见性由路由层 requireVisibleStudent 收口
+  // —— 这张表没有 student_id 列（部署级共享内容），故不开 RLS。
+  { method: 'GET', path: '/data/pet/skill-videos', handler: pet.listPetSkillVideos },
+  // `raw: true`：请求体就是 mp4 字节，元数据走 query（与 uploadHomeworkImage 同一条理由）。
+  { method: 'PUT', path: '/data/pet/skill-video', raw: true, handler: pet.uploadPetSkillVideo },
+  { method: 'GET', path: '/data/pet/skill-video/sign', handler: pet.signPetSkillVideo },
+  // `raw: true`：返回值直接就是响应，不包成功信封（见 http.js 的 binaryResponse）。
+  { method: 'GET', path: '/data/pet/skill-video/file', raw: true, handler: pet.readPetSkillVideoBytes },
+  // 客户端失败原因上报：只写一行日志，不落库（真机无 adb 时的诊断凭证）
+  { method: 'POST', path: '/data/pet/skill-video/diagnostic', handler: pet.reportPetSkillVideoDiagnostic },
+
+  // ===== 受保护：萌宠目录与图片资源（048，APK 不再内嵌图片）=====
+  { method: 'GET', path: '/data/pet/catalog', handler: pet.readPetCatalog },
+  { method: 'GET', path: '/data/pet/asset/file', raw: true, handler: pet.readPetAssetBytes },
 
   // ===== 受保护：积分 =====
   // 前四条的路径是 S1 契约测试钉住的，**不能改名**（`reverse` 的实现已换成
