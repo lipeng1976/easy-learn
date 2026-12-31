@@ -8,6 +8,8 @@
 -- 客户端加载萌宠模块时读 GET /data/pet/catalog 的 `rules` 覆盖兜底值。
 --
 -- 默认值与配置一致；列为空或表未迁移时路由回退同一组默认值，静默降级不报错。
+--
+-- 本头注口径已于 2026-12-30 搬入 docs/pet-design.md（唯一来源）。
 
 ALTER TABLE pet_catalog
   ADD COLUMN IF NOT EXISTS rules_json JSONB NOT NULL

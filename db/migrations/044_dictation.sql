@@ -4,7 +4,7 @@
 -- 🔴 词源：ima 公共教材库「01_语文_七年级上册_统编版.md」的「读读写写」段。
 -- PDF→MD 表格把词拆成单字且有 OCR 错字（邈遏→邋遢、绒默→缄默、
 -- 不輟→不辍、衣棠→衣裳），已按课本课后表与三份公开资料交叉校对。
--- 🔴 新增年级/教材时只加 SET 种子，不动表结构；听写交互见 doc/dictation-design.md。
+-- 🔴 新增年级/教材时只加 SET 种子，不动表结构；听写交互见 docs/dictation-design.md。
 
 CREATE TABLE IF NOT EXISTS dictation_word (
   book_key  TEXT NOT NULL,

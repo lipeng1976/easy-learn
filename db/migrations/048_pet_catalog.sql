@@ -24,6 +24,8 @@
 --   `GET /data/pet/catalog` 与 `GET /data/pet/asset/file`。
 -- · 表空 / 未迁移时只读路由返回 version=0 空目录，客户端静默回退内置兜底，
 --   不弹错、不拖垮主流程。
+--
+-- 本头注口径已于 2026-12-30 搬入 docs/pet-design.md（唯一来源，含日期与核实记录）。
 
 CREATE TABLE IF NOT EXISTS pet_catalog (
   id           INTEGER PRIMARY KEY CHECK (id = 1),

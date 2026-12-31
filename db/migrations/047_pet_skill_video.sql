@@ -30,6 +30,9 @@
 --
 -- backend/data-service/test/pet.test.js：清单口径、签名直读不可用时的三种
 -- 失败 reason、raw 字节与上传字节逐字节相同、越界 studentId 403。
+--
+-- 本头注口径已于 2026-12-30 搬入 docs/pet-design.md（唯一来源）；
+-- ⚠️ 头注写「9 个视频」是落地当时数字，现清单 11 条（双端对齐判据见 pet.test.js）。
 
 CREATE TABLE IF NOT EXISTS pet_skill_video (
   skill_id    INTEGER PRIMARY KEY,

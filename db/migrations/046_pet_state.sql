@@ -18,6 +18,9 @@
 --   只给家长/本人的可见集合；跨家庭读写被策略挡住。
 -- · 时段字段 daily_quota_date / adopted_at / created_at 都是客户端本地时间串，
 --   原样存 TEXT，不做时区换算（与客户端本地规则一致）。
+--
+-- 本头注口径已于 2026-12-30 搬入 docs/pet-design.md（唯一来源，含日期与核实记录）；
+-- 该文件已包含本表全部说明，此处保留原文作历史锚点。
 
 CREATE TABLE IF NOT EXISTS pet_state (
   student_id           TEXT NOT NULL,
