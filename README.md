@@ -13,21 +13,21 @@
 
 ```
 easy-learn/
-├── README.md  .env.example  .gitignore  package.json
+├── README.md  .env.example  .env.prod.example  .gitignore  package.json
 ├── frontend/                     ── 完整 Flutter 工程（包名 easy_learn_app）
-│   ├── lib/                      # 277 个 Dart：pages / controllers / services / repositories / models / widgets
-│   ├── test/                     # 175 个 widget / 单元测试
+│   ├── lib/                      # 355 个 Dart：pages / controllers / services / repositories / models / widgets / pet
+│   ├── test/                     # 227 个 widget / 单元测试
 │   ├── assets/fonts/             # NotoSansSC（PDF 导出用）
 │   ├── pubspec.yaml / pubspec.lock / analysis_options.yaml / .metadata
 │   └── android/ ios/ web/ windows/ macos/ linux/   # 平台工程（构建产物已剔除）
 ├── backend/                      ── Node 20 ESM，双服务 + 共享层
 │   ├── shared/                   # env / errors / token / query / fc3-http-event
-│   ├── data-service/             # src/（30 + routes 23）、scripts/（51）、index.cjs
+│   ├── data-service/             # src/（32 + routes 29）、scripts/（50）、index.cjs
 │   ├── ai-gateway/               # src/（23：模型客户端 / 提示词 / 图形校验 / TTS）、index.cjs
 │   └── scripts/                  # deploy-prepare.mjs 与云端部署脚本
 ├── db/
-│   └── migrations/               # 001~029 共 29 个增量迁移（当前唯一真值）
-├── docs/                         ── 32 份设计文档 + 迁移记录 + baseline 快照
+│   └── migrations/               # 001~049 共 49 个增量迁移（当前唯一真值，59 张表）
+├── docs/                         ── 38 份设计文档 + 迁移记录 + baseline 快照
 │   ├── DETAIL.md                 # 「静默失败」全表与判据纪律，接手必读
 │   ├── migration.md              # ★ 迁入映射、排除清单、已知差异
 │   └── baseline/                 # 上一轮整理版基线完整快照（59 文件）
@@ -35,6 +35,11 @@ easy-learn/
     ├── verify.mjs                # 全量工程静态自检
     └── tools/  tool/             # 构建、探针、出包工具
 ```
+
+> 计数口径：`find frontend/lib -name '*.dart' | wc -l`、`ls db/migrations/*.sql | wc -l`、
+> `find docs -maxdepth 1 -name '*.md' | wc -l`。**2026-12-30 刷新** —— 旧值 277/175/29/32 是
+> 迁入当时（11 月）的数，三个月里客户端测试翻了一倍、迁移多了 20 个。数字写进散文必然漂，
+> 所以这里同时留下数法。
 
 ## 2. 技术栈
 
@@ -60,7 +65,7 @@ cp .env.example .env
 # 2) 装依赖（npm workspaces 一次装齐三个包）
 npm install
 
-# 3) 建库 + 跑迁移（001~029 顺序执行）
+# 3) 建库 + 跑迁移（001~049 顺序执行）
 createdb easylearn
 npm run db:migrate
 npm run check:config
@@ -94,7 +99,9 @@ flutter run --dart-define=...   # 变量名见 lib/services/ 下的 data_config 
 
 ## 5. 数据库初始化
 
-- **当前真值**：`db/migrations/001~029.sql`，由 `src/migrate.js` 在事务内按文件名顺序执行；文件不自带 `BEGIN/COMMIT`。
+- **当前真值**：`db/migrations/001~049.sql`（49 个，59 张表），由 `src/migrate.js` 的 `runMigrations`
+  在事务内按文件名顺序执行；文件不自带 `BEGIN/COMMIT`，已执行的记在 `schema_migrations` 表。
+  详见 [`db/README.md`](db/README.md)。
 - 顺序陷阱：先 `provision-app-roles` 再 `migrate`（SQL 不含口令、角色不存在时显式报错）；
   `app_rls` 必须是非 superuser、非表 owner，否则 RLS 静默失效。
 - `docs/baseline/db/001_schema.sql` 是**合并终态**，只作目标形态参考，**不能对已有库直接执行**。
@@ -115,7 +122,8 @@ cd frontend && flutter test    # Windows 需先 unset *_proxy，且要 USERPROFI
 1. **本仓是唯一开发主目录**；原工程只读参照（里面有含真实密钥的 `.env.prod`，不要 `cp -r`）。
    本机后台（数据服务 / AI 网关 / 看门狗）已改为从本仓 `backend/` 启动，数据库与配置仍留在
    `D:\easy_learn_home`；依赖联接、回滚开关、切换判据见 [`docs/local-deployment.md`](docs/local-deployment.md)。
-2. **禁入项**：`.env.prod*` / `s.yaml` / `key.properties` / APK / `*.db` / `build/` / `node_modules/` / `*.log`，
+2. **禁入项**：`.env.prod`（**注意：`.env.prod.example` 是模板，要进库**）/ `s.yaml` /
+   `key.properties` / APK / `*.db` / `build/` / `node_modules/` / `*.log`，
    `npm run verify` 会逐项扫描。
 3. **应用只用 `app_rls`**，身份一律事务内 `SET LOCAL`；superuser 会静默绕过 RLS。
 4. id 只有服务端说了算：写接口返回的那行必须被采纳。

@@ -1,11 +1,18 @@
 # 数据库脚本
 
-## 当前真值：`migrations/001~031.sql`
+## 当前真值：`migrations/001~049.sql`
 
-31 个**增量迁移**：001~029 从原工程 `serverless/data-service/sql/` 原样迁入，030 登录留痕、031 行为扣分配置表为本仓新增。文件名序号即执行顺序。
+49 个**增量迁移**，文件名序号即执行顺序。001~029 从原工程 `serverless/data-service/sql/` 原样迁入；
+030 起（登录留痕、行为扣分、朗读、课堂、听写、阅读考点、萌宠）为本仓新增。
 
-- 执行方式：`npm run db:migrate`（`backend/data-service/src/migrate.js` 在事务内按序执行），
-  文件本身**不自带** `BEGIN/COMMIT`。
+> ⚠️ 2026-12-30 更正：此处原写「001~031 / 31 个」，与目录实际内容差 18 个文件。
+> 数字写在散文里必然漂 —— 要数就数 `ls db/migrations/*.sql | wc -l`。
+
+- 当前 59 张表（`grep -ohE "CREATE TABLE (IF NOT EXISTS )?[a-z_]+" db/migrations/*.sql | sort -u | wc -l`），
+  其中 21 个迁移文件带 `ENABLE ROW LEVEL SECURITY` + `FORCE ROW LEVEL SECURITY`。
+- 执行方式：`npm run db:migrate` → `backend/data-service/scripts/migrate.mjs`，
+  它在事务内按序执行（执行器是 `backend/data-service/src/migrate.js` 的 `runMigrations`），
+  文件本身**不自带** `BEGIN/COMMIT`。已执行的记在 `schema_migrations` 表里。
 - 顺序陷阱：先 `provision-app-roles` 再 `migrate`。
   `app_rls` 必须是非 superuser、非表 owner；`app_auth` 带 `BYPASSRLS`，只用于认证路径。
 - 多家庭隔离靠 PG RLS，应用必须在事务内 `SET LOCAL app.visible_students` / `app.user_id`。

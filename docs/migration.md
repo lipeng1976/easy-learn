@@ -44,7 +44,7 @@
 
 | 类别 | 具体 |
 |---|---|
-| 真实密钥 | `.env.prod`、`.env.prod.bak-*`、`.env.prod.example`、`.env.volc.local`、`serverless/ai-gateway/.env.local`、`s.yaml`、`android/key.properties`、`android/local.properties` |
+| 真实密钥 | `.env.prod`、`.env.prod.bak-*`、`.env.volc.local`、`serverless/ai-gateway/.env.local`、`s.yaml`、`android/key.properties`、`android/local.properties` |
 | 数据库与数据 | `.pgdata-dev/`、`android_db_*.db`、`*.db`、`*.sqlite`、`*.dump` |
 | 二进制交付物 | `easy-learn-cloud.apk`（62MB）、`build/` 下全部 APK / zip |
 | 构建与依赖 | `build/`（4.1G）、`node_modules/`、`android/.gradle/`、`android/.kotlin/`、`android/app/{build,debug,profile,release}/`、`.dart_tool/`、`site/`、`site-old-*/` |
@@ -52,6 +52,17 @@
 | 平台 IDE 配置 | `*.iml`、`.idea/` |
 
 > 只用白名单复制，**禁止 `cp -r` 原工程整目录**。
+
+> ⚠️ **2026-12-30 更正**：`.env.prod.example` 曾被误归进上面这一行（「含密钥，刻意排除」），
+> 实际它**一个真值都没有** —— 367 行全是 `<占位符>`（`PGHOST=<你的 RDS 内网地址…>` 之类），
+> 唯一的非占位值是端口、库名、模型名、区域这些本来就该写死在模板里的东西。
+> 于是它被两件事同时咬了一口：
+> ① 本仓 `.gitignore` 迁移时丢掉了原工程那条 `!.env.prod.example` 取反（`.env.*` 太宽把它吃了），
+>    模板变成「只有某台机器上才存在」；
+> ② `backend/ai-gateway/test/thinking.test.js` 有一条硬断言要读它核对生产思维链名单，
+>    文件缺席 ⇒ **一条用例变红**，而报错文案指向的是一个「本该存在」的文件。
+> 已修：补回取反行 + 把模板迁进本仓（并把模板里的旧路径 `serverless/*` 改成本仓的 `backend/*`）。
+> 判据：`git check-ignore .env.prod.example` 退出码 1；`cd backend/ai-gateway && node --test` 312/312 全绿。
 
 ## 3. 整理版基线的去向
 
@@ -87,7 +98,7 @@
 | 补迁遗漏 | 首次迁移漏了服务端契约测试；补 `data-service/test` 31、`ai-gateway/test` 16、`ai-gateway/scripts` 23、`examples` 2，并把它们写进 `verify.mjs` 规模判据 |
 | 32 份设计文档 | 全部在 `docs/` |
 | 体积 | 清理 `windows/flutter/ephemeral/`（278MB PDB + 46MB DLL）后：全仓 14MB |
-| 权威清单对比 | 原工程 `git ls-files` 共 **749** 个跟踪文件，按四分区映射逐条检查 → **缺失 0**。10 个「根级未映射」中 4 个是中文文档名被 git 引号转义的假阳性，其余为 `.env.prod.example` / `s.yaml`（含密钥，刻意排除）与被本仓重写的 `README.md` / `.gitignore` / `.gitattributes` / `app-identity.json` |
+| 权威清单对比 | 原工程 `git ls-files` 共 **749** 个跟踪文件，按四分区映射逐条检查 → **缺失 0**。10 个「根级未映射」中 4 个是中文文档名被 git 引号转义的假阳性，其余为 `.env.prod.example`（**2026-12-30 更正：它不含密钥，是误判，已迁回**，见 §2 注）/ `s.yaml`（含密钥，刻意排除）与被本仓重写的 `README.md` / `.gitignore` / `.gitattributes` / `app-identity.json` |
 | 禁入项 | `.env.prod*` / `s.yaml` / `key.properties` / `*.p12` / APK / `*.db` / `*.log` / `node_modules` / `build` / `pgdata` 全部零命中 |
 | 平台生成物 | `cp -r android` 曾带进 `release-keystore.p12`（**签名密钥**）与 Flutter 生成物（`gradle-wrapper.jar`、`gradlew`、`Generated.xcconfig`、`GeneratedPluginRegistrant.*`）。原工程也没跟踪它们；已全部从工作区删除，`git status --ignored` 现为空 |
 | `npm run verify`（迁入当时） | **11 项全绿**，1 条已知差异提示（本机开发口令）；JS 语法 251 个文件通过。**该差异 11-21 已收敛，现为 12 项 0 提示，见 §7** |
